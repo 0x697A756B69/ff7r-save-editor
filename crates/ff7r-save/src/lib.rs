@@ -1,22 +1,26 @@
 //! Unofficial library to read and write FF7 Remake Intergrade save files.
 //!
 //! Not affiliated with Square Enix.
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects
+    )
+)]
 
-/// Errors returned by the save library.
-#[derive(Debug, thiserror::Error)]
-pub enum SaveError {
-    /// The input is not a valid save file.
-    #[error("invalid save file: {0}")]
-    Invalid(&'static str),
-}
-
+mod blocks;
+mod bytes;
+mod error;
+mod save;
 #[cfg(test)]
-mod tests {
-    use super::SaveError;
+mod testutil;
 
-    #[test]
-    fn error_displays_reason() {
-        let e = SaveError::Invalid("bad header");
-        assert_eq!(e.to_string(), "invalid save file: bad header");
-    }
-}
+pub use blocks::{
+    Block, Chain, Content, FileKind, SETTINGS_SIZE, SLOT_SIZE, Tag, Warning, parse_chain,
+};
+pub use error::{Rule, SaveError};
+pub use save::{MAX_FILE_LEN, SaveFile};
