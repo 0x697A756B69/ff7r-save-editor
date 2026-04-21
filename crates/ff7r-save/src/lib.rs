@@ -17,6 +17,7 @@ mod bytes;
 mod date;
 mod error;
 mod ids;
+mod model;
 mod save;
 #[cfg(test)]
 mod testutil;
@@ -27,4 +28,5 @@ pub use blocks::{
 pub use date::DateTimeUtc;
 pub use error::{Rule, SaveError};
 pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
+pub use model::{Character, Progress, SlotData};
 pub use save::{MAX_FILE_LEN, SaveFile};

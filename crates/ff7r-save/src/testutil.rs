@@ -89,6 +89,10 @@ pub(crate) fn put_u32(img: &mut [u8], off: usize, v: u32) {
     img[off..off + 4].copy_from_slice(&v.to_le_bytes());
 }
 
+pub(crate) fn put_u64(img: &mut [u8], off: usize, v: u64) {
+    img[off..off + 8].copy_from_slice(&v.to_le_bytes());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
