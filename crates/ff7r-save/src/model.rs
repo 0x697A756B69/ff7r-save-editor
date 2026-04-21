@@ -5,7 +5,7 @@
 use crate::bytes::slice;
 use crate::date::DateTimeUtc;
 use crate::error::SaveError;
-use crate::ids::CharacterId;
+use crate::ids::{CharacterId, ItemCategory, ItemId};
 use crate::save::SaveFile;
 
 /// Bounds-checked typed reads on a block body.
@@ -220,6 +220,139 @@ fn read_characters(b: Body<'_>) -> Result<Vec<Character>, SaveError> {
     (0..CHARACTER_COUNT).map(|n| read_character(b, n)).collect()
 }
 
+/// A used inventory entry (items, key items, gil, armor, accessories).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InventoryEntry {
+    /// Position in the 2048-entry table.
+    pub slot: usize,
+    /// Acquisition time, Unix seconds (`+0x00`).
+    pub acquired_at: u32,
+    /// Unknown `+0x04`.
+    pub unknown_04: i32,
+    /// Item id (`+0x08`).
+    pub item_id: ItemId,
+    /// Quantity (`+0x0C`).
+    pub quantity: i32,
+    /// Category (`+0x10`).
+    pub category: ItemCategory,
+    /// Unknown `+0x14`.
+    pub unknown_14: i32,
+}
+
+/// Item id of gil in the inventory table.
+pub const GIL_ITEM_ID: ItemId = ItemId(20);
+const INVENTORY: usize = 0x3_4DA8;
+const INVENTORY_LEN: usize = 0x18;
+const INVENTORY_COUNT: usize = 0x800;
+
+fn read_inventory(b: Body<'_>) -> Result<Vec<InventoryEntry>, SaveError> {
+    let mut out = Vec::new();
+    for slot in 0..INVENTORY_COUNT {
+        let s = at(INVENTORY, slot, INVENTORY_LEN)?;
+        let item_id = b.i32(plus(s, 8)?)?;
+        if item_id == -1 {
+            continue;
+        }
+        out.push(InventoryEntry {
+            slot,
+            acquired_at: b.u32(s)?,
+            unknown_04: b.i32(plus(s, 4)?)?,
+            item_id: ItemId(item_id),
+            quantity: b.i32(plus(s, 0xC)?)?,
+            category: ItemCategory::from_raw(b.i32(plus(s, 0x10)?)?),
+            unknown_14: b.i32(plus(s, 0x14)?)?,
+        });
+    }
+    Ok(out)
+}
+
+/// A weapon owned by the party.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeaponEntry {
+    /// Index in the 128-entry weapon table (what `weapon_ref` points to).
+    pub slot: usize,
+    /// Weapon item id (`+0x0`).
+    pub item_id: ItemId,
+    /// Unique equipment number (`+0x4`).
+    pub equipment_uid: i32,
+    /// Reserved `+0x8`.
+    pub unknown_08: i32,
+    /// Reserved `+0xC`.
+    pub unknown_0c: i32,
+    /// Materia in the weapon sockets: `materia_uid - 1`, or -1 when empty.
+    pub materia_slot_refs: [i32; 8],
+}
+
+/// What a character wears. References are indices, not item ids.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Equipment {
+    /// Character this belongs to.
+    pub character: CharacterId,
+    /// Index in the weapon table, or -1.
+    pub weapon_ref: i32,
+    /// Index in the inventory table (armor), or -1.
+    pub armor_ref: i32,
+    /// Index in the inventory table (accessory), or -1 (unconfirmed).
+    pub accessory_ref: i32,
+    /// Reserved words `+0x0C..+0x20`.
+    pub unknown: [i32; 5],
+}
+
+const WEAPONS: usize = 0xF18;
+const WEAPON_LEN: usize = 0x10;
+const WEAPON_COUNT: usize = 0x80;
+const WEAPON_SOCKETS: usize = 0x4_0F28;
+const WEAPON_SOCKETS_LEN: usize = 0x30;
+const WEAPON_SOCKETS_COUNT: usize = 0x78;
+const EQUIPMENT: usize = 0x1718;
+const EQUIPMENT_LEN: usize = 0x20;
+
+fn read_weapons(b: Body<'_>) -> Result<Vec<WeaponEntry>, SaveError> {
+    let mut out = Vec::new();
+    for slot in 0..WEAPON_COUNT {
+        let s = at(WEAPONS, slot, WEAPON_LEN)?;
+        let item_id = b.i32(s)?;
+        if item_id == 0 {
+            continue;
+        }
+        let mut refs = [-1i32; 8];
+        if slot < WEAPON_SOCKETS_COUNT {
+            let sock = at(WEAPON_SOCKETS, slot, WEAPON_SOCKETS_LEN)?;
+            for (i, r) in refs.iter_mut().enumerate() {
+                *r = b.i32(plus(at(sock, i, 4)?, 0x10)?)?;
+            }
+        }
+        out.push(WeaponEntry {
+            slot,
+            item_id: ItemId(item_id),
+            equipment_uid: b.i32(plus(s, 4)?)?,
+            unknown_08: b.i32(plus(s, 8)?)?,
+            unknown_0c: b.i32(plus(s, 0xC)?)?,
+            materia_slot_refs: refs,
+        });
+    }
+    Ok(out)
+}
+
+fn read_equipment(b: Body<'_>) -> Result<Vec<Equipment>, SaveError> {
+    (0..CHARACTER_COUNT)
+        .map(|n| {
+            let s = at(EQUIPMENT, n, EQUIPMENT_LEN)?;
+            let mut unknown = [0i32; 5];
+            for (i, u) in unknown.iter_mut().enumerate() {
+                *u = b.i32(plus(at(s, i, 4)?, 0xC)?)?;
+            }
+            Ok(Equipment {
+                character: CharacterId::from_raw(u32::try_from(n).map_err(|_| oob(s))?),
+                weapon_ref: b.i32(s)?,
+                armor_ref: b.i32(plus(s, 4)?)?,
+                accessory_ref: b.i32(plus(s, 8)?)?,
+                unknown,
+            })
+        })
+        .collect()
+}
+
 /// Read-only typed view of a slot save.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlotData {
@@ -227,6 +360,23 @@ pub struct SlotData {
     pub progress: Progress,
     /// The 8 character sheets, indexed by character id.
     pub characters: Vec<Character>,
+    /// Used inventory entries (free entries, `item_id == -1`, are omitted).
+    pub inventory: Vec<InventoryEntry>,
+    /// Owned weapons (free entries, `item_id == 0`, are omitted).
+    pub weapons: Vec<WeaponEntry>,
+    /// Equipment of the 8 character sheets.
+    pub equipment: Vec<Equipment>,
+}
+
+impl SlotData {
+    /// Gil: the quantity of the inventory entry whose item id is 20.
+    #[must_use]
+    pub fn gil(&self) -> Option<i32> {
+        self.inventory
+            .iter()
+            .find(|e| e.item_id == GIL_ITEM_ID)
+            .map(|e| e.quantity)
+    }
 }
 
 impl SaveFile {
@@ -243,6 +393,9 @@ impl SaveFile {
         Ok(SlotData {
             progress: read_progress(global)?,
             characters: read_characters(global)?,
+            inventory: read_inventory(global)?,
+            weapons: read_weapons(global)?,
+            equipment: read_equipment(global)?,
         })
     }
 }
@@ -360,6 +513,88 @@ mod tests {
         assert!(!c[1].is_available());
         assert_eq!(c[7].id, CharacterId::Unused7);
         assert_eq!(c[7].hp_current, 1);
+    }
+
+    #[test]
+    fn reads_inventory_and_gil() {
+        let mut img = image();
+        let base = G + 0x34DA8;
+        // The fixture is zero-filled: mark every entry free first, as in real saves.
+        for i in 0..0x800 {
+            t::put_i32(&mut img, base + i * 0x18 + 8, -1);
+        }
+        for (i, (id, q, cat)) in [(9001, 3, 8), (1, 22, 0), (20, 350, 1)]
+            .into_iter()
+            .enumerate()
+        {
+            let e = base + i * 0x18;
+            t::put_u32(&mut img, e, 1_797_637_169);
+            t::put_i32(&mut img, e + 8, id);
+            t::put_i32(&mut img, e + 0xC, q);
+            t::put_i32(&mut img, e + 0x10, cat);
+        }
+        t::put_i32(&mut img, base + 2047 * 0x18 + 8, 118);
+        t::put_i32(&mut img, base + 2047 * 0x18 + 0xC, 5);
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert_eq!(d.inventory.len(), 4);
+        assert_eq!(d.inventory[0].item_id, ItemId(9001));
+        assert_eq!(d.inventory[0].category, ItemCategory::Armor);
+        assert_eq!(d.inventory[1].quantity, 22);
+        assert_eq!(d.inventory[2].slot, 2);
+        assert_eq!(d.inventory[3].slot, 2047);
+        assert_eq!(d.gil(), Some(350));
+        assert_eq!(d.inventory[0].acquired_at, 1_797_637_169);
+    }
+
+    #[test]
+    fn gil_absent_is_none() {
+        let d = SaveFile::from_bytes(image()).unwrap().slot().unwrap();
+        // zero-filled fixture: item_id 0 everywhere, none equal to 20
+        assert_eq!(d.gil(), None);
+    }
+
+    #[test]
+    fn reads_weapons_and_equipment() {
+        let mut img = image();
+        let w = G + 0xF18;
+        for i in 0..0x80 {
+            t::put_i32(&mut img, w + i * 0x10 + 4, -1);
+        }
+        t::put_i32(&mut img, w, 1001);
+        t::put_i32(&mut img, w + 4, 8);
+        t::put_i32(&mut img, w + 0x10, 2001);
+        t::put_i32(&mut img, w + 0x14, 9);
+        let sock = G + 0x40F28;
+        for i in 0..8 {
+            t::put_i32(&mut img, sock + 0x10 + i * 4, -1);
+        }
+        t::put_i32(&mut img, sock + 0x10, 0);
+        let eq = G + 0x1718;
+        t::put_i32(&mut img, eq, 0);
+        t::put_i32(&mut img, eq + 4, 3);
+        t::put_i32(&mut img, eq + 8, -1);
+        t::put_i32(&mut img, eq + 0x20, 1);
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert_eq!(d.weapons.len(), 2);
+        assert_eq!(d.weapons[0].item_id, ItemId(1001));
+        assert_eq!(d.weapons[0].equipment_uid, 8);
+        assert_eq!(
+            d.weapons[0].materia_slot_refs,
+            [0, -1, -1, -1, -1, -1, -1, -1]
+        );
+        assert_eq!(d.weapons[1].slot, 1);
+        assert_eq!(d.weapons[1].materia_slot_refs, [0; 8]);
+        assert_eq!(d.equipment.len(), 8);
+        assert_eq!(d.equipment[0].character, CharacterId::Cloud);
+        assert_eq!(
+            (
+                d.equipment[0].weapon_ref,
+                d.equipment[0].armor_ref,
+                d.equipment[0].accessory_ref
+            ),
+            (0, 3, -1)
+        );
+        assert_eq!(d.equipment[1].weapon_ref, 1);
     }
 
     #[test]

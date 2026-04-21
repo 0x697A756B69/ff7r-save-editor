@@ -28,5 +28,7 @@ pub use blocks::{
 pub use date::DateTimeUtc;
 pub use error::{Rule, SaveError};
 pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
-pub use model::{Character, Progress, SlotData};
+pub use model::{
+    Character, Equipment, GIL_ITEM_ID, InventoryEntry, Progress, SlotData, WeaponEntry,
+};
 pub use save::{MAX_FILE_LEN, SaveFile};
