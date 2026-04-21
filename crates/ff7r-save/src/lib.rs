@@ -14,7 +14,9 @@
 
 mod blocks;
 mod bytes;
+mod date;
 mod error;
+mod ids;
 mod save;
 #[cfg(test)]
 mod testutil;
@@ -22,5 +24,7 @@ mod testutil;
 pub use blocks::{
     Block, Chain, Content, FileKind, SETTINGS_SIZE, SLOT_SIZE, Tag, Warning, parse_chain,
 };
+pub use date::DateTimeUtc;
 pub use error::{Rule, SaveError};
+pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
 pub use save::{MAX_FILE_LEN, SaveFile};
