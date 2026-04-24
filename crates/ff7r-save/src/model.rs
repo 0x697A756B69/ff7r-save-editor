@@ -2,10 +2,11 @@
 //!
 //! Offsets are relative to the body of the global block (block 0) unless noted.
 
+use crate::blocks::{Content, Tag};
 use crate::bytes::slice;
 use crate::date::DateTimeUtc;
 use crate::error::SaveError;
-use crate::ids::{CharacterId, ItemCategory, ItemId};
+use crate::ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
 use crate::save::SaveFile;
 
 /// Bounds-checked typed reads on a block body.
@@ -353,6 +354,107 @@ fn read_equipment(b: Body<'_>) -> Result<Vec<Equipment>, SaveError> {
         .collect()
 }
 
+/// A materia in the pouch or equipped (entries with `is_present == 1`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MateriaEntry {
+    /// Position in the 1000-entry table.
+    pub slot: usize,
+    /// Materia level (`+0x00`).
+    pub level: u8,
+    /// Owning character (`+0x01`; `NoOne` when unequipped).
+    pub owner: CharacterId,
+    /// Reserved byte `+0x03`.
+    pub reserved_03: u8,
+    /// Materia item id (`+0x04`).
+    pub item_id: ItemId,
+    /// Ability points (`+0x08`, unconfirmed).
+    pub ap: i32,
+    /// Unknown `+0x0C`.
+    pub unknown_0c: i32,
+    /// Acquisition time, Unix seconds (`+0x10`).
+    pub acquired_at: u32,
+    /// Unknown `+0x14`.
+    pub unknown_14: i32,
+    /// Unique 1-based number (`+0x18`); socket references hold `uid - 1`.
+    pub materia_uid: i32,
+    /// Unknown `+0x1C`.
+    pub unknown_1c: i32,
+}
+
+const MATERIA: usize = 0x1818;
+const MATERIA_LEN: usize = 0x20;
+const MATERIA_COUNT: usize = 1000;
+
+fn read_materia(b: Body<'_>) -> Result<Vec<MateriaEntry>, SaveError> {
+    let mut out = Vec::new();
+    for slot in 0..MATERIA_COUNT {
+        let s = at(MATERIA, slot, MATERIA_LEN)?;
+        if b.u8(plus(s, 2)?)? != 1 {
+            continue;
+        }
+        out.push(MateriaEntry {
+            slot,
+            level: b.u8(s)?,
+            owner: CharacterId::from_raw(u32::from(b.u8(plus(s, 1)?)?)),
+            reserved_03: b.u8(plus(s, 3)?)?,
+            item_id: ItemId(b.i32(plus(s, 4)?)?),
+            ap: b.i32(plus(s, 8)?)?,
+            unknown_0c: b.i32(plus(s, 0xC)?)?,
+            acquired_at: b.u32(plus(s, 0x10)?)?,
+            unknown_14: b.i32(plus(s, 0x14)?)?,
+            materia_uid: b.i32(plus(s, 0x18)?)?,
+            unknown_1c: b.i32(plus(s, 0x1C)?)?,
+        });
+    }
+    Ok(out)
+}
+
+/// State of the active chapter block (spec 02 section B).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChapterState {
+    /// Position of the block in the chain.
+    pub block_index: usize,
+    /// `is_active` byte (`+0x000`, unconfirmed).
+    pub is_active: u8,
+    /// Chapter id (`+0x001`).
+    pub chapter_id: u8,
+    /// Controlled character (`+0x003`, unconfirmed).
+    pub controlled_character: CharacterId,
+    /// Party status of characters 0..7 (`+0x004`).
+    pub party_status: [PartyStatus; 8],
+    /// Seconds counter (`+0x64CDC`; likely time spent in the chapter).
+    pub timer_seconds: i32,
+}
+
+const CHAPTER_SLOTS: u8 = 18;
+
+fn read_chapter(file: &SaveFile, slot: u8) -> Result<Option<ChapterState>, SaveError> {
+    if slot >= CHAPTER_SLOTS {
+        return Ok(None);
+    }
+    let block_index = usize::from(slot).checked_add(1).ok_or_else(|| oob(0))?;
+    let is_losd = matches!(
+        file.blocks().get(block_index).map(|b| b.content),
+        Some(Content::Filled { tag: Tag::Losd, .. })
+    );
+    let Some(body) = file.body(block_index).filter(|_| is_losd) else {
+        return Ok(None);
+    };
+    let b = Body(body);
+    let mut party_status = [PartyStatus::Hidden; 8];
+    for (i, p) in party_status.iter_mut().enumerate() {
+        *p = PartyStatus::from_raw(u32::from(b.u8(plus(4, i)?)?));
+    }
+    Ok(Some(ChapterState {
+        block_index,
+        is_active: b.u8(0)?,
+        chapter_id: b.u8(1)?,
+        controlled_character: CharacterId::from_raw(u32::from(b.u8(3)?)),
+        party_status,
+        timer_seconds: b.i32(0x6_4CDC)?,
+    }))
+}
+
 /// Read-only typed view of a slot save.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlotData {
@@ -366,6 +468,10 @@ pub struct SlotData {
     pub weapons: Vec<WeaponEntry>,
     /// Equipment of the 8 character sheets.
     pub equipment: Vec<Equipment>,
+    /// Materia in use (`is_present == 1`).
+    pub materia: Vec<MateriaEntry>,
+    /// Active chapter block; `None` if `current_chapter_slot` is out of range or the block is empty.
+    pub chapter: Option<ChapterState>,
 }
 
 impl SlotData {
@@ -390,12 +496,15 @@ impl SaveFile {
             return Err(SaveError::NotASlot);
         }
         let global = Body(self.body(0).ok_or(SaveError::MissingBlock { index: 0 })?);
+        let progress = read_progress(global)?;
         Ok(SlotData {
-            progress: read_progress(global)?,
+            progress: progress.clone(),
             characters: read_characters(global)?,
             inventory: read_inventory(global)?,
             weapons: read_weapons(global)?,
             equipment: read_equipment(global)?,
+            materia: read_materia(global)?,
+            chapter: read_chapter(self, progress.current_chapter_slot)?,
         })
     }
 }
@@ -595,6 +704,67 @@ mod tests {
             (0, 3, -1)
         );
         assert_eq!(d.equipment[1].weapon_ref, 1);
+    }
+
+    #[test]
+    fn reads_materia() {
+        let mut img = image();
+        let m = G + 0x1818;
+        img[m] = 1;
+        img[m + 1] = 0;
+        img[m + 2] = 1;
+        t::put_i32(&mut img, m + 4, 10004);
+        t::put_u32(&mut img, m + 0x10, 1_797_637_169);
+        t::put_i32(&mut img, m + 0x18, 1);
+        let free = m + 0x20;
+        img[free + 1] = 9;
+        t::put_i32(&mut img, m + 999 * 0x20 + 4, 13018);
+        img[m + 999 * 0x20 + 2] = 1;
+        img[m + 999 * 0x20 + 1] = 3;
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert_eq!(d.materia.len(), 2);
+        assert_eq!(d.materia[0].item_id, ItemId(10004));
+        assert_eq!(d.materia[0].owner, CharacterId::Cloud);
+        assert_eq!(d.materia[0].materia_uid, 1);
+        assert_eq!(d.materia[0].level, 1);
+        assert_eq!(d.materia[1].slot, 999);
+        assert_eq!(d.materia[1].owner, CharacterId::Aerith);
+    }
+
+    #[test]
+    fn reads_active_chapter_and_party() {
+        let mut img = image();
+        let c = 0x5_0010 + 0x6_6110 + 0x28; // chapter rank 1
+        img[c] = 1;
+        img[c + 1] = 1;
+        img[c + 3] = 0;
+        img[c + 4..c + 12].copy_from_slice(&[1, 2, 0, 2, 4, 5, 0, 0]);
+        t::put_i32(&mut img, c + 0x64CDC, 133);
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        let ch = d.chapter.unwrap();
+        assert_eq!(ch.block_index, 2);
+        assert_eq!(ch.chapter_id, 1);
+        assert_eq!(ch.party_status[0], PartyStatus::Active);
+        assert_eq!(ch.party_status[1], PartyStatus::Reserve);
+        assert_eq!(ch.party_status[4], PartyStatus::Unknown(4));
+        assert_eq!(ch.party_status[5], PartyStatus::Guest);
+        assert_eq!(ch.timer_seconds, 133);
+    }
+
+    #[test]
+    fn chapter_is_none_when_slot_out_of_range_or_empty() {
+        let mut img = image();
+        img[G] = 200;
+        assert_eq!(
+            SaveFile::from_bytes(img).unwrap().slot().unwrap().chapter,
+            None
+        );
+        let mut img = image();
+        img[G] = 5; // block 6 is empty in the fixture
+        assert_eq!(
+            SaveFile::from_bytes(img).unwrap().slot().unwrap().chapter,
+            None
+        );
     }
 
     #[test]
