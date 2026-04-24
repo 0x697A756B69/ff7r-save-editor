@@ -426,6 +426,47 @@ pub struct ChapterState {
     pub timer_seconds: i32,
 }
 
+/// A data inconsistency found by [`SlotData::check`] (spec 04 section 2).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Issue {
+    /// The active chapter slot is out of range or its block is empty.
+    #[error("current chapter slot {0} does not point to a filled chapter block")]
+    ChapterSlot(u8),
+    /// Chapter number outside 1..=18.
+    #[error("chapter number {0} is outside 1..=18")]
+    ChapterNumber(u8),
+    /// Controlled character outside 0..=6.
+    #[error("controlled character {0} is outside 0..=6")]
+    ControlledCharacter(u32),
+    /// Level of an available character outside 1..=50.
+    #[error("{0:?} has level {1} (expected 1..=50)")]
+    Level(CharacterId, u8),
+    /// HP or MP above its maximum, or a negative value.
+    #[error("{0:?} has inconsistent HP/MP")]
+    HpMp(CharacterId),
+    /// Limit gauge outside 0..=1000.
+    #[error("{0:?} has limit gauge {1} (expected 0..=1000)")]
+    LimitGauge(CharacterId, i32),
+    /// Weapon reference does not point to an owned weapon.
+    #[error("{0:?} weapon reference {1} is invalid")]
+    WeaponRef(CharacterId, i32),
+    /// Armor reference does not point to an armor inventory entry.
+    #[error("{0:?} armor reference {1} is invalid")]
+    ArmorRef(CharacterId, i32),
+    /// Accessory reference does not point to an accessory inventory entry.
+    #[error("{0:?} accessory reference {1} is invalid")]
+    AccessoryRef(CharacterId, i32),
+    /// A weapon socket points to a missing materia.
+    #[error("weapon {0} socket reference {1} points to no materia")]
+    MateriaSocket(usize, i32),
+    /// Two materia share a unique number.
+    #[error("materia unique number {0} is used twice")]
+    DuplicateMateriaUid(i32),
+    /// An inventory entry has a negative quantity.
+    #[error("inventory slot {0} has a negative quantity")]
+    NegativeQuantity(usize),
+}
+
 const CHAPTER_SLOTS: u8 = 18;
 
 fn read_chapter(file: &SaveFile, slot: u8) -> Result<Option<ChapterState>, SaveError> {
@@ -475,6 +516,82 @@ pub struct SlotData {
 }
 
 impl SlotData {
+    /// Checks the data-level consistency rules of spec 04 section 2.
+    ///
+    /// An empty list means no inconsistency was detected. Issues never prevent reading.
+    #[must_use]
+    pub fn check(&self) -> Vec<Issue> {
+        let mut out = Vec::new();
+        let p = &self.progress;
+        if self.chapter.is_none() {
+            out.push(Issue::ChapterSlot(p.current_chapter_slot));
+        }
+        if !(1..=18).contains(&p.chapter_number) {
+            out.push(Issue::ChapterNumber(p.chapter_number));
+        }
+        if p.controlled_character.raw() > 6 {
+            out.push(Issue::ControlledCharacter(p.controlled_character.raw()));
+        }
+        for c in self.characters.iter().filter(|c| c.is_available()) {
+            if !(1..=50).contains(&c.level) {
+                out.push(Issue::Level(c.id, c.level));
+            }
+            let bad = c.hp_current < 0
+                || c.mp_current < 0
+                || c.hp_current > c.hp_max
+                || c.mp_current > c.mp_max;
+            if bad {
+                out.push(Issue::HpMp(c.id));
+            }
+            if !(0..=1000).contains(&c.limit_gauge) {
+                out.push(Issue::LimitGauge(c.id, c.limit_gauge));
+            }
+        }
+        for e in self.equipment.iter().take(7) {
+            if e.weapon_ref != -1 && !self.weapon_exists(e.weapon_ref) {
+                out.push(Issue::WeaponRef(e.character, e.weapon_ref));
+            }
+            if e.armor_ref != -1 && !self.inventory_has(e.armor_ref, ItemCategory::Armor) {
+                out.push(Issue::ArmorRef(e.character, e.armor_ref));
+            }
+            if e.accessory_ref != -1
+                && !self.inventory_has(e.accessory_ref, ItemCategory::Accessory)
+            {
+                out.push(Issue::AccessoryRef(e.character, e.accessory_ref));
+            }
+        }
+        for w in &self.weapons {
+            for &r in w.materia_slot_refs.iter().filter(|&&r| r != -1) {
+                let target = r.checked_add(1);
+                if !self.materia.iter().any(|m| Some(m.materia_uid) == target) {
+                    out.push(Issue::MateriaSocket(w.slot, r));
+                }
+            }
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for m in &self.materia {
+            if !seen.insert(m.materia_uid) {
+                out.push(Issue::DuplicateMateriaUid(m.materia_uid));
+            }
+        }
+        for i in self.inventory.iter().filter(|i| i.quantity < 0) {
+            out.push(Issue::NegativeQuantity(i.slot));
+        }
+        out
+    }
+
+    fn weapon_exists(&self, r: i32) -> bool {
+        usize::try_from(r).is_ok_and(|r| self.weapons.iter().any(|w| w.slot == r))
+    }
+
+    fn inventory_has(&self, r: i32, cat: ItemCategory) -> bool {
+        usize::try_from(r).is_ok_and(|r| {
+            self.inventory
+                .iter()
+                .any(|i| i.slot == r && i.category == cat)
+        })
+    }
+
     /// Gil: the quantity of the inventory entry whose item id is 20.
     #[must_use]
     pub fn gil(&self) -> Option<i32> {
@@ -765,6 +882,51 @@ mod tests {
             SaveFile::from_bytes(img).unwrap().slot().unwrap().chapter,
             None
         );
+    }
+
+    #[test]
+    fn check_reports_inconsistencies() {
+        let mut img = image();
+        img[G + 0x42F5D] = 40; // chapter number
+        img[G + 0x42F5C] = 9; // controlled character
+        let s = G + 8; // Cloud sheet: available, hp above max
+        img[s] = 60;
+        img[s + 1] = 1;
+        t::put_i32(&mut img, s + 0x10, 100);
+        t::put_i32(&mut img, s + 0x14, 50);
+        let eq = G + 0x1718;
+        t::put_i32(&mut img, eq, 5); // no such weapon
+        t::put_i32(&mut img, eq + 4, 0); // inventory[0] is not armor
+        t::put_i32(&mut img, eq + 8, -1);
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        let issues = d.check();
+        assert!(issues.contains(&Issue::ChapterNumber(40)));
+        assert!(issues.contains(&Issue::ControlledCharacter(9)));
+        assert!(issues.contains(&Issue::Level(CharacterId::Cloud, 60)));
+        assert!(issues.contains(&Issue::HpMp(CharacterId::Cloud)));
+        assert!(issues.contains(&Issue::WeaponRef(CharacterId::Cloud, 5)));
+        assert!(issues.contains(&Issue::ArmorRef(CharacterId::Cloud, 0)));
+        assert!(
+            !issues
+                .iter()
+                .any(|i| matches!(i, Issue::AccessoryRef(CharacterId::Cloud, _)))
+        );
+    }
+
+    #[test]
+    fn check_reports_duplicate_materia_and_dangling_socket() {
+        let mut img = image();
+        let m = G + 0x1818;
+        for i in 0..2 {
+            img[m + i * 0x20 + 2] = 1;
+            t::put_i32(&mut img, m + i * 0x20 + 0x18, 1);
+        }
+        let w = G + 0xF18;
+        t::put_i32(&mut img, w, 1001);
+        t::put_i32(&mut img, G + 0x40F28 + 0x10, 41);
+        let issues = SaveFile::from_bytes(img).unwrap().slot().unwrap().check();
+        assert!(issues.contains(&Issue::DuplicateMateriaUid(1)));
+        assert!(issues.contains(&Issue::MateriaSocket(0, 41)));
     }
 
     #[test]
