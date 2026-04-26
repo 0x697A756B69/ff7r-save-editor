@@ -12,3 +12,5 @@ workspace = true
 
 [dependencies]
 thiserror = "2"
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
