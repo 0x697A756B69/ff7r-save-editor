@@ -1,7 +1,13 @@
-﻿//! Test CLI for `ff7r-save` (dump, validate, round-trip: coming in M2/M3).
+//! Test CLI for `ff7r-save`: `dump`, `validate` and `roundtrip`. It never writes to disk.
 
-use ff7r_save as _;
+mod commands;
 
-fn main() {
-    println!("ff7r-save-cli {}", env!("CARGO_PKG_VERSION"));
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut out = std::io::stdout().lock();
+    let mut err = std::io::stderr().lock();
+    let code = commands::run(&args, &mut out, &mut err);
+    ExitCode::from(code)
 }
