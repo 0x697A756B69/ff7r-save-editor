@@ -82,6 +82,49 @@ pub(crate) fn settings() -> Vec<u8> {
     chain(vec![filled(5, 0, b"COSD", 1, COSD_BODY), terminal()])
 }
 
+/// Body offset of the inventory table in the global block.
+pub(crate) const INV: usize = 0x3_4DA8;
+/// Absolute offset of the global block body.
+pub(crate) const G: usize = 0x28;
+
+/// A slot with consistent data: chapter 2, no equipment, inventory with gil (350, slot 0)
+/// and one consumable (item 1, x22, slot 1). Block 19 is an exact copy of block 0's body.
+pub(crate) fn consistent_slot() -> Vec<u8> {
+    let mut img = slot(2);
+    img[G] = 1;
+    img[G + 6] = 1;
+    img[G + 7] = 1;
+    img[G + 0x42F5D] = 2;
+    for n in 0..8 {
+        for k in 0..3 {
+            put_i32(&mut img, G + 0x1718 + n * 0x20 + k * 4, -1);
+        }
+    }
+    for i in 0..0x800 {
+        put_i32(&mut img, G + INV + i * 0x18 + 8, -1);
+    }
+    for (i, (id, qty, cat)) in [(20, 350, 1), (1, 22, 0)].into_iter().enumerate() {
+        let e = G + INV + i * 0x18;
+        put_i32(&mut img, e + 8, id);
+        put_i32(&mut img, e + 0xC, qty);
+        put_i32(&mut img, e + 0x10, cat);
+    }
+    let body = RESD_BODY;
+    let copy_at = block19_offset(&img) + 0x28;
+    let (head, tail) = img.split_at_mut(copy_at);
+    tail[..body].copy_from_slice(&head[G..G + body]);
+    img
+}
+
+/// Absolute offset of block 19 (the global copy) in a synthetic slot.
+pub(crate) fn block19_offset(img: &[u8]) -> usize {
+    let mut off = 0;
+    for _ in 0..19 {
+        off = i32::from_le_bytes([img[off + 4], img[off + 5], img[off + 6], img[off + 7]]) as usize;
+    }
+    off
+}
+
 pub(crate) fn put_i32(img: &mut [u8], off: usize, v: i32) {
     img[off..off + 4].copy_from_slice(&v.to_le_bytes());
 }

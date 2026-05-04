@@ -21,6 +21,7 @@ mod model;
 mod save;
 #[cfg(test)]
 mod testutil;
+mod write;
 
 pub use blocks::{
     Block, Chain, Content, FileKind, SETTINGS_SIZE, SLOT_SIZE, Tag, Warning, parse_chain,
@@ -33,3 +34,6 @@ pub use model::{
     SlotData, WeaponEntry,
 };
 pub use save::{MAX_FILE_LEN, SaveFile};
+pub use write::{
+    GAME_PROCESS_NAME, ProcessProbe, Step, SystemProbe, WriteError, WriteReport, write_safely,
+};
