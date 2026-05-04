@@ -10,6 +10,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Exposes synthetic save images for tests of other crates of this workspace.
+test-fixtures = []
+
 [dependencies]
 thiserror = "2"
 [dev-dependencies]

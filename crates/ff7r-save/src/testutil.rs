@@ -1,5 +1,5 @@
 //! Synthetic save images for tests (the real samples are optional).
-#![allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+#![allow(clippy::indexing_slicing, clippy::arithmetic_side_effects, dead_code)]
 
 pub(crate) const RESD_BODY: usize = 0x4FFE8;
 pub(crate) const LOSD_BODY: usize = 0x660E8;

@@ -15,18 +15,29 @@
 mod blocks;
 mod bytes;
 mod date;
+mod edit;
 mod error;
 mod ids;
 mod model;
 mod save;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-fixtures"))]
 mod testutil;
+/// Synthetic save images for tests of this workspace (feature `test-fixtures`).
+#[cfg(feature = "test-fixtures")]
+pub mod fixtures {
+    /// A valid, consistent synthetic slot file (chapter 2, gil 350, item 1 x22).
+    #[must_use]
+    pub fn consistent_slot() -> Vec<u8> {
+        crate::testutil::consistent_slot()
+    }
+}
 mod write;
 
 pub use blocks::{
     Block, Chain, Content, FileKind, SETTINGS_SIZE, SLOT_SIZE, Tag, Warning, parse_chain,
 };
 pub use date::DateTimeUtc;
+pub use edit::{EditError, GIL_RANGE, QUANTITY_RANGE};
 pub use error::{Rule, SaveError};
 pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
 pub use model::{
