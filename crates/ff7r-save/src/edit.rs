@@ -302,4 +302,57 @@ mod tests {
         ));
         assert_eq!(s.to_bytes(), img.as_slice());
     }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(48))]
+
+        /// Any accepted gil/quantity reads back, touches only the expected fields and survives
+        /// the safe write path.
+        #[test]
+        fn valid_edits_read_back_and_touch_only_their_fields(
+            gil in GIL_RANGE,
+            qty in QUANTITY_RANGE,
+            gil_first in any::<bool>(),
+        ) {
+            let orig = t::consistent_slot();
+            let mut s = save();
+            let mut fields = Vec::new();
+            if gil_first {
+                fields.extend(s.set_gil(gil).unwrap());
+                fields.extend(s.set_item_quantity(ItemId(1), qty).unwrap());
+            } else {
+                fields.extend(s.set_item_quantity(ItemId(1), qty).unwrap());
+                fields.extend(s.set_gil(gil).unwrap());
+            }
+            let d = s.slot().unwrap();
+            prop_assert_eq!(d.gil(), Some(gil));
+            prop_assert!(d.check().is_empty());
+            for i in diff_offsets(&orig, s.to_bytes()) {
+                prop_assert!(fields.iter().any(|f| f.contains(&i)));
+            }
+            let again = SaveFile::from_bytes(s.to_bytes().to_vec()).unwrap();
+            prop_assert_eq!(again.to_bytes(), s.to_bytes());
+        }
+
+        /// Whatever bytes of the file are corrupted, an edit either fails or reads back.
+        #[test]
+        fn edits_on_corrupted_files_never_panic_and_read_back(
+            edits in proptest::collection::vec((0..0x8F_F680usize, any::<u8>()), 0..12),
+            gil in any::<i32>(),
+        ) {
+            let mut img = t::consistent_slot();
+            for (i, b) in edits {
+                img[i] = b;
+            }
+            let Ok(mut s) = SaveFile::from_bytes(img.clone()) else { return Ok(()); };
+            if s.set_gil(gil).is_ok() {
+                prop_assert_eq!(s.to_bytes().len(), img.len());
+                prop_assert_eq!(s.slot().unwrap().gil(), Some(gil));
+            } else {
+                prop_assert_eq!(s.to_bytes(), img.as_slice());
+            }
+        }
+    }
 }

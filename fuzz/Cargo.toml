@@ -1,0 +1,36 @@
+[package]
+name = "ff7r-save-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ff7r-save = { path = "../crates/ff7r-save", features = ["test-fixtures"] }
+
+# Not part of the main workspace: `cargo test --workspace` never builds it.
+[workspace]
+
+[[bin]]
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "edit"
+path = "fuzz_targets/edit.rs"
+test = false
+doc = false
+bench = false
+
+# Usage (nightly + cargo-fuzz; on Windows/MSVC the "C++ AddressSanitizer" Visual Studio
+# component is required for linking):
+#   cargo +nightly fuzz run parse fuzz/corpus/parse fuzz/seeds/parse -- -max_total_time=60
+#   cargo +nightly fuzz run edit  fuzz/corpus/edit  fuzz/seeds/edit  -- -max_total_time=60
+# Seeds in fuzz/seeds are small synthetic files; never commit a real save as a seed.

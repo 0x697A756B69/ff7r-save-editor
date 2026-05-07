@@ -5,6 +5,7 @@ function Step($name, [scriptblock]$b) { Write-Host "== $name"; & $b; if ($LASTEX
 Step 'fmt'    { cargo fmt --all --check }
 Step 'clippy' { cargo clippy --workspace --all-targets -- -D warnings }
 Step 'test'   { cargo test --workspace }
+# Fuzzing (fuzz/, needs nightly + cargo-fuzz) is intentionally not part of this script.
 foreach ($t in 'audit','deny') {
   if (Get-Command "cargo-$t" -ErrorAction SilentlyContinue) { Step $t { if ($t -eq 'audit') { cargo audit } else { cargo deny check } } } else { Write-Host "== $t : SKIPPED (not installed)" }
 }
