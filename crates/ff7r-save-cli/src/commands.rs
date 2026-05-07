@@ -4,7 +4,9 @@ use std::error::Error;
 use std::io::Write;
 use std::path::Path;
 
-use ff7r_save::{Content, FileKind, ItemCategory, PartyStatus, SaveFile, SlotData, Warning};
+use ff7r_save::{
+    Content, FileKind, ItemCategory, PartyStatus, SaveFile, SlotData, Warning, write_safely,
+};
 
 /// Exit code: success.
 pub const OK: u8 = 0;
@@ -14,25 +16,29 @@ pub const INVALID: u8 = 1;
 pub const USAGE: u8 = 2;
 /// Exit code: the file is readable but has warnings or data inconsistencies.
 pub const WARNINGS: u8 = 3;
+/// Exit code: `diff` found differences.
+pub const DIFFERS: u8 = 4;
 
 type CmdResult = Result<u8, Box<dyn Error>>;
 
-const HELP: &str = "usage: ff7r-save-cli <command> <file>\n\
+const HELP: &str = "usage: ff7r-save-cli <command> ...\n\
 commands:\n  dump <file>       print a readable summary\n  \
 validate <file>   check structure and data consistency\n  \
-roundtrip <file>  re-serialize in memory and compare (never writes)\n";
+roundtrip <file>  re-serialize in memory and compare (never writes)\n  \
+diff <a> <b>      list the byte ranges that differ (never writes)\n  \
+set-gil <source> <output> <value> [--force]\n                    \
+write a copy of <source> with the given gil; never touches <source>\n";
 
 /// Runs the CLI with the given arguments (without the program name).
 pub fn run(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let (Some(cmd), Some(path), None) = (args.first(), args.get(1), args.get(2)) else {
-        let _ = err.write_all(HELP.as_bytes());
-        return USAGE;
-    };
-    let path = Path::new(path);
-    let result = match cmd.as_str() {
-        "dump" => dump(path, out),
-        "validate" => validate(path, out),
-        "roundtrip" => roundtrip(path, out),
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = match args.as_slice() {
+        ["dump", p] => dump(Path::new(p), out),
+        ["validate", p] => validate(Path::new(p), out),
+        ["roundtrip", p] => roundtrip(Path::new(p), out),
+        ["diff", a, b] => diff(Path::new(a), Path::new(b), out),
+        ["set-gil", src, dst, value] => set_gil(src, dst, value, false, out),
+        ["set-gil", src, dst, value, "--force"] => set_gil(src, dst, value, true, out),
         _ => {
             let _ = err.write_all(HELP.as_bytes());
             return USAGE;
@@ -258,6 +264,85 @@ fn roundtrip(path: &Path, out: &mut dyn Write) -> CmdResult {
     }
 }
 
+/// Maximal runs of differing bytes between `a` and `b`; a length difference counts as one
+/// extra range covering the tail of the longer input.
+fn diff_ranges(a: &[u8], b: &[u8]) -> Vec<std::ops::Range<usize>> {
+    let common = a.len().min(b.len());
+    let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        if x == y {
+            continue;
+        }
+        match out.last_mut() {
+            Some(r) if r.end == i => r.end = i.saturating_add(1),
+            _ => out.push(i..i.saturating_add(1)),
+        }
+    }
+    if a.len() != b.len() {
+        out.push(common..a.len().max(b.len()));
+    }
+    out
+}
+
+fn diff(a: &Path, b: &Path, out: &mut dyn Write) -> CmdResult {
+    let (da, db) = (std::fs::read(a)?, std::fs::read(b)?);
+    let ranges = diff_ranges(&da, &db);
+    if da.len() != db.len() {
+        writeln!(out, "sizes differ: {} vs {} bytes", da.len(), db.len())?;
+    }
+    for r in &ranges {
+        writeln!(
+            out,
+            "0x{:08X}..0x{:08X} ({} byte(s))",
+            r.start,
+            r.end,
+            r.end.saturating_sub(r.start)
+        )?;
+    }
+    if ranges.is_empty() {
+        writeln!(out, "identical")?;
+        return Ok(OK);
+    }
+    let total: usize = ranges.iter().map(|r| r.end.saturating_sub(r.start)).sum();
+    writeln!(out, "{} range(s), {total} byte(s) differ", ranges.len())?;
+    Ok(DIFFERS)
+}
+
+/// `true` if `a` and `b` are the same existing file.
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => a == b,
+    }
+}
+
+fn set_gil(src: &str, dst: &str, value: &str, force: bool, out: &mut dyn Write) -> CmdResult {
+    let (src, dst) = (Path::new(src), Path::new(dst));
+    let value: i32 = value
+        .parse()
+        .map_err(|_| format!("'{value}' is not a valid gil amount"))?;
+    if same_file(src, dst) {
+        return Err("the output must differ from the source".into());
+    }
+    if dst.exists() && !force {
+        return Err("the output already exists (use --force to replace it)".into());
+    }
+    let mut save = SaveFile::read(src)?;
+    let ranges = save.set_gil(value)?;
+    let backups = dst
+        .parent()
+        .map_or_else(|| Path::new("backups").to_path_buf(), |p| p.join("backups"));
+    let report = write_safely(&save, dst, &backups)?;
+    writeln!(out, "gil set to {value}: {}", display_name(dst))?;
+    for r in &ranges {
+        writeln!(out, "modified 0x{:08X}..0x{:08X}", r.start, r.end)?;
+    }
+    if report.backup.is_some() {
+        writeln!(out, "previous output saved in backups/")?;
+    }
+    Ok(OK)
+}
+
 #[cfg(test)]
 #[allow(
     clippy::unwrap_used,
@@ -354,5 +439,85 @@ mod tests {
         let (code, out, _) = run_args(&["validate", p.to_str().unwrap()]);
         assert_eq!(code, WARNINGS);
         assert!(out.contains("unexpected format version 9"));
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("ff7r_cli_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn diff_ranges_merge_adjacent_bytes_and_report_length() {
+        assert_eq!(
+            diff_ranges(b"abcdef", b"abcdef"),
+            Vec::<std::ops::Range<usize>>::new()
+        );
+        assert_eq!(diff_ranges(b"abcdef", b"aXYdeZ"), vec![1..3, 5..6]);
+        assert_eq!(diff_ranges(b"ab", b"abcd"), vec![2..4]);
+    }
+
+    #[test]
+    fn diff_command_exit_codes() {
+        let d = scratch("diff");
+        let (a, b) = (d.join("a.bin"), d.join("b.bin"));
+        std::fs::write(&a, [1, 2, 3, 4]).unwrap();
+        std::fs::write(&b, [1, 2, 3, 4]).unwrap();
+        let (code, out, _) = run_args(&["diff", a.to_str().unwrap(), b.to_str().unwrap()]);
+        assert_eq!((code, out.trim()), (OK, "identical"));
+        std::fs::write(&b, [1, 9, 9, 4]).unwrap();
+        let (code, out, _) = run_args(&["diff", a.to_str().unwrap(), b.to_str().unwrap()]);
+        assert_eq!(code, DIFFERS);
+        assert!(out.contains("0x00000001..0x00000003 (2 byte(s))"), "{out}");
+    }
+
+    #[test]
+    fn set_gil_writes_new_file_and_never_touches_source() {
+        let d = scratch("setgil");
+        let src_bytes = ff7r_save::fixtures::consistent_slot();
+        let src = d.join("src.sav");
+        std::fs::write(&src, &src_bytes).unwrap();
+        let dst = d.join("out.sav");
+        let (code, out, err) = run_args(&[
+            "set-gil",
+            src.to_str().unwrap(),
+            dst.to_str().unwrap(),
+            "777",
+        ]);
+        assert_eq!(code, OK, "{err}");
+        assert!(out.contains("modified 0x"), "{out}");
+        assert_eq!(std::fs::read(&src).unwrap(), src_bytes);
+        let written = SaveFile::read(&dst).unwrap();
+        assert_eq!(written.slot().unwrap().gil(), Some(777));
+        let (code, out, _) = run_args(&["diff", src.to_str().unwrap(), dst.to_str().unwrap()]);
+        assert_eq!(code, DIFFERS);
+        assert!(out.contains("2 range(s)"), "{out}");
+    }
+
+    #[test]
+    fn set_gil_refuses_same_file_existing_output_and_bad_values() {
+        let d = scratch("setgil_refuse");
+        let src = d.join("src.sav");
+        std::fs::write(&src, ff7r_save::fixtures::consistent_slot()).unwrap();
+        let s = src.to_str().unwrap();
+        let dst = d.join("out.sav");
+        let o = dst.to_str().unwrap();
+        assert_eq!(run_args(&["set-gil", s, s, "5"]).0, INVALID);
+        assert_eq!(run_args(&["set-gil", s, o, "abc"]).0, INVALID);
+        assert_eq!(run_args(&["set-gil", s, o, "10000000"]).0, INVALID);
+        assert!(!dst.exists());
+        assert_eq!(run_args(&["set-gil", s, o, "5"]).0, OK);
+        let first = std::fs::read(&dst).unwrap();
+        assert_eq!(run_args(&["set-gil", s, o, "6"]).0, INVALID);
+        assert_eq!(std::fs::read(&dst).unwrap(), first);
+        assert_eq!(run_args(&["set-gil", s, o, "6", "--force"]).0, OK);
+        assert_eq!(SaveFile::read(&dst).unwrap().slot().unwrap().gil(), Some(6));
+        let backups: Vec<_> = std::fs::read_dir(d.join("backups")).unwrap().collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(
+            std::fs::read(&src).unwrap(),
+            ff7r_save::fixtures::consistent_slot()
+        );
     }
 }

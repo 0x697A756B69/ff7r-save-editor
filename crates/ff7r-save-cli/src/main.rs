@@ -1,4 +1,4 @@
-//! Test CLI for `ff7r-save`: `dump`, `validate` and `roundtrip`. It never writes to disk.
+//! Test CLI for `ff7r-save`: `dump`, `validate`, `roundtrip`, `diff` and `set-gil`. Only `set-gil` writes, and never to its source.
 
 mod commands;
 
