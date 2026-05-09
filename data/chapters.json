@@ -1,0 +1,150 @@
+{
+    "schema_version":  1,
+    "kind":  "chapters",
+    "entries":  [
+                    {
+                        "id":  1,
+                        "name":  {
+                                     "en":  "Chapter 1"
+                                 },
+                        "notes":  "slot seen in samples",
+                        "slot":  0
+                    },
+                    {
+                        "id":  2,
+                        "name":  {
+                                     "en":  "Chapter 2"
+                                 },
+                        "notes":  "slot seen in samples",
+                        "slot":  1
+                    },
+                    {
+                        "id":  3,
+                        "name":  {
+                                     "en":  "Chapter 3"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  2
+                    },
+                    {
+                        "id":  4,
+                        "name":  {
+                                     "en":  "Chapter 4"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  3
+                    },
+                    {
+                        "id":  5,
+                        "name":  {
+                                     "en":  "Chapter 5"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  4
+                    },
+                    {
+                        "id":  6,
+                        "name":  {
+                                     "en":  "Chapter 6"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  5
+                    },
+                    {
+                        "id":  7,
+                        "name":  {
+                                     "en":  "Chapter 7"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  6
+                    },
+                    {
+                        "id":  8,
+                        "name":  {
+                                     "en":  "Chapter 8"
+                                 },
+                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "slot":  8
+                    },
+                    {
+                        "id":  9,
+                        "name":  {
+                                     "en":  "Chapter 9"
+                                 },
+                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "slot":  8
+                    },
+                    {
+                        "id":  10,
+                        "name":  {
+                                     "en":  "Chapter 10"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  9
+                    },
+                    {
+                        "id":  11,
+                        "name":  {
+                                     "en":  "Chapter 11"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  10
+                    },
+                    {
+                        "id":  12,
+                        "name":  {
+                                     "en":  "Chapter 12"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  2
+                    },
+                    {
+                        "id":  13,
+                        "name":  {
+                                     "en":  "Chapter 13"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  8
+                    },
+                    {
+                        "id":  14,
+                        "name":  {
+                                     "en":  "Chapter 14"
+                                 },
+                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "slot":  8
+                    },
+                    {
+                        "id":  15,
+                        "name":  {
+                                     "en":  "Chapter 15"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  15
+                    },
+                    {
+                        "id":  16,
+                        "name":  {
+                                     "en":  "Chapter 16"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  16
+                    },
+                    {
+                        "id":  17,
+                        "name":  {
+                                     "en":  "Chapter 17"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  16
+                    },
+                    {
+                        "id":  18,
+                        "name":  {
+                                     "en":  "Chapter 18"
+                                 },
+                        "notes":  "slot unconfirmed",
+                        "slot":  16
+                    }
+                ]
+}

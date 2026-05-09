@@ -1,0 +1,46 @@
+{
+    "schema_version":  1,
+    "kind":  "item_categories",
+    "entries":  [
+                    {
+                        "id":  0,
+                        "name":  {
+                                     "en":  "Consumable"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  1,
+                        "name":  {
+                                     "en":  "Currency (gil)"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  2,
+                        "name":  {
+                                     "en":  "Key item"
+                                 },
+                        "notes":  "Moogle Medal (118) is stored here; seen in samples"
+                    },
+                    {
+                        "id":  8,
+                        "name":  {
+                                     "en":  "Protection (bracelet)"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  9,
+                        "name":  {
+                                     "en":  "Accessory"
+                                 }
+                    },
+                    {
+                        "id":  10,
+                        "name":  {
+                                     "en":  "Music track (discs)"
+                                 }
+                    }
+                ]
+}

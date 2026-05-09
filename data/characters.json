@@ -1,0 +1,76 @@
+{
+    "schema_version":  1,
+    "kind":  "characters",
+    "entries":  [
+                    {
+                        "id":  0,
+                        "name":  {
+                                     "en":  "Cloud"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  1,
+                        "name":  {
+                                     "en":  "Barret"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  2,
+                        "name":  {
+                                     "en":  "Tifa"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  3,
+                        "name":  {
+                                     "en":  "Aerith"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  4,
+                        "name":  {
+                                     "en":  "Red XIII"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  5,
+                        "name":  {
+                                     "en":  "Yuffie"
+                                 },
+                        "notes":  "Intermission DLC"
+                    },
+                    {
+                        "id":  6,
+                        "name":  {
+                                     "en":  "Sonon"
+                                 },
+                        "notes":  "Intermission DLC"
+                    },
+                    {
+                        "id":  7,
+                        "name":  {
+                                     "en":  "(unused)"
+                                 },
+                        "notes":  "unused"
+                    },
+                    {
+                        "id":  8,
+                        "name":  {
+                                     "en":  "(unused)"
+                                 },
+                        "notes":  "unused, outside the 8-slot per-character arrays"
+                    },
+                    {
+                        "id":  9,
+                        "name":  {
+                                     "en":  "None / unequipped"
+                                 },
+                        "notes":  "owner of loose materia and weapons; seen in samples"
+                    }
+                ]
+}

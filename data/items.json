@@ -1,0 +1,539 @@
+{
+    "schema_version":  1,
+    "kind":  "items",
+    "entries":  [
+                    {
+                        "id":  1,
+                        "name":  {
+                                     "en":  "Potion"
+                                 },
+                        "category":  "consumable",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  2,
+                        "name":  {
+                                     "en":  "Hi-Potion"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  3,
+                        "name":  {
+                                     "en":  "Ether"
+                                 },
+                        "category":  "consumable",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  4,
+                        "name":  {
+                                     "en":  "Turbo Ether"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  5,
+                        "name":  {
+                                     "en":  "Elixir"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  6,
+                        "name":  {
+                                     "en":  "Phoenix Down"
+                                 },
+                        "category":  "consumable",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  7,
+                        "name":  {
+                                     "en":  "Antidote"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  8,
+                        "name":  {
+                                     "en":  "Echo Mist"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  9,
+                        "name":  {
+                                     "en":  "Adrenaline"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  10,
+                        "name":  {
+                                     "en":  "Sedative"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  11,
+                        "name":  {
+                                     "en":  "Remedy"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  12,
+                        "name":  {
+                                     "en":  "Celeris"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  13,
+                        "name":  {
+                                     "en":  "Grenade"
+                                 },
+                        "category":  "consumable",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  14,
+                        "name":  {
+                                     "en":  "Spiderweb"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  15,
+                        "name":  {
+                                     "en":  "Hazardous Material"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  16,
+                        "name":  {
+                                     "en":  "Big Bomber"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  17,
+                        "name":  {
+                                     "en":  "Molotov Cocktail"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  18,
+                        "name":  {
+                                     "en":  "Orb of Gravity"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  19,
+                        "name":  {
+                                     "en":  "Smelling Salts"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  20,
+                        "name":  {
+                                     "en":  "Gil"
+                                 },
+                        "category":  "currency",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  21,
+                        "name":  {
+                                     "en":  "Maiden\u0027s Kiss"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  22,
+                        "name":  {
+                                     "en":  "Mega-Potion"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  31,
+                        "name":  {
+                                     "en":  "AI Programming Core"
+                                 },
+                        "category":  "currency",
+                        "notes":  "category unconfirmed in spec"
+                    },
+                    {
+                        "id":  32,
+                        "name":  {
+                                     "en":  "Fuzzy Wuzzy"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  33,
+                        "name":  {
+                                     "en":  "Mr. Cuddlesworth"
+                                 },
+                        "category":  "consumable"
+                    },
+                    {
+                        "id":  118,
+                        "name":  {
+                                     "en":  "Moogle Medal"
+                                 },
+                        "category":  "key_item",
+                        "notes":  "moogle currency, stored as key item; seen in samples"
+                    },
+                    {
+                        "id":  100,
+                        "name":  {
+                                     "en":  "Sector 5 Reactor Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  102,
+                        "name":  {
+                                     "en":  "Tournament Entry Form"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  103,
+                        "name":  {
+                                     "en":  "Madam M\u0027s Endorsement"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  104,
+                        "name":  {
+                                     "en":  "Andrea\u0027s Endorsement"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  111,
+                        "name":  {
+                                     "en":  "Shinra ID Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  115,
+                        "name":  {
+                                     "en":  "Grappling Gun"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  116,
+                        "name":  {
+                                     "en":  "Grappling Gun"
+                                 },
+                        "category":  "key_item",
+                        "notes":  "second id"
+                    },
+                    {
+                        "id":  117,
+                        "name":  {
+                                     "en":  "Key to the Sewers"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  119,
+                        "name":  {
+                                     "en":  "Sam\u0027s Coin"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  120,
+                        "name":  {
+                                     "en":  "Shinra Keycard (59th floor)"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  121,
+                        "name":  {
+                                     "en":  "Hojo\u0027s Research Lab Keycard"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  122,
+                        "name":  {
+                                     "en":  "Combat Analyzer"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  123,
+                        "name":  {
+                                     "en":  "Watch Security Key"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  124,
+                        "name":  {
+                                     "en":  "Handmade Necklace"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  126,
+                        "name":  {
+                                     "en":  "Behemoth Horn"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  127,
+                        "name":  {
+                                     "en":  "Medicinal Flowers"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  132,
+                        "name":  {
+                                     "en":  "Sam\u0027s Delivery Lifetime Pass"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  139,
+                        "name":  {
+                                     "en":  "Madam M\u0027s Requests"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  140,
+                        "name":  {
+                                     "en":  "Sam\u0027s Requests"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  141,
+                        "name":  {
+                                     "en":  "The Sauce"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  142,
+                        "name":  {
+                                     "en":  "Medicine Voucher"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  143,
+                        "name":  {
+                                     "en":  "VIP Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  144,
+                        "name":  {
+                                     "en":  "Yellow Flower"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  148,
+                        "name":  {
+                                     "en":  "Graveyard Key"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  149,
+                        "name":  {
+                                     "en":  "Guardian Angel\u0027s Calling Cards"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  150,
+                        "name":  {
+                                     "en":  "Vialabrew"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  151,
+                        "name":  {
+                                     "en":  "Crimson Spike"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  152,
+                        "name":  {
+                                     "en":  "Bottle of Antiemetic"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  153,
+                        "name":  {
+                                     "en":  "Deodorizing Tablets"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  154,
+                        "name":  {
+                                     "en":  "Packets of Antacid"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  155,
+                        "name":  {
+                                     "en":  "Moogle Membership Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  156,
+                        "name":  {
+                                     "en":  "Gysahl Greens"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  157,
+                        "name":  {
+                                     "en":  "Doctor\u0027s List"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  158,
+                        "name":  {
+                                     "en":  "Moogle\u0027s Mortar"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  159,
+                        "name":  {
+                                     "en":  "Map to the Hideout"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  160,
+                        "name":  {
+                                     "en":  "Ruby Tiara"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  161,
+                        "name":  {
+                                     "en":  "Diamond Tiara"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  162,
+                        "name":  {
+                                     "en":  "Emerald Tiara"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  163,
+                        "name":  {
+                                     "en":  "Johnny\u0027s Wallet"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  164,
+                        "name":  {
+                                     "en":  "Corneo Vault Key"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  165,
+                        "name":  {
+                                     "en":  "Shinra Keycard (60th floor)"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  166,
+                        "name":  {
+                                     "en":  "Shinra Keycard (61st floor)"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  167,
+                        "name":  {
+                                     "en":  "Shinra Keycard (63rd floor)"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  168,
+                        "name":  {
+                                     "en":  "Shinra Executive Keycard (64th floor)"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  169,
+                        "name":  {
+                                     "en":  "Letter from the Guardian Angel"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  170,
+                        "name":  {
+                                     "en":  "Andrea\u0027s Earrings"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  171,
+                        "name":  {
+                                     "en":  "Real Calling Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  172,
+                        "name":  {
+                                     "en":  "Fake Calling Card"
+                                 },
+                        "category":  "key_item"
+                    },
+                    {
+                        "id":  173,
+                        "name":  {
+                                     "en":  "Corneo Vault Note"
+                                 },
+                        "category":  "key_item"
+                    }
+                ]
+}

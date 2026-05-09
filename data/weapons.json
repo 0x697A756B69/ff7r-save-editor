@@ -1,0 +1,229 @@
+{
+    "schema_version":  1,
+    "kind":  "weapons",
+    "entries":  [
+                    {
+                        "id":  1001,
+                        "name":  {
+                                     "en":  "Buster Sword"
+                                 },
+                        "category":  "Cloud",
+                        "notes":  "seen in samples",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  1002,
+                        "name":  {
+                                     "en":  "Iron Blade"
+                                 },
+                        "category":  "Cloud",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  1003,
+                        "name":  {
+                                     "en":  "Hardedge"
+                                 },
+                        "category":  "Cloud",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  1004,
+                        "name":  {
+                                     "en":  "Mythril Saber"
+                                 },
+                        "category":  "Cloud",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  1005,
+                        "name":  {
+                                     "en":  "Twin Stinger"
+                                 },
+                        "category":  "Cloud",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  1006,
+                        "name":  {
+                                     "en":  "Nail Bat"
+                                 },
+                        "category":  "Cloud",
+                        "character_id":  0
+                    },
+                    {
+                        "id":  2001,
+                        "name":  {
+                                     "en":  "Gatling Gun"
+                                 },
+                        "category":  "Barret",
+                        "notes":  "seen in samples",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  2002,
+                        "name":  {
+                                     "en":  "Light Machine Gun"
+                                 },
+                        "category":  "Barret",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  2003,
+                        "name":  {
+                                     "en":  "Steel Pincers"
+                                 },
+                        "category":  "Barret",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  2004,
+                        "name":  {
+                                     "en":  "Big Bertha"
+                                 },
+                        "category":  "Barret",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  2005,
+                        "name":  {
+                                     "en":  "EKG Cannon"
+                                 },
+                        "category":  "Barret",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  2006,
+                        "name":  {
+                                     "en":  "Wrecking Ball"
+                                 },
+                        "category":  "Barret",
+                        "character_id":  1
+                    },
+                    {
+                        "id":  3001,
+                        "name":  {
+                                     "en":  "Leather Gloves"
+                                 },
+                        "category":  "Tifa",
+                        "notes":  "seen in samples",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  3002,
+                        "name":  {
+                                     "en":  "Metal Knuckles"
+                                 },
+                        "category":  "Tifa",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  3003,
+                        "name":  {
+                                     "en":  "Feathered Gloves"
+                                 },
+                        "category":  "Tifa",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  3004,
+                        "name":  {
+                                     "en":  "Mythril Claws"
+                                 },
+                        "category":  "Tifa",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  3005,
+                        "name":  {
+                                     "en":  "Purple Pain"
+                                 },
+                        "category":  "Tifa",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  3006,
+                        "name":  {
+                                     "en":  "Sonic Strikers"
+                                 },
+                        "category":  "Tifa",
+                        "character_id":  2
+                    },
+                    {
+                        "id":  4001,
+                        "name":  {
+                                     "en":  "Guard Stick"
+                                 },
+                        "category":  "Aerith",
+                        "notes":  "seen in samples",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  4002,
+                        "name":  {
+                                     "en":  "Silver Staff"
+                                 },
+                        "category":  "Aerith",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  4003,
+                        "name":  {
+                                     "en":  "Bladed Staff"
+                                 },
+                        "category":  "Aerith",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  4004,
+                        "name":  {
+                                     "en":  "Mythril Rod"
+                                 },
+                        "category":  "Aerith",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  4005,
+                        "name":  {
+                                     "en":  "Reinforced Staff"
+                                 },
+                        "category":  "Aerith",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  4006,
+                        "name":  {
+                                     "en":  "Arcane Scepter"
+                                 },
+                        "category":  "Aerith",
+                        "character_id":  3
+                    },
+                    {
+                        "id":  5001,
+                        "name":  {
+                                     "en":  "Mythril Collar"
+                                 },
+                        "category":  "Red XIII",
+                        "notes":  "seen in samples",
+                        "character_id":  4
+                    },
+                    {
+                        "id":  3423,
+                        "name":  {
+                                     "en":  "4-Point Shuriken"
+                                 },
+                        "category":  "Yuffie",
+                        "notes":  "id outside the usual pattern, to verify",
+                        "character_id":  5
+                    },
+                    {
+                        "id":  8181,
+                        "name":  {
+                                     "en":  "Marshalist\u0027s Staff"
+                                 },
+                        "category":  "Sonon",
+                        "notes":  "id outside the usual pattern, to verify",
+                        "character_id":  6
+                    }
+                ]
+}

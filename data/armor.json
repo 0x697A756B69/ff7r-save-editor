@@ -1,0 +1,79 @@
+{
+    "schema_version":  1,
+    "kind":  "armor",
+    "entries":  [
+                    {
+                        "id":  9001,
+                        "name":  {
+                                     "en":  "Bronze Bangle"
+                                 },
+                        "category":  "bracelet",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  9002,
+                        "name":  {
+                                     "en":  "Iron Bangle"
+                                 },
+                        "category":  "bracelet",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  9003,
+                        "name":  {
+                                     "en":  "Titanium Bangle"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9004,
+                        "name":  {
+                                     "en":  "Gothic Bangle"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9007,
+                        "name":  {
+                                     "en":  "Leather Bracer"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9008,
+                        "name":  {
+                                     "en":  "Studded Bracer"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9009,
+                        "name":  {
+                                     "en":  "Heavy-Duty Bracer"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9012,
+                        "name":  {
+                                     "en":  "Mesmeric Bracelet"
+                                 },
+                        "category":  "bracelet"
+                    },
+                    {
+                        "id":  9013,
+                        "name":  {
+                                     "en":  "Mythril Bracelet"
+                                 },
+                        "category":  "bracelet",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  9014,
+                        "name":  {
+                                     "en":  "Sorcerer\u0027s Bracelet"
+                                 },
+                        "category":  "bracelet"
+                    }
+                ]
+}

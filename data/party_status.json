@@ -1,0 +1,47 @@
+{
+    "schema_version":  1,
+    "kind":  "party_status",
+    "entries":  [
+                    {
+                        "id":  0,
+                        "name":  {
+                                     "en":  "Hidden / absent"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  1,
+                        "name":  {
+                                     "en":  "In active party"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  2,
+                        "name":  {
+                                     "en":  "Out of active party"
+                                 },
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  3,
+                        "name":  {
+                                     "en":  "Unknown"
+                                 },
+                        "notes":  "unknown"
+                    },
+                    {
+                        "id":  4,
+                        "name":  {
+                                     "en":  "Unknown"
+                                 },
+                        "notes":  "unknown"
+                    },
+                    {
+                        "id":  5,
+                        "name":  {
+                                     "en":  "Guest"
+                                 }
+                    }
+                ]
+}

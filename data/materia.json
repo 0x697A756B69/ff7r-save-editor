@@ -1,0 +1,377 @@
+{
+    "schema_version":  1,
+    "kind":  "materia",
+    "entries":  [
+                    {
+                        "id":  10001,
+                        "name":  {
+                                     "en":  "Healing"
+                                 },
+                        "category":  "magic",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  10002,
+                        "name":  {
+                                     "en":  "Cleansing"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10003,
+                        "name":  {
+                                     "en":  "Revival"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10004,
+                        "name":  {
+                                     "en":  "Fire"
+                                 },
+                        "category":  "magic",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  10005,
+                        "name":  {
+                                     "en":  "Ice"
+                                 },
+                        "category":  "magic",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  10006,
+                        "name":  {
+                                     "en":  "Lightning"
+                                 },
+                        "category":  "magic",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  10007,
+                        "name":  {
+                                     "en":  "Wind"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10008,
+                        "name":  {
+                                     "en":  "Poison"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10009,
+                        "name":  {
+                                     "en":  "Binding"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10010,
+                        "name":  {
+                                     "en":  "Time"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10011,
+                        "name":  {
+                                     "en":  "Barrier"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  10012,
+                        "name":  {
+                                     "en":  "Subversion"
+                                 },
+                        "category":  "magic"
+                    },
+                    {
+                        "id":  11001,
+                        "name":  {
+                                     "en":  "Magnify"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11002,
+                        "name":  {
+                                     "en":  "Elemental"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11003,
+                        "name":  {
+                                     "en":  "Warding"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11004,
+                        "name":  {
+                                     "en":  "HP Absorption"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11005,
+                        "name":  {
+                                     "en":  "MP Absorption"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11006,
+                        "name":  {
+                                     "en":  "Synergy"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  11007,
+                        "name":  {
+                                     "en":  "AP Up"
+                                 },
+                        "category":  "support"
+                    },
+                    {
+                        "id":  12001,
+                        "name":  {
+                                     "en":  "Steal"
+                                 },
+                        "category":  "command"
+                    },
+                    {
+                        "id":  12002,
+                        "name":  {
+                                     "en":  "Assess"
+                                 },
+                        "category":  "command"
+                    },
+                    {
+                        "id":  12003,
+                        "name":  {
+                                     "en":  "Enemy Skill"
+                                 },
+                        "category":  "command"
+                    },
+                    {
+                        "id":  12004,
+                        "name":  {
+                                     "en":  "Chakra"
+                                 },
+                        "category":  "command",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  12005,
+                        "name":  {
+                                     "en":  "Prayer"
+                                 },
+                        "category":  "command",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  12006,
+                        "name":  {
+                                     "en":  "ATB Boost"
+                                 },
+                        "category":  "command"
+                    },
+                    {
+                        "id":  13001,
+                        "name":  {
+                                     "en":  "HP Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13002,
+                        "name":  {
+                                     "en":  "MP Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13003,
+                        "name":  {
+                                     "en":  "Magic Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13004,
+                        "name":  {
+                                     "en":  "Luck Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13005,
+                        "name":  {
+                                     "en":  "Gil Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13006,
+                        "name":  {
+                                     "en":  "EXP Up"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13007,
+                        "name":  {
+                                     "en":  "Item Master"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13008,
+                        "name":  {
+                                     "en":  "ATB Stagger"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13009,
+                        "name":  {
+                                     "en":  "First Strike"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13010,
+                        "name":  {
+                                     "en":  "Steadfast Block"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13011,
+                        "name":  {
+                                     "en":  "Skill Master"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13012,
+                        "name":  {
+                                     "en":  "Deadly Dodge"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13013,
+                        "name":  {
+                                     "en":  "Parry"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13014,
+                        "name":  {
+                                     "en":  "ATB Assist"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13015,
+                        "name":  {
+                                     "en":  "Auto-Cure"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13016,
+                        "name":  {
+                                     "en":  "Provoke"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13017,
+                        "name":  {
+                                     "en":  "Pedometer"
+                                 },
+                        "category":  "independent"
+                    },
+                    {
+                        "id":  13018,
+                        "name":  {
+                                     "en":  "Refocus"
+                                 },
+                        "category":  "independent",
+                        "notes":  "seen in samples"
+                    },
+                    {
+                        "id":  14001,
+                        "name":  {
+                                     "en":  "Chocobo \u0026 Moogle"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14002,
+                        "name":  {
+                                     "en":  "Shiva"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14003,
+                        "name":  {
+                                     "en":  "Ifrit"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14004,
+                        "name":  {
+                                     "en":  "Leviathan"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14005,
+                        "name":  {
+                                     "en":  "Bahamut"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14006,
+                        "name":  {
+                                     "en":  "Fat Chocobo"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14007,
+                        "name":  {
+                                     "en":  "Carbuncle"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14008,
+                        "name":  {
+                                     "en":  "Cactuar"
+                                 },
+                        "category":  "summon"
+                    },
+                    {
+                        "id":  14009,
+                        "name":  {
+                                     "en":  "Chocobo Chick"
+                                 },
+                        "category":  "summon"
+                    }
+                ]
+}

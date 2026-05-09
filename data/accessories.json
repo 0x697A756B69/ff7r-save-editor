@@ -1,0 +1,144 @@
+{
+    "schema_version":  1,
+    "kind":  "accessories",
+    "entries":  [
+                    {
+                        "id":  9017,
+                        "name":  {
+                                     "en":  "Power Wristguards"
+                                 }
+                    },
+                    {
+                        "id":  9018,
+                        "name":  {
+                                     "en":  "Bulletproof Vest"
+                                 }
+                    },
+                    {
+                        "id":  9019,
+                        "name":  {
+                                     "en":  "Earrings"
+                                 }
+                    },
+                    {
+                        "id":  9020,
+                        "name":  {
+                                     "en":  "Talisman"
+                                 }
+                    },
+                    {
+                        "id":  9021,
+                        "name":  {
+                                     "en":  "Headband"
+                                 }
+                    },
+                    {
+                        "id":  9022,
+                        "name":  {
+                                     "en":  "Star Pendant"
+                                 }
+                    },
+                    {
+                        "id":  9023,
+                        "name":  {
+                                     "en":  "Fury Ring"
+                                 }
+                    },
+                    {
+                        "id":  9024,
+                        "name":  {
+                                     "en":  "Revival Earrings"
+                                 }
+                    },
+                    {
+                        "id":  9025,
+                        "name":  {
+                                     "en":  "Whistlewind Scarf"
+                                 }
+                    },
+                    {
+                        "id":  9026,
+                        "name":  {
+                                     "en":  "Mythical Amulet"
+                                 }
+                    },
+                    {
+                        "id":  9027,
+                        "name":  {
+                                     "en":  "Healing Carcanet"
+                                 }
+                    },
+                    {
+                        "id":  9028,
+                        "name":  {
+                                     "en":  "Clarity Pendant"
+                                 }
+                    },
+                    {
+                        "id":  9029,
+                        "name":  {
+                                     "en":  "Transference Module"
+                                 }
+                    },
+                    {
+                        "id":  9030,
+                        "name":  {
+                                     "en":  "Spectral Cogwheel"
+                                 }
+                    },
+                    {
+                        "id":  9031,
+                        "name":  {
+                                     "en":  "Moogle\u0027s Amulet"
+                                 }
+                    },
+                    {
+                        "id":  9032,
+                        "name":  {
+                                     "en":  "Enfeeblement Ring"
+                                 }
+                    },
+                    {
+                        "id":  9033,
+                        "name":  {
+                                     "en":  "Crescent Moon Charm"
+                                 }
+                    },
+                    {
+                        "id":  9034,
+                        "name":  {
+                                     "en":  "Champion Belt"
+                                 }
+                    },
+                    {
+                        "id":  9035,
+                        "name":  {
+                                     "en":  "Protective Boots"
+                                 }
+                    },
+                    {
+                        "id":  9036,
+                        "name":  {
+                                     "en":  "Circlet"
+                                 }
+                    },
+                    {
+                        "id":  9037,
+                        "name":  {
+                                     "en":  "Tarot Cards"
+                                 }
+                    },
+                    {
+                        "id":  9038,
+                        "name":  {
+                                     "en":  "Otherworldly Crystal"
+                                 }
+                    },
+                    {
+                        "id":  9039,
+                        "name":  {
+                                     "en":  "Salvation Badge"
+                                 }
+                    }
+                ]
+}
