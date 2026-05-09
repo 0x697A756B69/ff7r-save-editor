@@ -14,3 +14,4 @@ workspace = true
 ff7r-save = { path = "../ff7r-save" }
 [dev-dependencies]
 ff7r-save = { path = "../ff7r-save", features = ["test-fixtures"] }
+serde_json = "1"

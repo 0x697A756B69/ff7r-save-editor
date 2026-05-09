@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ff7r-save-editor data file",
+  "description": "Common envelope of every file in data/. Documentation of the rules enforced by crates/ff7r-save-cli/tests/data_schema.rs.",
+  "type": "object",
+  "required": ["schema_version", "kind", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "kind": { "type": "string", "minLength": 1 },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The id of each entry must be unique within the file.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": {
+            "type": "object",
+            "required": ["en"],
+            "additionalProperties": { "type": "string", "minLength": 1 },
+            "description": "Language code to name. The UI falls back to en when a language is absent."
+          },
+          "category": { "type": "string" },
+          "notes": { "type": "string" },
+          "character_id": { "type": "integer", "description": "weapons only: owning character id (see characters.json)" },
+          "slot": { "type": "integer", "description": "chapters only: rank of the LOSD block holding the chapter" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
