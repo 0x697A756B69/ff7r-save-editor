@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Strict minimum: the native open dialog and the app's own read-only commands.",
+  "windows": ["main"],
+  "permissions": ["dialog:allow-open"]
+}

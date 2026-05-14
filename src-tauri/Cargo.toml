@@ -1,0 +1,29 @@
+[package]
+name = "ff7r-save-editor"
+description = "Unofficial FF7 Remake Intergrade save editor (read-only UI)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "ff7r_save_editor_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ff7r-save = { path = "../crates/ff7r-save" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+
+[dev-dependencies]
+ff7r-save = { path = "../crates/ff7r-save", features = ["test-fixtures"] }
