@@ -16,6 +16,7 @@
 mod access;
 mod detect;
 mod dto;
+mod portraits;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -27,6 +28,7 @@ use tauri_plugin_dialog::DialogExt;
 use access::{AllowList, AppError};
 use detect::SaveLocation;
 use dto::SaveDto;
+use portraits::PortraitDto;
 
 /// Shared state: the paths the UI is allowed to open.
 #[derive(Default)]
@@ -93,6 +95,27 @@ async fn pick_save(
     load(&canonical).map(Some)
 }
 
+/// Folder holding the user's own portrait images: `portraits/` at the repository
+/// root in development, the application data folder in production.
+fn portraits_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    if cfg!(debug_assertions) {
+        Some(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("portraits"),
+        )
+    } else {
+        app.path().app_data_dir().ok().map(|d| d.join("portraits"))
+    }
+}
+
+/// Reads the optional user-supplied portraits from the fixed portraits folder.
+/// Takes no argument from the UI.
+#[tauri::command]
+fn load_portraits(app: tauri::AppHandle) -> Vec<PortraitDto> {
+    portraits_dir(&app).map_or_else(Vec::new, |d| portraits::load_dir(&d))
+}
+
 /// Starts the application.
 ///
 /// # Panics
@@ -101,7 +124,12 @@ pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![detect_saves, open_save, pick_save])
+        .invoke_handler(tauri::generate_handler![
+            detect_saves,
+            open_save,
+            pick_save,
+            load_portraits
+        ])
         .run(tauri::generate_context!());
     if let Err(e) = result {
         eprintln!("failed to start: {e}");
