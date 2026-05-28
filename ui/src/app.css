@@ -1,45 +1,60 @@
 @import 'tailwindcss';
 
+/* Barlow Condensed (SIL OFL 1.1, see fonts/OFL.txt), bundled locally. */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 400; font-display: swap; src: url('./fonts/barlow-condensed-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500; font-display: swap; src: url('./fonts/barlow-condensed-500.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url('./fonts/barlow-condensed-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('./fonts/barlow-condensed-700.woff2') format('woff2'); }
+
 @theme inline {
-  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-line: var(--line);
+  --color-line-hi: var(--line-hi);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-warm: var(--warm);
+  --color-hp: var(--hp);
+  --color-mp: var(--mp);
 }
 
 :root,
 :root[data-theme='dark'] {
-  --bg: #0d1020;
-  --surface: #141933;
-  --raised: #1c2347;
-  --line: #2b3363;
-  --ink: #e8ebf8;
-  --muted: #9aa3cc;
-  --accent: #56d4e6;
-  --accent-ink: #04222a;
-  --warm: #f0b45e;
-  --glow: rgb(86 212 230 / 0.28);
+  --bg: #091015;
+  --surface: #0f1a22;
+  --raised: #16252f;
+  --line: #24404f;
+  --line-hi: #3b6479;
+  --ink: #d8e7ed;
+  --muted: #7f99a8;
+  --accent: #7ee6f4;
+  --accent-ink: #03202a;
+  --warm: #e3b95a;
+  --hp: #6fd69a;
+  --mp: #6fb4ee;
+  --cut: var(--bg);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f2f3f9;
-  --surface: #ffffff;
-  --raised: #e8ebf6;
-  --line: #cfd4e8;
-  --ink: #161a30;
-  --muted: #565f87;
-  --accent: #0a7a8e;
+  --bg: #dfe8ec;
+  --surface: #f3f7f9;
+  --raised: #d9e4ea;
+  --line: #a9bdc8;
+  --line-hi: #6f8e9e;
+  --ink: #11252e;
+  --muted: #475f6d;
+  --accent: #0b6e80;
   --accent-ink: #ffffff;
-  --warm: #8a5300;
-  --glow: rgb(10 122 142 / 0.18);
+  --warm: #7d4e00;
+  --hp: #1f8a52;
+  --mp: #1f67a8;
+  --cut: var(--bg);
   color-scheme: light;
 }
 
@@ -53,25 +68,100 @@ body {
   line-height: 1.5;
 }
 
-h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; }
 .num { font-variant-numeric: tabular-nums; }
+.font-display { font-family: var(--font-display); }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Materia orb: the one signature element of the interface. */
-.orb {
+/* Panel: dark slate, thin rule, two cut corners (top-left, bottom-right). */
+.card, .panel {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.card::before, .panel::before,
+.card::after, .panel::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+.card::before, .panel::before {
+  top: -1px; left: -1px;
+  background: linear-gradient(135deg, var(--cut) 0 calc(50% - 0.5px), var(--line-hi) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.card::after, .panel::after {
+  bottom: -1px; right: -1px;
+  background: linear-gradient(315deg, var(--cut) 0 calc(50% - 0.5px), var(--line-hi) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
+/* Title band. */
+.band {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.9rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  letter-spacing: 0.02em;
+}
+.band-sub { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+
+/* Section heading inside a panel. */
+.rule-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.rule-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* Buttons and chips: square, thin rule. */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  border: 1px solid var(--line-hi);
+  background: var(--raised);
+  padding: 0.3rem 0.8rem;
+  font-family: var(--font-display); font-weight: 600; font-size: 1rem;
+  color: var(--ink);
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.55; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { color: var(--accent-ink); filter: brightness(1.08); }
+
+/* Materia gem: flat disc with a ring (no glow). */
+.gem {
   --c: var(--accent);
   width: var(--s, 28px);
   height: var(--s, 28px);
   border-radius: 9999px;
   flex: none;
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0 8%, transparent 26%),
-    radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 80%, white) 0, var(--c) 55%, color-mix(in srgb, var(--c) 45%, black) 100%);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent), inset 0 -2px 4px rgb(0 0 0 / 0.3);
+  display: inline-block;
+  background: var(--c);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--c) 55%, black), inset 0 0 0 5px color-mix(in srgb, var(--c) 80%, white);
+}
+.socket {
+  width: 34px; height: 34px; border-radius: 9999px; flex: none;
+  display: inline-grid; place-items: center;
+  border: 2px solid var(--line-hi);
+  background: var(--bg);
 }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+/* Stat bar: angular, flat. */
+.bar { height: 6px; background: var(--bg); border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
