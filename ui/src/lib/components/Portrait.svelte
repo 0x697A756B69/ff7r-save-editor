@@ -1,29 +1,37 @@
 <script lang="ts">
   import { portrait, star } from '../portraits';
 
-  let { id, size = 96, dim = false, label = '' }: { id: number; size?: number; dim?: boolean; label?: string } = $props();
+  import { app } from '../state.svelte';
+
+  /** `w` and `h` are CSS lengths; `size` is a shortcut for a square in px. */
+  let { id, size, w, h, dim = false, label = '' }: { id: number; size?: number; w?: string; h?: string; dim?: boolean; label?: string } = $props();
+  const width = $derived(w ?? `${size ?? 96}px`);
+  const height = $derived(h ?? `${size ?? 96}px`);
+  const src = $derived(app.portraitOf(id));
 
   const gid = $props.id();
   const p = $derived(portrait(id));
 </script>
 
+<div class="portrait" style:width style:height style:opacity={dim ? 0.4 : 1} style:filter={dim ? 'grayscale(0.8)' : 'none'}>
+{#if src}
+  <img {src} alt={label} class="h-full w-full object-cover object-top" draggable="false" />
+{:else}
 <svg
-  width={size}
-  height={size}
+  width="100%"
+  height="100%"
   viewBox="0 0 120 120"
+  preserveAspectRatio="xMidYMid slice"
   role="img"
   aria-label={label}
-  style:opacity={dim ? 0.4 : 1}
-  style:filter={dim ? 'grayscale(0.8)' : 'none'}
 >
   <defs>
     <linearGradient id="bg-{gid}" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color={p.color} stop-opacity="0.9" />
-      <stop offset="1" stop-color="#0d1020" />
+      <stop offset="1" stop-color="#091015" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="116" height="116" rx="26" fill="url(#bg-{gid})" />
-  <rect x="2" y="2" width="116" height="116" rx="26" fill="none" stroke={p.color} stroke-opacity="0.7" stroke-width="2" />
+  <rect x="0" y="0" width="120" height="120" fill="url(#bg-{gid})" />
   <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
     {#if p.emblem === 'spikes'}
       <polygon points={star(8, 40, 17)} fill="#fff" fill-opacity="0.18" />
@@ -53,3 +61,15 @@
     {/if}
   </g>
 </svg>
+{/if}
+</div>
+
+<style>
+  .portrait {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--line-hi);
+    background: var(--bg);
+  }
+</style>

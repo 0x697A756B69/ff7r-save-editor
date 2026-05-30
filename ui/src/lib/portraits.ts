@@ -10,6 +10,34 @@ const TABLE: Record<number, { color: string; emblem: Emblem }> = {
   6: { color: '#3aa6a0', emblem: 'blades' },
 };
 
+/** File stem expected in the portraits folder, per character id. Mirrors the backend whitelist. */
+export const PORTRAIT_FILES: Record<number, string> = {
+  0: 'cloud', 1: 'barret', 2: 'tifa', 3: 'aerith', 4: 'redxiii', 5: 'yuffie', 6: 'sonon',
+};
+
+export interface PortraitFile { name: string; dataUrl: string }
+
+/** Portrait file name (without extension) of a character, or undefined for unknown ids. */
+export function portraitName(id: number): string | undefined {
+  return PORTRAIT_FILES[id];
+}
+
+/** Indexes loaded portraits by name; ignores anything not on the whitelist or not an image data URL. */
+export function indexPortraits(files: PortraitFile[]): Record<string, string> {
+  const allowed = new Set(Object.values(PORTRAIT_FILES));
+  const out: Record<string, string> = {};
+  for (const f of files) {
+    if (allowed.has(f.name) && /^data:image\/(png|jpeg|webp);base64,/.test(f.dataUrl)) out[f.name] = f.dataUrl;
+  }
+  return out;
+}
+
+/** User-supplied image of a character, or undefined: callers then draw the built-in emblem. */
+export function portraitSrc(id: number, loaded: Record<string, string>): string | undefined {
+  const name = portraitName(id);
+  return name ? loaded[name] : undefined;
+}
+
 /** Original emblem and color of a character (no game artwork). */
 export function portrait(id: number): { color: string; emblem: Emblem } {
   return TABLE[id] ?? { color: '#6b7399', emblem: 'plain' };

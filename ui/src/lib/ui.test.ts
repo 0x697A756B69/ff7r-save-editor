@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries, fill, missingKeys } from './i18n';
 import { formatPlayTime, percent, formatSize } from './format';
-import { portrait, star } from './portraits';
+import { portrait, star, portraitName, indexPortraits, portraitSrc } from './portraits';
 
 describe('i18n', () => {
   it('has every French key in English and vice versa', () => {
@@ -39,5 +39,29 @@ describe('portraits', () => {
   });
   it('builds star polygons', () => {
     expect(star(4, 40, 10).split(' ')).toHaveLength(8);
+  });
+});
+
+describe('user portraits', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  it('maps character ids to the whitelisted file names', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(portraitName)).toEqual(['cloud', 'barret', 'tifa', 'aerith', 'redxiii', 'yuffie', 'sonon']);
+    expect(portraitName(7)).toBeUndefined();
+  });
+  it('keeps only whitelisted names with image data URLs', () => {
+    const idx = indexPortraits([
+      { name: 'cloud', dataUrl: png },
+      { name: 'sephiroth', dataUrl: png },
+      { name: 'tifa', dataUrl: 'https://example.com/x.png' },
+      { name: 'barret', dataUrl: 'data:text/html;base64,AAAA' },
+    ]);
+    expect(Object.keys(idx)).toEqual(['cloud']);
+  });
+  it('falls back to undefined (built-in emblem) when an image is missing', () => {
+    const idx = indexPortraits([{ name: 'cloud', dataUrl: png }]);
+    expect(portraitSrc(0, idx)).toBe(png);
+    expect(portraitSrc(2, idx)).toBeUndefined();
+    expect(portraitSrc(42, idx)).toBeUndefined();
+    expect(portraitSrc(0, {})).toBeUndefined();
   });
 });
