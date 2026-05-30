@@ -21,7 +21,7 @@
 {#if !slot}
   <PageHeader title={app.save?.fileName ?? ''} />
   <p class="max-w-xl text-muted">{app.t.settingsFile}</p>
-  <button type="button" onclick={() => app.close()} class="mt-5 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 hover:border-accent">
+  <button type="button" onclick={() => app.close()} class="btn mt-5">
     <FolderOpen size={17} /> {app.t.open.another}
   </button>
 {:else}
@@ -29,50 +29,50 @@
     title={fill(app.t.overview.chapter, { n: slot.progress.chapterNumber })}
     sub={slot.progress.zoneName ?? undefined}
   >
-    <button type="button" onclick={() => app.pick()} class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm hover:border-accent">
+    <button type="button" onclick={() => app.pick()} class="btn">
       <FolderOpen size={16} /> {app.t.open.another}
     </button>
   </PageHeader>
 
-  <dl class="card mb-8 grid max-w-3xl grid-cols-2 gap-x-8 gap-y-4 p-5 sm:grid-cols-4">
+  <dl class="panel mb-6 grid max-w-4xl grid-cols-2 gap-x-8 gap-y-3 p-4 sm:grid-cols-4">
     <div>
-      <dt class="text-sm text-muted">{app.t.overview.gil}</dt>
-      <dd class="num flex items-center gap-2 text-xl font-semibold text-warm">
-        <span class="orb" style="--s: 14px; --c: var(--warm)"></span>{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}
+      <dt class="font-display text-lg text-muted">{app.t.overview.gil}</dt>
+      <dd class="num flex items-center gap-2 font-display text-3xl leading-none font-semibold text-warm">
+        <span class="gem" style="--s: 14px; --c: var(--warm)"></span>{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}
       </dd>
     </div>
     <div>
-      <dt class="text-sm text-muted">{app.t.overview.playTime}</dt>
-      <dd class="num text-xl font-semibold">{formatPlayTime(slot.progress.playTimeSeconds)}</dd>
+      <dt class="font-display text-lg text-muted">{app.t.overview.playTime}</dt>
+      <dd class="num font-display text-3xl leading-none font-semibold">{formatPlayTime(slot.progress.playTimeSeconds)}</dd>
     </div>
     <div>
-      <dt class="text-sm text-muted">{app.t.overview.savedAt}</dt>
-      <dd class="num font-medium">{slot.progress.savedAt}</dd>
+      <dt class="font-display text-lg text-muted">{app.t.overview.savedAt}</dt>
+      <dd class="num font-display text-2xl leading-none">{slot.progress.savedAt}</dd>
     </div>
     <div>
-      <dt class="text-sm text-muted">{app.t.overview.controlled}</dt>
-      <dd class="font-medium">{app.name('characters', slot.progress.controlledCharacter)}</dd>
+      <dt class="font-display text-lg text-muted">{app.t.overview.controlled}</dt>
+      <dd class="font-display text-2xl leading-none">{app.name('characters', slot.progress.controlledCharacter)}</dd>
     </div>
   </dl>
 
-  <h2 class="mb-3 text-lg font-semibold">{app.t.overview.party}</h2>
-  <ul class="mb-8 flex flex-wrap gap-4">
+  <p class="rule-title max-w-4xl">{app.t.overview.party}</p>
+  <ul class="mb-6 flex flex-wrap gap-3">
     {#each members as c (c.id)}
       <li>
         <button
           type="button"
           onclick={() => { app.selectedCharacter = c.id; app.go('characters'); }}
-          class="card flex w-36 flex-col items-center gap-2 p-3 transition-colors hover:border-accent"
+          class="panel flex w-40 flex-col gap-2 p-2 text-left transition-colors hover:border-accent"
         >
-          <Portrait id={c.id} size={84} label={app.name('characters', c.id)} />
-          <span class="font-display font-semibold">{app.name('characters', c.id)}</span>
-          <span class="num text-center text-xs text-muted">{[`${app.t.common.level} ${c.level}`, statusName(c.id)].filter(Boolean).join(' · ')}</span>
+          <Portrait id={c.id} w="100%" h="11rem" label={app.name('characters', c.id)} />
+          <span class="font-display text-2xl leading-none font-semibold">{app.name('characters', c.id)}</span>
+          <span class="num text-sm text-muted">{[`${app.t.common.level} ${c.level}`, statusName(c.id)].filter(Boolean).join(' · ')}</span>
         </button>
       </li>
     {/each}
   </ul>
 
-  <h2 class="mb-3 text-lg font-semibold">{app.t.overview.notes}</h2>
+  <p class="rule-title max-w-4xl">{app.t.overview.notes}</p>
   {#if notes.length === 0}
     <p class="flex items-center gap-2 text-muted"><CircleCheck size={17} class="text-accent" /> {app.t.overview.noNotes}</p>
   {:else}

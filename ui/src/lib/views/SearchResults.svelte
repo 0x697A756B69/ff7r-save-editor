@@ -16,11 +16,11 @@
 
 {#each grouped as { g, hits } (g)}
   <section class="mb-6 max-w-3xl">
-    <h2 class="mb-2 text-lg font-semibold">{app.t.groups[g]}</h2>
+    <p class="rule-title">{app.t.groups[g]}</p>
     <ul>
       {#each hits as h, i (g + i)}
         <li class="border-t border-line">
-          <button type="button" onclick={() => app.go(h.section)} class="flex w-full items-baseline justify-between gap-4 py-2 text-left text-sm hover:text-accent">
+          <button type="button" onclick={() => app.go(h.section)} class="flex w-full items-baseline justify-between gap-4 px-2 py-1.5 text-left hover:bg-raised hover:text-accent">
             <span>{h.label}</span><span class="num text-muted">{h.detail}</span>
           </button>
         </li>

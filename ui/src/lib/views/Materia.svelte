@@ -27,10 +27,10 @@
 {:else}
   <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     {#each rows as m (m.slot)}
-      <li class="card flex items-center gap-3 p-3">
-        <span class="orb" style="--s: 34px; --c: {materiaColor(catOf(m.itemId))}"></span>
+      <li class="panel flex items-center gap-3 p-3">
+        <span class="gem" style="--s: 34px; --c: {materiaColor(catOf(m.itemId))}"></span>
         <div class="min-w-0 flex-1">
-          <p class="truncate font-medium">{app.name('materia', m.itemId)}</p>
+          <p class="truncate font-display text-xl leading-tight font-medium">{app.name('materia', m.itemId)}</p>
           <p class="num text-xs text-muted">
             {app.t.common.level} {m.level} · {formatNumber(m.ap, app.lang)} {app.t.materia.ap}
             · {m.owner <= 6 ? app.name('characters', m.owner) : app.t.common.unassigned}

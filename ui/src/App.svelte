@@ -17,12 +17,12 @@
   onMount(() => app.init());
 </script>
 
-<div class="grid h-full grid-cols-[15rem_1fr]">
+<div class="grid h-full grid-cols-[13.5rem_1fr]">
   <Sidebar />
   <div class="flex min-h-0 min-w-0 flex-col">
     <Topbar />
     <ReadOnlyBanner />
-    <main class="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+    <main class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
       {#if app.section === 'about'}
         <About />
       {:else if !app.save}

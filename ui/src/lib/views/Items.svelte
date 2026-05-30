@@ -31,14 +31,14 @@
   <p class="text-muted">{app.t.common.empty}</p>
 {:else}
   <table class="w-full max-w-3xl text-sm">
-    <thead class="text-left text-muted">
-      <tr><th class="py-2 font-medium">{app.t.common.name}</th><th class="py-2 text-right font-medium">{app.t.common.quantity}</th></tr>
+    <thead class="text-left font-display text-lg text-muted">
+      <tr><th class="py-1 font-medium">{app.t.common.name}</th><th class="py-1 text-right font-medium">{app.t.common.quantity}</th></tr>
     </thead>
     <tbody>
       {#each rows as r (r.slot)}
-        <tr class="border-t border-line">
-          <td class="py-2">{app.name('items', r.itemId)}</td>
-          <td class="num py-2 text-right">{formatNumber(r.quantity, app.lang)}</td>
+        <tr class="border-t border-line hover:bg-raised">
+          <td class="px-2 py-1.5">{app.name('items', r.itemId)}</td>
+          <td class="num px-2 py-1.5 text-right font-display text-lg">{formatNumber(r.quantity, app.lang)}</td>
         </tr>
       {/each}
     </tbody>

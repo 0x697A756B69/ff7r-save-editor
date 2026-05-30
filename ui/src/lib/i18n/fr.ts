@@ -6,7 +6,7 @@ export const fr = {
     overview: 'Aperçu',
     items: 'Objets',
     materia: 'Matérias',
-    gear: 'Armes et équipement',
+    gear: 'Équipement',
     characters: 'Personnages',
     progress: 'Progression',
     about: 'À propos',
@@ -73,9 +73,10 @@ export const fr = {
     category: { magic: 'Magie', command: 'Commande', support: 'Soutien', summon: 'Invocation', independent: 'Indépendante', complete: 'Complète' },
   },
   gear: {
-    title: 'Armes et équipement',
+    title: 'Équipement',
     weapons: 'Armes', armor: 'Armures', accessories: 'Accessoires',
-    materiaSlots: 'Matérias liées', weapon: 'Arme', armorOne: 'Armure', accessory: 'Accessoire', equipped: 'Équipement actuel',
+    materiaSlots: 'Matérias liées', weapon: 'Arme', armorOne: 'Protection', accessory: 'Accessoire', equipped: 'Équipement actuel',
+    status: 'Statut', party: 'Équipe', owned: 'Possédé', noMateria: 'Aucune matéria', armorMateriaNote: 'Les matérias de protection ne sont pas encore lues par cette version.', unavailableNote: 'Ce personnage n’est pas disponible dans cette sauvegarde.',
   },
   characters: {
     title: 'Personnages',
@@ -86,7 +87,7 @@ export const fr = {
     attack: 'Attaque', magicAttack: 'Attaque magique', defense: 'Défense', magicDefense: 'Défense magique',
     luck: 'Chance', strength: 'Force', magic: 'Magie', vitality: 'Vitalité', spirit: 'Esprit',
     materiaOwned: 'Matérias équipées',
-    portraitNote: 'Illustration originale de cette application.',
+    portraitNote: 'Image de votre dossier de portraits, sinon emblème intégré.',
   },
   progress: {
     title: 'Progression',
@@ -102,13 +103,18 @@ export const fr = {
   about: {
     title: 'À propos',
     unofficial: 'Application non officielle, non affiliée à Square Enix.',
-    trademarks: 'Final Fantasy et ses personnages sont des marques de Square Enix. Aucun visuel du jeu n’est utilisé : les portraits sont des illustrations originales.',
+    unofficialShort: 'Non officiel, non affilié à Square Enix',
+    trademarks: 'Final Fantasy et ses personnages sont des marques de Square Enix. Aucun visuel, icône, police ni logo du jeu n’est fourni avec l’application.',
     license: 'Licence Apache-2.0',
     readOnlyTitle: 'Lecture seule',
     readOnlyText: 'Cette version lit vos sauvegardes sans jamais écrire dedans. Aucune connexion réseau n’est utilisée ; polices et icônes sont intégrées.',
     privacy: 'Confidentialité',
     privacyText: 'Les fichiers restent sur votre ordinateur. L’identifiant de compte du dossier de sauvegarde n’est jamais affiché ({id}).',
     version: 'Version',
+    portraitsTitle: 'Portraits personnels',
+    portraitsText: 'L’application ne fournit aucune image du jeu. Pour afficher des portraits, déposez vos propres images (png, jpg ou webp, 5 Mio maximum) dans le dossier ci-dessous, nommées cloud, barret, tifa, aerith, redxiii, yuffie, sonon. Sans image, un emblème intégré est affiché.',
+    portraitsDev: 'Développement : dossier portraits à la racine du dépôt',
+    portraitsProd: 'Application installée : dossier portraits dans le dossier de données de l’application (%APPDATA%\\dev.ff7r-save-editor.app)',
   },
 } as const;
 
