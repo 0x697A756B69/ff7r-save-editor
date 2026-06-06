@@ -101,6 +101,24 @@ pub struct CharacterDto {
     pub vitality: i32,
     /// Spirit.
     pub spirit: i32,
+    /// Protection materia by socket position (role unconfirmed in game).
+    pub protection_materia: Vec<SocketedMateriaDto>,
+}
+
+/// A materia in a socket of the protection sheet.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SocketedMateriaDto {
+    /// Socket position, 0..8, as stored.
+    pub position: usize,
+    /// Unique number of the materia.
+    pub materia_uid: i32,
+    /// Materia item id.
+    pub item_id: i32,
+    /// Level.
+    pub level: u8,
+    /// Ability points.
+    pub ap: i32,
 }
 
 /// One inventory entry.
@@ -207,6 +225,17 @@ impl SlotDto {
                     magic: c.magic,
                     vitality: c.vitality,
                     spirit: c.spirit,
+                    protection_materia: slot
+                        .protection_materia(c.id)
+                        .into_iter()
+                        .map(|m| SocketedMateriaDto {
+                            position: m.position,
+                            materia_uid: m.materia_uid,
+                            item_id: m.item_id.0,
+                            level: m.level,
+                            ap: m.ap,
+                        })
+                        .collect(),
                 })
                 .collect(),
             inventory: slot
@@ -307,5 +336,11 @@ mod tests {
         let json = serde_json::to_string(&dto).unwrap();
         assert!(json.contains("\"fileName\""));
         assert!(json.contains("\"playTimeSeconds\""));
+        assert!(json.contains("\"protectionMateria\""));
+        assert!(
+            slot.characters
+                .iter()
+                .all(|c| c.protection_materia.len() <= 8)
+        );
     }
 }

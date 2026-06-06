@@ -42,7 +42,7 @@ pub use error::{Rule, SaveError};
 pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
 pub use model::{
     ChapterState, Character, Equipment, GIL_ITEM_ID, InventoryEntry, MateriaEntry, Progress,
-    SlotData, WeaponEntry,
+    SlotData, SocketedMateria, WeaponEntry,
 };
 pub use save::{MAX_FILE_LEN, SaveFile};
 pub use write::{

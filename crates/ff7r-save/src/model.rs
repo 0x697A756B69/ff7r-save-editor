@@ -305,6 +305,7 @@ const WEAPON_COUNT: usize = 0x80;
 const WEAPON_SOCKETS: usize = 0x4_0F28;
 const WEAPON_SOCKETS_LEN: usize = 0x30;
 const WEAPON_SOCKETS_COUNT: usize = 0x78;
+const PROTECTION_SHEETS: usize = 0x4_0DA8;
 const EQUIPMENT: usize = 0x1718;
 const EQUIPMENT_LEN: usize = 0x20;
 
@@ -333,6 +334,34 @@ fn read_weapons(b: Body<'_>) -> Result<Vec<WeaponEntry>, SaveError> {
         });
     }
     Ok(out)
+}
+
+fn read_protection_refs(b: Body<'_>) -> Result<Vec<[i32; 8]>, SaveError> {
+    (0..CHARACTER_COUNT)
+        .map(|n| {
+            let sheet = at(PROTECTION_SHEETS, n, WEAPON_SOCKETS_LEN)?;
+            let mut refs = [-1i32; 8];
+            for (i, r) in refs.iter_mut().enumerate() {
+                *r = b.i32(plus(at(sheet, i, 4)?, 0x10)?)?;
+            }
+            Ok(refs)
+        })
+        .collect()
+}
+
+/// A materia placed in a socket sheet, resolved against the materia table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SocketedMateria {
+    /// Position in the sheet, 0..8 (kept as stored; empty positions are not compacted).
+    pub position: usize,
+    /// Unique number of the materia (`reference + 1`).
+    pub materia_uid: i32,
+    /// Materia item id.
+    pub item_id: ItemId,
+    /// Materia level.
+    pub level: u8,
+    /// Ability points (unconfirmed).
+    pub ap: i32,
 }
 
 fn read_equipment(b: Body<'_>) -> Result<Vec<Equipment>, SaveError> {
@@ -456,6 +485,15 @@ pub enum Issue {
     /// Accessory reference does not point to an accessory inventory entry.
     #[error("{0:?} accessory reference {1} is invalid")]
     AccessoryRef(CharacterId, i32),
+    /// A protection socket points to a missing materia.
+    #[error("{0:?} protection socket reference {1} points to no materia")]
+    ProtectionSocket(CharacterId, i32),
+    /// A protection materia is owned by another character.
+    #[error("{0:?} protection materia {1} belongs to another character")]
+    ProtectionOwner(CharacterId, i32),
+    /// A materia is referenced by more than one socket (weapons and protections).
+    #[error("materia unique number {0} is referenced by several sockets")]
+    MateriaSharedSocket(i32),
     /// A weapon socket points to a missing materia.
     #[error("weapon {0} socket reference {1} points to no materia")]
     MateriaSocket(usize, i32),
@@ -507,6 +545,11 @@ pub struct SlotData {
     pub inventory: Vec<InventoryEntry>,
     /// Owned weapons (free entries, `item_id == 0`, are omitted).
     pub weapons: Vec<WeaponEntry>,
+    /// Raw socket references of the 8 per-character sheets (`materia_uid - 1`, -1 = empty).
+    ///
+    /// Role: protection (armor) materia; this is a strong hypothesis that is
+    /// unconfirmed in game. The number of usable sockets is not in the save.
+    pub protection_slot_refs: Vec<[i32; 8]>,
     /// Equipment of the 8 character sheets.
     pub equipment: Vec<Equipment>,
     /// Materia in use (`is_present == 1`).
@@ -568,6 +611,30 @@ impl SlotData {
                 }
             }
         }
+        let mut referenced = std::collections::BTreeSet::new();
+        let mut shared = std::collections::BTreeSet::new();
+        let weapon_refs = self.weapons.iter().flat_map(|w| w.materia_slot_refs);
+        for r in weapon_refs.filter(|&r| r != -1) {
+            if !referenced.insert(r) {
+                shared.insert(r);
+            }
+        }
+        for (n, refs) in self.protection_slot_refs.iter().enumerate() {
+            let who = CharacterId::from_raw(u32::try_from(n).unwrap_or(u32::MAX));
+            for &r in refs.iter().filter(|&&r| r != -1) {
+                if !referenced.insert(r) {
+                    shared.insert(r);
+                }
+                match self.materia_by_ref(r) {
+                    None => out.push(Issue::ProtectionSocket(who, r)),
+                    Some(m) if m.owner != who => out.push(Issue::ProtectionOwner(who, r)),
+                    Some(_) => {}
+                }
+            }
+        }
+        for r in shared {
+            out.push(Issue::MateriaSharedSocket(r.saturating_add(1)));
+        }
         let mut seen = std::collections::BTreeSet::new();
         for m in &self.materia {
             if !seen.insert(m.materia_uid) {
@@ -578,6 +645,40 @@ impl SlotData {
             out.push(Issue::NegativeQuantity(i.slot));
         }
         out
+    }
+
+    fn materia_by_ref(&self, r: i32) -> Option<&MateriaEntry> {
+        let target = r.checked_add(1)?;
+        self.materia.iter().find(|m| m.materia_uid == target)
+    }
+
+    /// Protection materia of a character, by socket position (0..8), empty and
+    /// dangling sockets skipped without compacting positions.
+    ///
+    /// The sheet at body offset `0x40DA8` holds one entry per character. That it
+    /// is the armor/protection materia is a strong hypothesis, unconfirmed in game.
+    /// The number of sockets the item offers is unknown (not in the save).
+    #[must_use]
+    pub fn protection_materia(&self, who: CharacterId) -> Vec<SocketedMateria> {
+        let Some(refs) = usize::try_from(who.raw())
+            .ok()
+            .and_then(|n| self.protection_slot_refs.get(n))
+        else {
+            return Vec::new();
+        };
+        refs.iter()
+            .enumerate()
+            .filter_map(|(position, &r)| {
+                let m = self.materia_by_ref(r)?;
+                Some(SocketedMateria {
+                    position,
+                    materia_uid: m.materia_uid,
+                    item_id: m.item_id,
+                    level: m.level,
+                    ap: m.ap,
+                })
+            })
+            .collect()
     }
 
     fn weapon_exists(&self, r: i32) -> bool {
@@ -619,6 +720,7 @@ impl SaveFile {
             characters: read_characters(global)?,
             inventory: read_inventory(global)?,
             weapons: read_weapons(global)?,
+            protection_slot_refs: read_protection_refs(global)?,
             equipment: read_equipment(global)?,
             materia: read_materia(global)?,
             chapter: read_chapter(self, progress.current_chapter_slot)?,

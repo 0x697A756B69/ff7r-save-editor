@@ -100,6 +100,11 @@ pub(crate) fn consistent_slot() -> Vec<u8> {
             put_i32(&mut img, G + 0x1718 + n * 0x20 + k * 4, -1);
         }
     }
+    for n in 0..8 {
+        for k in 0..8 {
+            put_i32(&mut img, G + 0x4_0DA8 + n * 0x30 + 0x10 + k * 4, -1);
+        }
+    }
     for i in 0..0x800 {
         put_i32(&mut img, G + INV + i * 0x18 + 8, -1);
     }

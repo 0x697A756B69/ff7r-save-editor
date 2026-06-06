@@ -189,6 +189,21 @@ fn dump_slot(d: &SlotData, out: &mut dyn Write) -> Result<(), Box<dyn Error>> {
             w.slot, w.item_id.0, w.equipment_uid, w.materia_slot_refs
         )?;
     }
+    writeln!(out, "protection materia (role unconfirmed):")?;
+    for c in &d.characters {
+        for m in d.protection_materia(c.id) {
+            writeln!(
+                out,
+                "  {:<8} socket {}  uid {}  item {}  lvl {}  ap {}",
+                c.id.name(),
+                m.position,
+                m.materia_uid,
+                m.item_id.0,
+                m.level,
+                m.ap
+            )?;
+        }
+    }
     writeln!(out, "inventory: {} entries", d.inventory.len())?;
     for i in &d.inventory {
         let cat = match i.category {
