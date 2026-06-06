@@ -1,9 +1,8 @@
 ﻿<script lang="ts">
   import { app } from '../state.svelte';
-  import { catalogs } from '../names';
   import { formatNumber, percent } from '../format';
-  import { materiaColor } from '../portraits';
   import PageHeader from '../components/PageHeader.svelte';
+  import SocketRow from '../components/SocketRow.svelte';
   import Portrait from '../components/Portrait.svelte';
 
   const slot = $derived(app.slot);
@@ -21,19 +20,21 @@
   const armor = $derived(inv(eq?.armorRef));
   const accessory = $derived(inv(eq?.accessoryRef));
 
-  /** Materia of the weapon, in socket order; null for an empty socket. */
+  /** Materia of the weapon, in socket order; null for an empty socket. The real socket count is not in the save. */
   const weaponSockets = $derived.by(() => {
     const refs = weapon?.materiaSlotRefs ?? [];
     const cells = refs.map((r) => (r >= 0 ? (slot?.materia.find((m) => m.slot === r && m.itemId > 0) ?? null) : null));
     const last = cells.reduce((acc, m, i) => (m ? i : acc), -1);
-    // Sockets are drawn as linked pairs; show at least one pair.
     const count = Math.max(2, last + 1 + ((last + 1) % 2));
     return cells.slice(0, count).concat(Array(Math.max(0, count - cells.length)).fill(null));
   });
-  const pairs = $derived(
-    Array.from({ length: Math.ceil(weaponSockets.length / 2) }, (_, i) => weaponSockets.slice(i * 2, i * 2 + 2)),
-  );
-  const catOf = (id: number) => catalogs.materia?.get(id)?.category;
+  /** Protection materia by stored socket position; the socket count is unknown, so pad to a pair. */
+  const protectionSockets = $derived.by(() => {
+    const list = current?.protectionMateria ?? [];
+    const last = list.reduce((acc, m) => Math.max(acc, m.position), -1);
+    const count = Math.max(2, last + 1 + ((last + 1) % 2));
+    return Array.from({ length: count }, (_, i) => list.find((m) => m.position === i) ?? null);
+  });
 
   const stats = $derived(
     current
@@ -99,31 +100,20 @@
           <p class="rule-title">{app.t.gear.weapon}</p>
           <p class="font-display text-2xl leading-tight font-medium">{weapon ? app.name('weapons', weapon.itemId) : app.t.common.none}</p>
           {#if weapon}
-            <ul class="mt-3 flex flex-wrap items-start gap-x-5 gap-y-3" aria-label={app.t.gear.materiaSlots}>
-              {#each pairs as pair, pi (pi)}
-                <li class="flex items-start">
-                  {#each pair as m, mi (mi)}
-                    {#if mi > 0}<span class="mt-4 h-0.5 w-4 bg-line-hi" aria-hidden="true"></span>{/if}
-                    <span class="flex w-[4.75rem] flex-col items-center gap-1 text-center" title={m ? app.name('materia', m.itemId) : app.t.gear.noMateria}>
-                      <span class="socket">
-                        {#if m}<span class="gem" style="--s: 20px; --c: {materiaColor(catOf(m.itemId))}"></span>{/if}
-                      </span>
-                      <span class="line-clamp-2 text-xs leading-tight {m ? '' : 'text-muted'}">
-                        {m ? app.name('materia', m.itemId) : ''}
-                      </span>
-                      {#if m}<span class="num text-xs text-muted">{app.t.common.level} {m.level}</span>{/if}
-                    </span>
-                  {/each}
-                </li>
-              {/each}
-            </ul>
+            <div class="mt-3"><SocketRow cells={weaponSockets} label={app.t.gear.materiaSlots} /></div>
+            <p class="mt-2 text-xs text-muted">
+              <abbr title={app.t.gear.estimatedTip} class="cursor-help no-underline">{app.t.gear.estimated}</abbr>
+            </p>
           {/if}
         </div>
 
         <div class="px-4 py-3">
           <p class="rule-title">{app.t.gear.armorOne}</p>
           <p class="font-display text-2xl leading-tight font-medium">{armor ? app.name('armor', armor.itemId) : app.t.common.none}</p>
-          <p class="mt-1 text-xs text-muted">{app.t.gear.armorMateriaNote}</p>
+          <div class="mt-3"><SocketRow cells={protectionSockets} label={app.t.gear.protectionSockets} /></div>
+          <p class="mt-2 text-xs text-muted">
+            <abbr title={app.t.gear.unconfirmedTip} class="cursor-help no-underline">{app.t.gear.unconfirmed}</abbr>
+          </p>
         </div>
 
         <div class="px-4 py-3">

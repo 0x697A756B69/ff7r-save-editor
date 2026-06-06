@@ -78,7 +78,7 @@ export const en: Dict = {
     title: 'Equipment',
     weapons: 'Weapons', armor: 'Armor', accessories: 'Accessories',
     materiaSlots: 'Linked materia', weapon: 'Weapon', armorOne: 'Protection', accessory: 'Accessory', equipped: 'Current equipment',
-    status: 'Status', party: 'Party', owned: 'Owned', noMateria: 'No materia', armorMateriaNote: 'Protection materia are not read by this version yet.', unavailableNote: 'This character is not available in this save.',
+    status: 'Status', party: 'Party', owned: 'Owned', noMateria: 'No materia', protectionSockets: 'Protection materia', unconfirmed: 'Role unconfirmed', unconfirmedTip: 'These materia come from a save section whose role (protection) has not been confirmed in game. The number of sockets is not stored in the save.', estimated: 'Sockets estimated', estimatedTip: 'The real number of sockets is not stored in the save. It is estimated from the materia placed.', unavailableNote: 'This character is not available in this save.',
   },
   characters: {
     title: 'Characters',

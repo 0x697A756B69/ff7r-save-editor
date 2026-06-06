@@ -76,7 +76,7 @@ export const fr = {
     title: 'Équipement',
     weapons: 'Armes', armor: 'Armures', accessories: 'Accessoires',
     materiaSlots: 'Matérias liées', weapon: 'Arme', armorOne: 'Protection', accessory: 'Accessoire', equipped: 'Équipement actuel',
-    status: 'Statut', party: 'Équipe', owned: 'Possédé', noMateria: 'Aucune matéria', armorMateriaNote: 'Les matérias de protection ne sont pas encore lues par cette version.', unavailableNote: 'Ce personnage n’est pas disponible dans cette sauvegarde.',
+    status: 'Statut', party: 'Équipe', owned: 'Possédé', noMateria: 'Aucune matéria', protectionSockets: 'Matérias de protection', unconfirmed: 'Rôle non confirmé', unconfirmedTip: 'Ces matérias viennent d’une section de la sauvegarde dont le rôle (protection) n’est pas confirmé en jeu. Le nombre de sockets n’est pas enregistré dans la sauvegarde.', estimated: 'Sockets estimés', estimatedTip: 'Le nombre réel de sockets n’est pas enregistré dans la sauvegarde. Il est estimé d’après les matérias placées.', unavailableNote: 'Ce personnage n’est pas disponible dans cette sauvegarde.',
   },
   characters: {
     title: 'Personnages',

@@ -1,4 +1,4 @@
-import type { SaveDto, SaveLocation, CharacterDto } from './types';
+import type { SaveDto, SaveLocation, CharacterDto, SocketedMateriaDto } from './types';
 
 export const demoLocations: SaveLocation[] = [
   {
@@ -12,12 +12,13 @@ export const demoLocations: SaveLocation[] = [
 ];
 
 const base = { attack: 120, magicAttack: 90, defense: 80, magicDefense: 70, luck: 12, strength: 30, magic: 24, vitality: 28, spirit: 22, experience: 48210, limitGauge: 100 };
+const none: SocketedMateriaDto[] = [];
 const chars: CharacterDto[] = [
-  { id: 0, level: 31, available: true, hpCurrent: 1210, hpMax: 1320, mpCurrent: 90, mpMax: 110, ...base },
-  { id: 1, level: 30, available: true, hpCurrent: 1500, hpMax: 1500, mpCurrent: 60, mpMax: 70, ...base },
-  { id: 2, level: 30, available: true, hpCurrent: 980, hpMax: 1100, mpCurrent: 75, mpMax: 80, ...base },
-  { id: 3, level: 29, available: true, hpCurrent: 800, hpMax: 900, mpCurrent: 160, mpMax: 170, ...base },
-  { id: 4, level: 1, available: false, hpCurrent: 0, hpMax: 0, mpCurrent: 0, mpMax: 0, ...base },
+  { id: 0, level: 31, available: true, hpCurrent: 1210, hpMax: 1320, mpCurrent: 90, mpMax: 110, ...base, protectionMateria: [{ position: 0, materiaUid: 3, itemId: 10001, level: 1, ap: 300 }, { position: 2, materiaUid: 4, itemId: 10002, level: 2, ap: 900 }] },
+  { id: 1, level: 30, available: true, hpCurrent: 1500, hpMax: 1500, mpCurrent: 60, mpMax: 70, ...base, protectionMateria: none },
+  { id: 2, level: 30, available: true, hpCurrent: 980, hpMax: 1100, mpCurrent: 75, mpMax: 80, ...base, protectionMateria: none },
+  { id: 3, level: 29, available: true, hpCurrent: 800, hpMax: 900, mpCurrent: 160, mpMax: 170, ...base, protectionMateria: none },
+  { id: 4, level: 1, available: false, hpCurrent: 0, hpMax: 0, mpCurrent: 0, mpMax: 0, ...base, protectionMateria: none },
 ];
 
 /** Synthetic save used only in the browser preview. */

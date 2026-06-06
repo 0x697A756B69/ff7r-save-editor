@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries, fill, missingKeys } from './i18n';
 import { formatPlayTime, percent, formatSize } from './format';
+import { demoSave } from './demo';
 import { portrait, star, portraitName, indexPortraits, portraitSrc } from './portraits';
 
 describe('i18n', () => {
@@ -63,5 +64,17 @@ describe('user portraits', () => {
     expect(portraitSrc(2, idx)).toBeUndefined();
     expect(portraitSrc(42, idx)).toBeUndefined();
     expect(portraitSrc(0, {})).toBeUndefined();
+  });
+});
+
+describe('demo protection materia', () => {
+  it('keeps socket positions as stored and the notes in both languages', () => {
+    const c = demoSave.slot!.characters[0];
+    expect(c.protectionMateria.map((m) => m.position)).toEqual([0, 2]);
+    expect(demoSave.slot!.characters.every((x) => Array.isArray(x.protectionMateria))).toBe(true);
+    for (const d of [dictionaries.fr, dictionaries.en]) {
+      expect(d.gear.unconfirmed).not.toBe('');
+      expect(d.gear.estimated).not.toBe('');
+    }
   });
 });

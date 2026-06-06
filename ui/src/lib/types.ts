@@ -18,12 +18,15 @@ export interface ProgressDto {
   savedAt: string;
   zoneName: string | null;
 }
+/** Materia in a socket of the protection sheet; role unconfirmed in game. */
+export interface SocketedMateriaDto { position: number; materiaUid: number; itemId: number; level: number; ap: number }
 export interface CharacterDto {
   id: number; level: number; available: boolean;
   hpCurrent: number; hpMax: number; mpCurrent: number; mpMax: number;
   experience: number; limitGauge: number;
   attack: number; magicAttack: number; defense: number; magicDefense: number;
   luck: number; strength: number; magic: number; vitality: number; spirit: number;
+  protectionMateria: SocketedMateriaDto[];
 }
 export interface InventoryDto { slot: number; itemId: number; quantity: number; category: number }
 export interface WeaponDto { slot: number; itemId: number; equipmentUid: number; materiaSlotRefs: number[] }
