@@ -10,6 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
 ff7r-save = { path = "../crates/ff7r-save", features = ["test-fixtures"] }
 
 # Not part of the main workspace: `cargo test --workspace` never builds it.
