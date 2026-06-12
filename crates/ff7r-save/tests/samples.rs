@@ -9,7 +9,7 @@ fn sample_files() -> Vec<PathBuf> {
     // The game's own files, then the untrusted community saves (read-only fixtures).
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../samples");
     let mut v: Vec<PathBuf> = Vec::new();
-    for dir in [root.clone()] {
+    for dir in [root.clone(), root.join("community")] {
         let Ok(rd) = std::fs::read_dir(dir) else {
             continue;
         };
@@ -121,5 +121,42 @@ fn community_saves_resolve_their_active_chapter() {
             )),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn community_materia_references_are_table_indices() {
+    let Some(d) = community("ch18_96h.sav") else {
+        return;
+    };
+    // Cloud's Buster Sword (1001), socket 4: index 86 is Prayer, owned by Cloud, uid 119.
+    let buster = d.weapons.iter().find(|w| w.item_id.0 == 1001).unwrap();
+    assert_eq!(buster.materia_slot_refs.get(4), Some(&86));
+    let m = d.materia_at(86).unwrap();
+    assert_eq!(
+        (m.item_id.0, m.owner, m.materia_uid),
+        (12005, CharacterId::Cloud, 119)
+    );
+    assert!(d.materia.iter().all(|m| m.materia_uid != 87));
+    // Cloud's summon: index 75 is Bahamut (14005), also owned by Cloud.
+    let s = d.summon_materia(CharacterId::Cloud).unwrap();
+    assert_eq!((s.slot, s.item_id.0, s.materia_uid), (75, 14005, 125));
+}
+
+#[test]
+fn community_protection_materia_resolves_by_index() {
+    for name in ["ch18_96h.sav", "ch17_113h.sav"] {
+        let Some(d) = community(name) else { continue };
+        let mut found = 0;
+        for c in d.characters.iter().take(4) {
+            for m in d.protection_materia(c.id) {
+                assert_eq!(
+                    d.materia_at(i32::try_from(m.slot).unwrap()).unwrap().owner,
+                    c.id
+                );
+                found += 1;
+            }
+        }
+        assert!(found > 0, "{name}: no protection materia");
     }
 }

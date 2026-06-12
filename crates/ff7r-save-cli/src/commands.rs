@@ -188,7 +188,7 @@ fn dump_slot(d: &SlotData, out: &mut dyn Write) -> Result<(), Box<dyn Error>> {
     for w in &d.weapons {
         writeln!(
             out,
-            "  #{:<3} item {}  uid {}  sockets {:?}",
+            "  #{:<3} item {}  uid {}  socket indices {:?}",
             w.slot, w.item_id.0, w.equipment_uid, w.materia_slot_refs
         )?;
     }
@@ -197,9 +197,25 @@ fn dump_slot(d: &SlotData, out: &mut dyn Write) -> Result<(), Box<dyn Error>> {
         for m in d.protection_materia(c.id) {
             writeln!(
                 out,
-                "  {:<8} socket {}  uid {}  item {}  lvl {}  ap {}",
+                "  {:<8} socket {}  index {}  uid {}  item {}  lvl {}  ap {}",
                 c.id.name(),
                 m.position,
+                m.slot,
+                m.materia_uid,
+                m.item_id.0,
+                m.level,
+                m.ap
+            )?;
+        }
+    }
+    writeln!(out, "summon materia:")?;
+    for c in &d.characters {
+        if let Some(m) = d.summon_materia(c.id) {
+            writeln!(
+                out,
+                "  {:<8} index {}  uid {}  item {}  lvl {}  ap {}",
+                c.id.name(),
+                m.slot,
                 m.materia_uid,
                 m.item_id.0,
                 m.level,
@@ -223,7 +239,8 @@ fn dump_slot(d: &SlotData, out: &mut dyn Write) -> Result<(), Box<dyn Error>> {
     for m in &d.materia {
         writeln!(
             out,
-            "  uid {:<3} item {}  lvl {}  owner {}  ap {}",
+            "  #{:<3} uid {:<3} item {}  lvl {}  owner {}  ap {}",
+            m.slot,
             m.materia_uid,
             m.item_id.0,
             m.level,

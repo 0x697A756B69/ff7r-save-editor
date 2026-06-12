@@ -281,7 +281,8 @@ pub struct WeaponEntry {
     pub unknown_08: i32,
     /// Reserved `+0xC`.
     pub unknown_0c: i32,
-    /// Materia in the weapon sockets: `materia_uid - 1`, or -1 when empty.
+    /// Materia in the weapon sockets: indices in the materia table (see
+    /// [`SlotData::materia_at`]), or -1 when empty. These are not `materia_uid - 1`.
     pub materia_slot_refs: [i32; 8],
 }
 
@@ -350,12 +351,22 @@ fn read_protection_refs(b: Body<'_>) -> Result<Vec<[i32; 8]>, SaveError> {
         .collect()
 }
 
+const SUMMONS: usize = 0x4_4EAC;
+
+fn read_summon_refs(b: Body<'_>) -> Result<Vec<i32>, SaveError> {
+    (0..CHARACTER_COUNT)
+        .map(|n| b.i32(at(SUMMONS, n, 4)?))
+        .collect()
+}
+
 /// A materia placed in a socket sheet, resolved against the materia table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SocketedMateria {
     /// Position in the sheet, 0..8 (kept as stored; empty positions are not compacted).
     pub position: usize,
-    /// Unique number of the materia (`reference + 1`).
+    /// Index of the materia in the 1000-entry table (the stored reference).
+    pub slot: usize,
+    /// Unique acquisition number of the materia.
     pub materia_uid: i32,
     /// Materia item id.
     pub item_id: ItemId,
@@ -405,7 +416,8 @@ pub struct MateriaEntry {
     pub acquired_at: u32,
     /// Unknown `+0x14`.
     pub unknown_14: i32,
-    /// Unique 1-based number (`+0x18`); socket references hold `uid - 1`.
+    /// Unique acquisition number (`+0x18`); socket references do not use it (they hold the
+    /// position of the entry in the table, [`MateriaEntry::slot`]).
     pub materia_uid: i32,
     /// Unknown `+0x1C`.
     pub unknown_1c: i32,
@@ -490,21 +502,42 @@ pub enum Issue {
     /// Accessory reference does not point to an accessory inventory entry.
     #[error("{0:?} accessory reference {1} is invalid")]
     AccessoryRef(CharacterId, i32),
-    /// A protection socket points to a missing materia.
+    /// A protection socket points to no present materia.
     #[error("{0:?} protection socket reference {1} points to no materia")]
     ProtectionSocket(CharacterId, i32),
     /// A protection materia is owned by another character.
     #[error("{0:?} protection materia {1} belongs to another character")]
     ProtectionOwner(CharacterId, i32),
-    /// A materia is referenced by more than one socket (weapons and protections).
-    #[error("materia unique number {0} is referenced by several sockets")]
-    MateriaSharedSocket(i32),
-    /// A weapon socket points to a missing materia.
+    /// The summon reference of a character points to no present materia.
+    #[error("{0:?} summon reference {1} points to no materia")]
+    SummonSocket(CharacterId, i32),
+    /// The summon materia of a character is owned by another character.
+    #[error("{0:?} summon materia {1} belongs to another character")]
+    SummonOwner(CharacterId, i32),
+    /// A weapon socket points to no present materia.
     #[error("weapon {0} socket reference {1} points to no materia")]
     MateriaSocket(usize, i32),
-    /// Two materia share a unique number.
+    /// A weapon socket holds a materia owned by another character than the weapon's.
+    #[error("weapon {0} socket reference {1} belongs to another character")]
+    WeaponMateriaOwner(usize, i32),
+    /// A materia appears twice in the same socket sheet.
+    #[error("materia {0} appears twice in one socket sheet")]
+    DuplicateSocket(i32),
+    /// A materia appears twice in the active equipment of a character.
+    #[error("{0:?} has materia {1} twice in the active equipment")]
+    DuplicateActive(CharacterId, i32),
+    /// A materia is used by two different characters.
+    #[error("materia {0} is used by several characters")]
+    MateriaSharedBetweenCharacters(i32),
+    /// Two present materia share a unique number.
     #[error("materia unique number {0} is used twice")]
     DuplicateMateriaUid(i32),
+    /// Two owned weapons share an equipment number.
+    #[error("equipment number {0} is used twice")]
+    DuplicateEquipmentUid(i32),
+    /// Two inventory entries hold the same item id.
+    #[error("item {0:?} has several inventory entries")]
+    DuplicateInventoryItem(ItemId),
     /// An inventory entry has a negative quantity.
     #[error("inventory slot {0} has a negative quantity")]
     NegativeQuantity(usize),
@@ -560,11 +593,14 @@ pub struct SlotData {
     pub inventory: Vec<InventoryEntry>,
     /// Owned weapons (free entries, `item_id == 0`, are omitted).
     pub weapons: Vec<WeaponEntry>,
-    /// Raw socket references of the 8 per-character sheets (`materia_uid - 1`, -1 = empty).
+    /// Raw socket references of the 8 per-character sheets (indices in the materia table,
+    /// -1 = empty).
     ///
     /// Role: protection (armor) materia; this is a strong hypothesis that is
     /// unconfirmed in game. The number of usable sockets is not in the save.
     pub protection_slot_refs: Vec<[i32; 8]>,
+    /// Summon materia of the 8 characters: index in the materia table, or -1.
+    pub summon_refs: Vec<i32>,
     /// Equipment of the 8 character sheets.
     pub equipment: Vec<Equipment>,
     /// Materia in use (`is_present == 1`).
@@ -630,42 +666,23 @@ impl SlotData {
                 out.push(Issue::AccessoryRef(e.character, e.accessory_ref));
             }
         }
-        for w in &self.weapons {
-            for &r in w.materia_slot_refs.iter().filter(|&&r| r != -1) {
-                let target = r.checked_add(1);
-                if !self.materia.iter().any(|m| Some(m.materia_uid) == target) {
-                    out.push(Issue::MateriaSocket(w.slot, r));
-                }
-            }
-        }
-        let mut referenced = std::collections::BTreeSet::new();
-        let mut shared = std::collections::BTreeSet::new();
-        let weapon_refs = self.weapons.iter().flat_map(|w| w.materia_slot_refs);
-        for r in weapon_refs.filter(|&r| r != -1) {
-            if !referenced.insert(r) {
-                shared.insert(r);
-            }
-        }
-        for (n, refs) in self.protection_slot_refs.iter().enumerate() {
-            let who = CharacterId::from_raw(u32::try_from(n).unwrap_or(u32::MAX));
-            for &r in refs.iter().filter(|&&r| r != -1) {
-                if !referenced.insert(r) {
-                    shared.insert(r);
-                }
-                match self.materia_by_ref(r) {
-                    None => out.push(Issue::ProtectionSocket(who, r)),
-                    Some(m) if m.owner != who => out.push(Issue::ProtectionOwner(who, r)),
-                    Some(_) => {}
-                }
-            }
-        }
-        for r in shared {
-            out.push(Issue::MateriaSharedSocket(r.saturating_add(1)));
-        }
+        self.check_materia_references(&mut out);
         let mut seen = std::collections::BTreeSet::new();
         for m in &self.materia {
             if !seen.insert(m.materia_uid) {
                 out.push(Issue::DuplicateMateriaUid(m.materia_uid));
+            }
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for w in &self.weapons {
+            if !seen.insert(w.equipment_uid) {
+                out.push(Issue::DuplicateEquipmentUid(w.equipment_uid));
+            }
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for i in &self.inventory {
+            if !seen.insert(i.item_id) {
+                out.push(Issue::DuplicateInventoryItem(i.item_id));
             }
         }
         for i in self.inventory.iter().filter(|i| i.quantity < 0) {
@@ -674,9 +691,24 @@ impl SlotData {
         out
     }
 
-    fn materia_by_ref(&self, r: i32) -> Option<&MateriaEntry> {
-        let target = r.checked_add(1)?;
-        self.materia.iter().find(|m| m.materia_uid == target)
+    /// The present materia stored at `index` of the materia table (what socket and summon
+    /// references hold), or `None` if the index is out of range or the entry is absent.
+    #[must_use]
+    pub fn materia_at(&self, index: i32) -> Option<&MateriaEntry> {
+        let index = usize::try_from(index).ok()?;
+        self.materia.iter().find(|m| m.slot == index)
+    }
+
+    fn socketed(&self, position: usize, r: i32) -> Option<SocketedMateria> {
+        let m = self.materia_at(r)?;
+        Some(SocketedMateria {
+            position,
+            slot: m.slot,
+            materia_uid: m.materia_uid,
+            item_id: m.item_id,
+            level: m.level,
+            ap: m.ap,
+        })
     }
 
     /// Protection materia of a character, by socket position (0..8), empty and
@@ -695,17 +727,119 @@ impl SlotData {
         };
         refs.iter()
             .enumerate()
-            .filter_map(|(position, &r)| {
-                let m = self.materia_by_ref(r)?;
-                Some(SocketedMateria {
-                    position,
-                    materia_uid: m.materia_uid,
-                    item_id: m.item_id,
-                    level: m.level,
-                    ap: m.ap,
-                })
-            })
+            .filter_map(|(position, &r)| self.socketed(position, r))
             .collect()
+    }
+
+    /// Summon materia of a character (`0x44EAC`), if it points to a present materia.
+    #[must_use]
+    pub fn summon_materia(&self, who: CharacterId) -> Option<SocketedMateria> {
+        let r = usize::try_from(who.raw())
+            .ok()
+            .and_then(|n| self.summon_refs.get(n))?;
+        self.socketed(0, *r)
+    }
+
+    /// Character a weapon belongs to: from the id pattern `1000 x (p + 1) + n` of the four
+    /// original characters, else the character who wears it.
+    fn weapon_user(&self, w: &WeaponEntry) -> Option<CharacterId> {
+        let id = w.item_id.0;
+        if (1001..=4099).contains(&id) && (1..=99).contains(&(id % 1000)) {
+            return u32::try_from((id / 1000).saturating_sub(1))
+                .ok()
+                .map(CharacterId::from_raw);
+        }
+        self.equipment
+            .iter()
+            .find(|e| usize::try_from(e.weapon_ref).is_ok_and(|r| r == w.slot))
+            .map(|e| e.character)
+    }
+
+    fn weapon_by_ref(&self, r: i32) -> Option<&WeaponEntry> {
+        let r = usize::try_from(r).ok()?;
+        self.weapons.iter().find(|w| w.slot == r)
+    }
+
+    /// Spec 04 section 2 rules on materia references (indices into the materia table).
+    fn check_materia_references(&self, out: &mut Vec<Issue>) {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut users: BTreeMap<i32, BTreeSet<u32>> = BTreeMap::new();
+        let mut used_by = |r: i32, who: Option<CharacterId>| {
+            if let Some(who) = who {
+                users.entry(r).or_default().insert(who.raw());
+            }
+        };
+        for w in &self.weapons {
+            let user = self.weapon_user(w);
+            let expected = user.filter(|u| u.raw() < 4 && (1001..=4099).contains(&w.item_id.0));
+            let mut seen = BTreeSet::new();
+            for &r in w.materia_slot_refs.iter().filter(|&&r| r != -1) {
+                let Some(m) = self.materia_at(r) else {
+                    out.push(Issue::MateriaSocket(w.slot, r));
+                    continue;
+                };
+                if !seen.insert(r) {
+                    out.push(Issue::DuplicateSocket(r));
+                }
+                if expected.is_some_and(|u| u != m.owner) {
+                    out.push(Issue::WeaponMateriaOwner(w.slot, r));
+                }
+                used_by(r, user);
+            }
+        }
+        for (n, refs) in self.protection_slot_refs.iter().enumerate() {
+            let who = CharacterId::from_raw(u32::try_from(n).unwrap_or(u32::MAX));
+            let mut seen = BTreeSet::new();
+            for &r in refs.iter().filter(|&&r| r != -1) {
+                match self.materia_at(r) {
+                    None => out.push(Issue::ProtectionSocket(who, r)),
+                    Some(m) => {
+                        if m.owner != who {
+                            out.push(Issue::ProtectionOwner(who, r));
+                        }
+                        if !seen.insert(r) {
+                            out.push(Issue::DuplicateSocket(r));
+                        }
+                    }
+                }
+            }
+        }
+        for (n, &r) in self.summon_refs.iter().enumerate() {
+            let who = CharacterId::from_raw(u32::try_from(n).unwrap_or(u32::MAX));
+            match r {
+                -1 => {}
+                r => match self.materia_at(r) {
+                    None => out.push(Issue::SummonSocket(who, r)),
+                    Some(m) if m.owner != who => out.push(Issue::SummonOwner(who, r)),
+                    Some(_) => {}
+                },
+            }
+        }
+        // Active equipment: worn weapon sheet + protection sheet + summon, per character.
+        for e in &self.equipment {
+            let n = usize::try_from(e.character.raw()).unwrap_or(usize::MAX);
+            let mut active: Vec<i32> = Vec::new();
+            if let Some(w) = self.weapon_by_ref(e.weapon_ref) {
+                active.extend(w.materia_slot_refs);
+            }
+            active.extend(self.protection_slot_refs.get(n).into_iter().flatten());
+            active.extend(self.summon_refs.get(n));
+            let mut seen = BTreeSet::new();
+            for r in active.into_iter().filter(|&r| r != -1) {
+                if self.materia_at(r).is_none() {
+                    continue;
+                }
+                if !seen.insert(r) {
+                    out.push(Issue::DuplicateActive(e.character, r));
+                }
+                used_by(r, Some(e.character));
+            }
+        }
+        for (r, who) in users {
+            if who.len() > 1 {
+                out.push(Issue::MateriaSharedBetweenCharacters(r));
+            }
+        }
     }
 
     fn weapon_exists(&self, r: i32) -> bool {
@@ -748,6 +882,7 @@ impl SaveFile {
             inventory: read_inventory(global)?,
             weapons: read_weapons(global)?,
             protection_slot_refs: read_protection_refs(global)?,
+            summon_refs: read_summon_refs(global)?,
             equipment: read_equipment(global)?,
             materia: read_materia(global)?,
             chapter: read_chapter(self, progress.current_chapter_slot)?,
@@ -1117,20 +1252,236 @@ mod tests {
         );
     }
 
-    #[test]
-    fn check_reports_duplicate_materia_and_dangling_socket() {
-        let mut img = image();
-        let m = G + 0x1818;
-        for i in 0..2 {
-            img[m + i * 0x20 + 2] = 1;
-            t::put_i32(&mut img, m + i * 0x20 + 0x18, 1);
+    /// Image with a coherent set of references, built on `image()`: materia table entries
+    /// `(index, owner, uid)`, weapon table `(slot, item_id)`, and an equipment of Cloud.
+    struct Fx {
+        img: Vec<u8>,
+    }
+
+    impl Fx {
+        fn new() -> Self {
+            let mut img = image();
+            for i in 0..0x80 {
+                t::put_i32(&mut img, G + 0xF18 + i * 0x10 + 4, -1);
+            }
+            for i in 0..8 {
+                for k in 0..8 {
+                    t::put_i32(&mut img, G + 0x40DA8 + i * 0x30 + 0x10 + k * 4, -1);
+                }
+                t::put_i32(&mut img, G + 0x44EAC + i * 4, -1);
+                for k in 0..3 {
+                    t::put_i32(&mut img, G + 0x1718 + i * 0x20 + k * 4, -1);
+                }
+            }
+            for i in 0..0x78 {
+                for k in 0..8 {
+                    t::put_i32(&mut img, G + 0x40F28 + i * 0x30 + 0x10 + k * 4, -1);
+                }
+            }
+            for i in 0..0x800 {
+                t::put_i32(&mut img, G + 0x34DA8 + i * 0x18 + 8, -1);
+            }
+            Self { img }
         }
-        let w = G + 0xF18;
-        t::put_i32(&mut img, w, 1001);
-        t::put_i32(&mut img, G + 0x40F28 + 0x10, 41);
-        let issues = SaveFile::from_bytes(img).unwrap().slot().unwrap().check();
-        assert!(issues.contains(&Issue::DuplicateMateriaUid(1)));
-        assert!(issues.contains(&Issue::MateriaSocket(0, 41)));
+        fn materia(&mut self, index: usize, owner: u8, uid: i32, present: bool) -> &mut Self {
+            let m = G + 0x1818 + index * 0x20;
+            self.img[m] = 1;
+            self.img[m + 1] = owner;
+            self.img[m + 2] = u8::from(present);
+            t::put_i32(&mut self.img, m + 4, 10004);
+            t::put_i32(&mut self.img, m + 0x18, uid);
+            self
+        }
+        fn weapon(&mut self, slot: usize, item: i32, refs: &[i32]) -> &mut Self {
+            t::put_i32(&mut self.img, G + 0xF18 + slot * 0x10, item);
+            t::put_i32(&mut self.img, G + 0xF18 + slot * 0x10 + 4, 8 + slot as i32);
+            for (k, r) in refs.iter().enumerate() {
+                t::put_i32(&mut self.img, G + 0x40F28 + slot * 0x30 + 0x10 + k * 4, *r);
+            }
+            self
+        }
+        fn equip_weapon(&mut self, who: usize, slot: i32) -> &mut Self {
+            t::put_i32(&mut self.img, G + 0x1718 + who * 0x20, slot);
+            self
+        }
+        fn protection(&mut self, who: usize, refs: &[i32]) -> &mut Self {
+            for (k, r) in refs.iter().enumerate() {
+                t::put_i32(&mut self.img, G + 0x40DA8 + who * 0x30 + 0x10 + k * 4, *r);
+            }
+            self
+        }
+        fn summon(&mut self, who: usize, r: i32) -> &mut Self {
+            t::put_i32(&mut self.img, G + 0x44EAC + who * 4, r);
+            self
+        }
+        fn data(&self) -> SlotData {
+            SaveFile::from_bytes(self.img.clone())
+                .unwrap()
+                .slot()
+                .unwrap()
+        }
+        fn issues(&self) -> Vec<Issue> {
+            self.data().check()
+        }
+    }
+
+    #[test]
+    fn fixture_without_references_is_clean() {
+        assert_eq!(Fx::new().issues(), vec![]);
+    }
+
+    #[test]
+    fn references_are_table_indices_not_uids() {
+        let mut f = Fx::new();
+        // index 86 holds uid 119 and index 75 uid 125: `uid - 1` would find neither
+        f.materia(86, 0, 119, true)
+            .materia(75, 0, 125, true)
+            .weapon(0, 1001, &[-1, -1, -1, -1, 86])
+            .protection(0, &[-1, 86])
+            .summon(0, 75);
+        let d = f.data();
+        assert_eq!(d.materia_at(86).map(|m| m.materia_uid), Some(119));
+        assert_eq!(d.materia_at(120), None);
+        assert_eq!(d.materia_at(-1), None);
+        assert_eq!(
+            d.summon_materia(CharacterId::Cloud).map(|m| m.slot),
+            Some(75)
+        );
+        let p = d.protection_materia(CharacterId::Cloud);
+        assert_eq!(
+            p.iter()
+                .map(|m| (m.position, m.slot, m.materia_uid))
+                .collect::<Vec<_>>(),
+            [(1, 86, 119)]
+        );
+        assert_eq!(f.issues(), vec![]);
+    }
+
+    #[test]
+    fn dangling_and_absent_references_are_reported() {
+        let mut f = Fx::new();
+        f.materia(3, 0, 4, false)
+            .weapon(0, 1001, &[3, 1000])
+            .protection(0, &[3])
+            .summon(0, 5);
+        let issues = f.issues();
+        assert!(issues.contains(&Issue::MateriaSocket(0, 3)), "{issues:?}");
+        assert!(issues.contains(&Issue::MateriaSocket(0, 1000)));
+        assert!(issues.contains(&Issue::ProtectionSocket(CharacterId::Cloud, 3)));
+        assert!(issues.contains(&Issue::SummonSocket(CharacterId::Cloud, 5)));
+    }
+
+    #[test]
+    fn a_materia_may_sit_in_several_weapons_of_the_same_character() {
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true)
+            .weapon(0, 1001, &[2])
+            .weapon(1, 1003, &[-1, 2])
+            .weapon(2, 1004, &[2, -1, -1])
+            .equip_weapon(0, 0);
+        assert_eq!(f.issues(), vec![]);
+    }
+
+    #[test]
+    fn same_materia_twice_in_one_sheet_is_reported() {
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true).weapon(0, 1001, &[2, -1, 2]);
+        assert_eq!(f.issues(), vec![Issue::DuplicateSocket(2)]);
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true).protection(0, &[2, 2]);
+        assert!(f.issues().contains(&Issue::DuplicateSocket(2)));
+    }
+
+    #[test]
+    fn active_equipment_must_not_hold_a_materia_twice() {
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true)
+            .weapon(0, 1001, &[2])
+            .equip_weapon(0, 0)
+            .protection(0, &[2]);
+        assert_eq!(
+            f.issues(),
+            vec![Issue::DuplicateActive(CharacterId::Cloud, 2)]
+        );
+        // not equipped: the weapon's remembered configuration is not active
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true)
+            .weapon(0, 1001, &[2])
+            .protection(0, &[2]);
+        assert_eq!(f.issues(), vec![]);
+    }
+
+    #[test]
+    fn materia_must_belong_to_the_character_using_it() {
+        let mut f = Fx::new();
+        f.materia(2, 1, 3, true).weapon(0, 1001, &[2]);
+        assert_eq!(f.issues(), vec![Issue::WeaponMateriaOwner(0, 2)]);
+        let mut f = Fx::new();
+        f.materia(2, 1, 3, true).protection(0, &[2]);
+        assert_eq!(
+            f.issues(),
+            vec![Issue::ProtectionOwner(CharacterId::Cloud, 2)]
+        );
+        let mut f = Fx::new();
+        f.materia(2, 9, 3, true).summon(0, 2);
+        assert_eq!(f.issues(), vec![Issue::SummonOwner(CharacterId::Cloud, 2)]);
+    }
+
+    #[test]
+    fn a_materia_is_never_shared_between_two_characters() {
+        let mut f = Fx::new();
+        f.materia(2, 0, 3, true)
+            .weapon(0, 1001, &[2])
+            .weapon(1, 2001, &[2]);
+        let issues = f.issues();
+        assert!(
+            issues.contains(&Issue::MateriaSharedBetweenCharacters(2)),
+            "{issues:?}"
+        );
+        // weapons outside the 1000 x (p + 1) pattern are attributed through the equipment
+        let mut f = Fx::new();
+        f.materia(2, 4, 3, true)
+            .materia(3, 0, 4, true)
+            .weapon(0, 5001, &[2])
+            .equip_weapon(4, 0)
+            .protection(0, &[2]);
+        assert!(
+            f.issues()
+                .contains(&Issue::MateriaSharedBetweenCharacters(2))
+        );
+    }
+
+    #[test]
+    fn unique_numbers_must_be_unique() {
+        let mut f = Fx::new();
+        f.materia(0, 0, 7, true).materia(1, 0, 7, true);
+        assert!(f.issues().contains(&Issue::DuplicateMateriaUid(7)));
+        // an absent entry with leftovers is ignored
+        let mut f = Fx::new();
+        f.materia(0, 0, 7, true).materia(1, 9, 7, false);
+        assert_eq!(f.issues(), vec![]);
+        let mut f = Fx::new();
+        f.weapon(0, 1001, &[]).weapon(1, 1002, &[]);
+        t::put_i32(&mut f.img, G + 0xF18 + 0x10 + 4, 8);
+        assert!(f.issues().contains(&Issue::DuplicateEquipmentUid(8)));
+    }
+
+    #[test]
+    fn inventory_category_is_read_and_ids_are_unique() {
+        let mut f = Fx::new();
+        let base = G + 0x34DA8;
+        // item 9040 as a protection (8), 9045 as an accessory (9): no range-based rule
+        for (i, (id, cat)) in [(9040, 8), (9045, 9), (9040, 8)].into_iter().enumerate() {
+            t::put_i32(&mut f.img, base + i * 0x18 + 8, id);
+            t::put_i32(&mut f.img, base + i * 0x18 + 0xC, 1);
+            t::put_i32(&mut f.img, base + i * 0x18 + 0x10, cat);
+        }
+        t::put_i32(&mut f.img, G + 0x1718 + 4, 0);
+        t::put_i32(&mut f.img, G + 0x1718 + 8, 1);
+        assert_eq!(
+            f.issues(),
+            vec![Issue::DuplicateInventoryItem(ItemId(9040))]
+        );
     }
 
     #[test]
