@@ -51,13 +51,14 @@ impl<'a> Body<'a> {
 /// Global progress information.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
-    /// Rank (0..17) of the active chapter block (`0x000`).
+    /// `block_index` (0..=17 main game, 18..=19 Intermission) of the active chapter block
+    /// (`0x000`); not its position in the file.
     pub current_chapter_slot: u8,
     /// Chapter id (`0x006`), probably chapter number minus one.
     pub current_chapter_id: u8,
     /// Copy of the chapter slot (`0x007`), same value in the samples.
     pub current_chapter_slot_copy: u8,
-    /// Chapter number, 1..=18 (`0x42F5D`).
+    /// Chapter number (`0x42F5D`): 1..=18 in the main game, 19..=23 in the Intermission.
     pub chapter_number: u8,
     /// Character currently controlled (`0x42F5C`, unconfirmed).
     pub controlled_character: CharacterId,
@@ -458,12 +459,16 @@ pub struct ChapterState {
 /// A data inconsistency found by [`SlotData::check`] (spec 04 section 2).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Issue {
-    /// The active chapter slot is out of range or its block is empty.
+    /// No filled chapter block carries the active chapter slot as its `block_index`.
     #[error("current chapter slot {0} does not point to a filled chapter block")]
     ChapterSlot(u8),
-    /// Chapter number outside 1..=18.
-    #[error("chapter number {0} is outside 1..=18")]
+    /// Chapter number not valid for the active slot (1..=18 for slots below 18, 19..=23 for the
+    /// Intermission slots 18 and 19).
+    #[error("chapter number {0} does not fit the active chapter slot")]
     ChapterNumber(u8),
+    /// The copy of the chapter slot (`0x007`) differs from `0x000`.
+    #[error("chapter slot {0} differs from its copy {1}")]
+    ChapterSlotCopy(u8, u8),
     /// Controlled character outside 0..=6.
     #[error("controlled character {0} is outside 0..=6")]
     ControlledCharacter(u32),
@@ -505,18 +510,28 @@ pub enum Issue {
     NegativeQuantity(usize),
 }
 
-const CHAPTER_SLOTS: u8 = 18;
+/// Chapter slots are `block_index` values below this (0..=17 main game, 18..=19 Intermission).
+const CHAPTER_SLOTS: u8 = 20;
+/// First chapter slot of the Intermission DLC.
+const INTERMISSION_FIRST_SLOT: u8 = 18;
+
+/// Position in the chain of the filled group 1 block whose `block_index` is `slot`.
+fn chapter_block_position(file: &SaveFile, slot: u8) -> Option<usize> {
+    if slot >= CHAPTER_SLOTS {
+        return None;
+    }
+    file.blocks().iter().position(|b| {
+        b.group == 1
+            && b.rank == slot
+            && matches!(b.content, Content::Filled { tag: Tag::Losd, .. })
+    })
+}
 
 fn read_chapter(file: &SaveFile, slot: u8) -> Result<Option<ChapterState>, SaveError> {
-    if slot >= CHAPTER_SLOTS {
+    let Some(block_index) = chapter_block_position(file, slot) else {
         return Ok(None);
-    }
-    let block_index = usize::from(slot).checked_add(1).ok_or_else(|| oob(0))?;
-    let is_losd = matches!(
-        file.blocks().get(block_index).map(|b| b.content),
-        Some(Content::Filled { tag: Tag::Losd, .. })
-    );
-    let Some(body) = file.body(block_index).filter(|_| is_losd) else {
+    };
+    let Some(body) = file.body(block_index) else {
         return Ok(None);
     };
     let b = Body(body);
@@ -554,7 +569,8 @@ pub struct SlotData {
     pub equipment: Vec<Equipment>,
     /// Materia in use (`is_present == 1`).
     pub materia: Vec<MateriaEntry>,
-    /// Active chapter block; `None` if `current_chapter_slot` is out of range or the block is empty.
+    /// Active chapter block, found by `block_index`; `None` if no filled chapter block of the
+    /// first group carries `current_chapter_slot`.
     pub chapter: Option<ChapterState>,
 }
 
@@ -569,8 +585,19 @@ impl SlotData {
         if self.chapter.is_none() {
             out.push(Issue::ChapterSlot(p.current_chapter_slot));
         }
-        if !(1..=18).contains(&p.chapter_number) {
+        let numbers = if p.current_chapter_slot < INTERMISSION_FIRST_SLOT {
+            1..=18
+        } else {
+            19..=23
+        };
+        if !numbers.contains(&p.chapter_number) {
             out.push(Issue::ChapterNumber(p.chapter_number));
+        }
+        if p.current_chapter_slot != p.current_chapter_slot_copy {
+            out.push(Issue::ChapterSlotCopy(
+                p.current_chapter_slot,
+                p.current_chapter_slot_copy,
+            ));
         }
         if p.controlled_character.raw() > 6 {
             out.push(Issue::ControlledCharacter(p.controlled_character.raw()));
@@ -736,7 +763,24 @@ mod tests {
     const G: usize = 0x28;
 
     fn image() -> Vec<u8> {
-        let mut img = t::slot(2);
+        prepare(t::slot(2))
+    }
+
+    /// Intermission: chapter slots 18 and 19 stored at positions 1 and 2.
+    fn intermission_image() -> Vec<u8> {
+        let mut chapters = [None; 18];
+        chapters[0] = Some(18);
+        chapters[1] = Some(19);
+        let mut img = prepare(t::slot_layout(chapters, [Some(19), None, None]));
+        img[G] = 19;
+        img[G + 7] = 19;
+        img[G + 6] = 19;
+        img[G + 0x42F5D] = 23;
+        img[G + 0x42F5C] = 5;
+        img
+    }
+
+    fn prepare(mut img: Vec<u8>) -> Vec<u8> {
         img[G] = 1;
         img[G + 6] = 1;
         img[G + 7] = 1;
@@ -984,6 +1028,64 @@ mod tests {
             SaveFile::from_bytes(img).unwrap().slot().unwrap().chapter,
             None
         );
+    }
+
+    #[test]
+    fn active_chapter_is_found_by_block_index_not_position() {
+        let d = SaveFile::from_bytes(intermission_image())
+            .unwrap()
+            .slot()
+            .unwrap();
+        let ch = d.chapter.unwrap();
+        assert_eq!(ch.block_index, 2);
+        assert_eq!(ch.chapter_id, 19);
+        assert_eq!(d.progress.chapter_number, 23);
+        assert_eq!(d.progress.controlled_character, CharacterId::Yuffie);
+    }
+
+    #[test]
+    fn active_chapter_must_be_a_filled_group_1_block() {
+        // slot 1 exists as a block_index in group 3 only: not an active chapter
+        let mut chapters = [None; 18];
+        chapters[3] = Some(4);
+        let img = prepare(t::slot_layout(chapters, [Some(1), None, None]));
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert_eq!(d.chapter, None);
+        assert!(d.check().contains(&Issue::ChapterSlot(1)));
+    }
+
+    #[test]
+    fn chapter_number_ranges_follow_the_chapter_slot() {
+        let mut img = intermission_image();
+        let d = SaveFile::from_bytes(img.clone()).unwrap().slot().unwrap();
+        assert!(!d.check().contains(&Issue::ChapterNumber(23)));
+        for ok in 19..=23 {
+            img[G + 0x42F5D] = ok;
+            let d = SaveFile::from_bytes(img.clone()).unwrap().slot().unwrap();
+            assert!(
+                !d.check()
+                    .iter()
+                    .any(|i| matches!(i, Issue::ChapterNumber(_)))
+            );
+        }
+        for bad in [0, 24, 255] {
+            img[G + 0x42F5D] = bad;
+            let d = SaveFile::from_bytes(img.clone()).unwrap().slot().unwrap();
+            assert!(d.check().contains(&Issue::ChapterNumber(bad)));
+        }
+        // main game slot with an Intermission-only number
+        let mut img = image();
+        img[G + 0x42F5D] = 20;
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert!(d.check().contains(&Issue::ChapterNumber(20)));
+    }
+
+    #[test]
+    fn chapter_slot_copy_must_match() {
+        let mut img = image();
+        img[G + 7] = 3;
+        let d = SaveFile::from_bytes(img).unwrap().slot().unwrap();
+        assert!(d.check().contains(&Issue::ChapterSlotCopy(1, 3)));
     }
 
     #[test]

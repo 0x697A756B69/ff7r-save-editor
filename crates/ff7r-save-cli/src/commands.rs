@@ -78,7 +78,10 @@ fn describe_warning(w: &Warning) -> String {
             tag.expected_version()
         ),
         Warning::UnexpectedLayout { block } => {
-            format!("block {block}: does not match the documented layout")
+            format!("block {block}: breaks a block layout rule (R10)")
+        }
+        Warning::UnknownChapterLayout => {
+            "chapter blocks follow an unknown layout (readable, not writable)".to_owned()
         }
     }
 }

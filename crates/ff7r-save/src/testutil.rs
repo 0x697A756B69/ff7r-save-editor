@@ -20,6 +20,10 @@ pub(crate) fn filled(group: u8, rank: u8, tag: &[u8; 4], version: i32, body: usi
     b.extend_from_slice(&version.to_le_bytes());
     b.extend_from_slice(&((body + 0x18) as u32).to_le_bytes());
     b.resize(total, 0);
+    if tag == b"LOSD" {
+        // Spec 02 section B: body byte 0x001 repeats the block_index of the header.
+        b[0x29] = rank;
+    }
     let foot = if tag == b"RESD" {
         body - 0x14
     } else {
@@ -58,21 +62,36 @@ pub(crate) fn chain(blocks: Vec<Vec<u8>>) -> Vec<u8> {
 
 /// A valid 24-block slot file. Chapter blocks 0..`filled_chapters` are LOSD.
 pub(crate) fn slot(filled_chapters: usize) -> Vec<u8> {
+    let mut chapters = [None; 18];
+    for (i, c) in chapters.iter_mut().enumerate() {
+        if i < filled_chapters {
+            *c = Some(i as u8);
+        }
+    }
+    slot_layout(chapters, [Some(1), None, None])
+}
+
+/// A valid 24-block slot file with an explicit layout: `chapters[i]` is the `block_index` of the
+/// LOSD block at position `i + 1` (or `None` for an empty block); `previous` is the same for the
+/// three blocks of group 3.
+pub(crate) fn slot_layout(chapters: [Option<u8>; 18], previous: [Option<u8>; 3]) -> Vec<u8> {
     let global = filled(0, 0, b"RESD", 7, RESD_BODY);
     let mut blocks = vec![global.clone()];
-    for i in 0..18 {
-        if i < filled_chapters {
-            blocks.push(filled(1, i as u8, b"LOSD", 13, LOSD_BODY));
-        } else {
-            blocks.push(empty(1, i as u8, 0));
-        }
+    for (i, c) in chapters.iter().enumerate() {
+        blocks.push(match c {
+            Some(rank) => filled(1, *rank, b"LOSD", 13, LOSD_BODY),
+            None => empty(1, i as u8, 0),
+        });
     }
     let mut copy = global;
     copy[0] = 2;
     blocks.push(copy);
-    blocks.push(filled(3, 1, b"LOSD", 13, LOSD_BODY));
-    blocks.push(empty(3, 0, 1));
-    blocks.push(empty(3, 0, 1));
+    for (i, c) in previous.iter().enumerate() {
+        blocks.push(match c {
+            Some(rank) => filled(3, *rank, b"LOSD", 13, LOSD_BODY),
+            None => empty(3, 0, u8::from(i > 0)),
+        });
+    }
     blocks.push(terminal());
     chain(blocks)
 }

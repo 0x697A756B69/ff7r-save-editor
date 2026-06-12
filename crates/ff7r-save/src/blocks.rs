@@ -147,11 +147,14 @@ pub enum Warning {
         /// The value found.
         found: i32,
     },
-    /// The block does not match the documented layout (rule R10).
+    /// The block breaks a layout rule (R10a..R10d).
     UnexpectedLayout {
         /// Block position in the chain.
         block: usize,
     },
+    /// The chapter blocks follow rules R10a..R10d but not a layout seen in real saves
+    /// (main game or Intermission): readable, not writable.
+    UnknownChapterLayout,
 }
 
 /// Result of parsing a file: its kind, its blocks, and any warnings.
@@ -169,31 +172,83 @@ fn fail<T>(rule: Rule, offset: usize) -> Result<T, SaveError> {
     Err(SaveError::Structure { rule, offset })
 }
 
-fn layout_ok(kind: FileKind, i: usize, b: &Block) -> bool {
-    match kind {
-        FileKind::Settings => match i {
-            0 => {
-                b.group == 5
-                    && b.rank == 0
-                    && matches!(b.content, Content::Filled { tag: Tag::Cosd, .. })
+fn settings_layout_ok(i: usize, b: &Block) -> bool {
+    match i {
+        0 => {
+            b.group == 5
+                && b.rank == 0
+                && matches!(b.content, Content::Filled { tag: Tag::Cosd, .. })
+        }
+        _ => b.content == Content::Terminal,
+    }
+}
+
+fn is_chapter_like(c: Content) -> bool {
+    matches!(c, Content::Empty | Content::Filled { tag: Tag::Losd, .. })
+}
+
+/// Highest `block_index` (exclusive) a chapter block may carry: 0..=17 main game, 18..=19
+/// Intermission (spec 00 section 4.1).
+const CHAPTER_RANKS: u8 = 20;
+
+/// Rule R10c: the first body byte of a LOSD block repeats the `block_index` of its header.
+fn body_index_matches(bytes: &[u8], b: &Block) -> bool {
+    b.body_range()
+        .and_then(|r| r.start.checked_add(1))
+        .and_then(|at| u8_at(bytes, at))
+        .is_some_and(|v| v == b.rank)
+}
+
+/// Rules R10 / R10a..R10e for a slot file; pushes one warning per offending block.
+fn check_slot_layout(bytes: &[u8], blocks: &[Block], warnings: &mut Vec<Warning>) {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut main_game = true;
+    let mut intermission = true;
+    let mut gap = false;
+    for (i, b) in blocks.iter().enumerate() {
+        let is_resd = matches!(b.content, Content::Filled { tag: Tag::Resd, .. });
+        let filled = matches!(b.content, Content::Filled { .. });
+        let ok = match i {
+            0 => b.group == 0 && is_resd,
+            // Group 1: the contents are found by `block_index`, never by position.
+            1..=18 => {
+                b.group == 1
+                    && is_chapter_like(b.content)
+                    && if filled {
+                        b.rank < CHAPTER_RANKS
+                            && seen.insert(b.rank)
+                            && body_index_matches(bytes, b)
+                    } else {
+                        usize::from(b.rank) == i.saturating_sub(1)
+                    }
+            }
+            // Block 19 is an earlier state, not a mirror of block 0 (R10e).
+            19 => b.group == 2 && is_resd,
+            20..=22 => {
+                b.group == 3
+                    && is_chapter_like(b.content)
+                    && if filled {
+                        b.rank < CHAPTER_RANKS && body_index_matches(bytes, b)
+                    } else {
+                        b.rank == 0
+                    }
             }
             _ => b.content == Content::Terminal,
-        },
-        FileKind::Slot => {
-            let chapter_like = matches!(
-                b.content,
-                Content::Empty | Content::Filled { tag: Tag::Losd, .. }
-            );
-            match i {
-                0 => b.group == 0 && matches!(b.content, Content::Filled { tag: Tag::Resd, .. }),
-                1..=18 => {
-                    b.group == 1 && usize::from(b.rank) == i.saturating_sub(1) && chapter_like
-                }
-                19 => b.group == 2 && matches!(b.content, Content::Filled { tag: Tag::Resd, .. }),
-                20..=22 => b.group == 3 && chapter_like,
-                _ => b.content == Content::Terminal,
+        };
+        if !ok {
+            warnings.push(Warning::UnexpectedLayout { block: i });
+        }
+        if (1..=18).contains(&i) {
+            if filled {
+                main_game &= usize::from(b.rank) == i.saturating_sub(1);
+                intermission &= !gap && usize::from(b.rank) == i.saturating_add(17);
+            } else {
+                gap = true;
             }
         }
+    }
+    if !main_game && !intermission {
+        warnings.push(Warning::UnknownChapterLayout);
     }
 }
 
@@ -233,7 +288,7 @@ pub fn parse_chain(bytes: &[u8]) -> Result<Chain, SaveError> {
                 });
             }
         }
-        if !layout_ok(kind, index, &block) {
+        if kind == FileKind::Settings && !settings_layout_ok(index, &block) {
             warnings.push(Warning::UnexpectedLayout { block: index });
         }
         let done = block.content == Content::Terminal;
@@ -245,6 +300,9 @@ pub fn parse_chain(bytes: &[u8]) -> Result<Chain, SaveError> {
     }
     if offset != bytes.len() {
         return fail(Rule::Terminal, offset);
+    }
+    if kind == FileKind::Slot {
+        check_slot_layout(bytes, &blocks, &mut warnings);
     }
     if blocks.len() != max_blocks {
         warnings.push(Warning::UnexpectedLayout {
@@ -511,6 +569,79 @@ mod tests {
         img[0x5_0010 + 1] = 9; // wrong block_index in group 1
         let c = parse(&img).unwrap();
         assert!(c.warnings.contains(&Warning::UnexpectedLayout { block: 1 }));
+    }
+
+    fn layout(chapters: &[(usize, u8)], previous: [Option<u8>; 3]) -> Vec<u8> {
+        let mut c = [None; 18];
+        for &(pos, rank) in chapters {
+            c[pos - 1] = Some(rank);
+        }
+        t::slot_layout(c, previous)
+    }
+
+    fn warnings(img: &[u8]) -> Vec<Warning> {
+        parse(img).unwrap().warnings
+    }
+
+    #[test]
+    fn intermission_layout_is_known() {
+        let img = layout(&[(1, 18), (2, 19)], [Some(19), None, None]);
+        assert!(warnings(&img).is_empty());
+    }
+
+    #[test]
+    fn sparse_main_layout_is_known() {
+        let img = layout(&[(1, 0), (3, 2), (17, 16)], [Some(13), None, None]);
+        assert!(warnings(&img).is_empty());
+    }
+
+    #[test]
+    fn block_19_may_differ_from_block_0() {
+        let mut img = t::slot(2);
+        let b19 = t::block19_offset(&img);
+        img[b19 + 0x28 + 0x288] ^= 0x55;
+        assert!(warnings(&img).is_empty());
+    }
+
+    #[test]
+    fn coherent_but_unknown_layout_is_readable_with_one_warning() {
+        let img = layout(&[(1, 5)], [Some(1), None, None]);
+        assert_eq!(warnings(&img), [Warning::UnknownChapterLayout]);
+    }
+
+    #[test]
+    fn duplicate_or_large_block_index_is_flagged() {
+        let img = layout(&[(1, 0), (2, 0)], [Some(1), None, None]);
+        assert!(warnings(&img).contains(&Warning::UnexpectedLayout { block: 2 }));
+        let img = layout(&[(1, 20)], [Some(1), None, None]);
+        assert!(warnings(&img).contains(&Warning::UnexpectedLayout { block: 1 }));
+    }
+
+    #[test]
+    fn body_index_must_match_header() {
+        let mut img = t::slot(2);
+        img[0x5_0010 + 0x6_6110 + 0x28 + 1] = 9;
+        assert_eq!(warnings(&img), [Warning::UnexpectedLayout { block: 2 }]);
+    }
+
+    #[test]
+    fn empty_blocks_keep_position_based_index() {
+        let mut img = t::slot(1);
+        img[0x5_0010 + 0x6_6110 + 1] = 7; // empty block at position 2
+        assert!(warnings(&img).contains(&Warning::UnexpectedLayout { block: 2 }));
+    }
+
+    #[test]
+    fn previous_state_blocks_follow_r10d() {
+        let img = layout(&[(1, 0), (2, 1)], [Some(20), None, None]);
+        assert!(warnings(&img).contains(&Warning::UnexpectedLayout { block: 20 }));
+        let mut img = t::slot(2);
+        let b21 = 0x7C_D340 + 0x6_6110;
+        img[b21 + 1] = 3;
+        assert!(warnings(&img).contains(&Warning::UnexpectedLayout { block: 21 }));
+        // a previous-state block needs not equal any group 1 block
+        let img = layout(&[(1, 0), (2, 1)], [Some(13), Some(8), None]);
+        assert!(warnings(&img).is_empty());
     }
 
     #[test]
