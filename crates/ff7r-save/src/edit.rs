@@ -1,9 +1,11 @@
 //! Typed, in-place edits of a slot save: gil and item quantities.
 //!
 //! Only the 4 bytes of the quantity field are rewritten; every other byte of the file is kept.
-//! Spec 05 (Q1) does not say which copy of the global block the game reads, so every edit is
-//! applied to all global blocks (block 0 and its copy, block 19). The chapter blocks hold no
-//! inventory and are never touched.
+//! Spec 05 (Q1) does not say which copy of the global block the game reads. Block 19 is an
+//! earlier state of the game, not a mirror of block 0 (spec 00 section 5), so an edit always
+//! goes to block 0 and is applied to block 19 only if that block held the same value before
+//! the edit (the case of a save just written, which is what the in-game test used); otherwise
+//! block 19 is left untouched. The chapter blocks hold no inventory and are never touched.
 
 use std::ops::{Range, RangeInclusive};
 
@@ -111,7 +113,8 @@ fn check_range(value: i32, range: &RangeInclusive<i32>) -> Result<(), EditError>
 }
 
 impl SaveFile {
-    /// Sets the quantity of `item` in every global block; returns the 4-byte ranges written.
+    /// Sets the quantity of `item` in block 0 and, if it held the same value, in block 19;
+    /// returns the 4-byte ranges written (the first one is always block 0).
     fn set_quantity(
         &mut self,
         item: ItemId,
@@ -122,9 +125,22 @@ impl SaveFile {
         if self.kind() != FileKind::Slot || !self.is_writable() {
             return Err(EditError::NotEditable);
         }
-        let mut fields = Vec::new();
-        for (block, start) in global_bodies(self) {
-            fields.push(quantity_field(self, block, start, item)?);
+        let globals = global_bodies(self);
+        let Some((&(first, first_start), others)) = globals.split_first() else {
+            return Err(EditError::NotEditable);
+        };
+        let primary = quantity_field(self, first, first_start, item)?;
+        let before = crate::bytes::i32_at(self.to_bytes(), primary.start);
+        let mut fields = vec![primary];
+        // Block 19 is an earlier state, not a mirror (spec 00 section 5, 04 section 3): it is
+        // only edited where it held the same value as block 0.
+        for &(block, start) in others {
+            let Ok(f) = quantity_field(self, block, start, item) else {
+                continue;
+            };
+            if crate::bytes::i32_at(self.to_bytes(), f.start) == before {
+                fields.push(f);
+            }
         }
         let mut bytes = self.to_bytes().to_vec();
         for f in &fields {
@@ -149,7 +165,8 @@ impl SaveFile {
         Ok(fields)
     }
 
-    /// Sets the gil (inventory entry with item id 20) in every global block.
+    /// Sets the gil (inventory entry with item id 20) in block 0, and in block 19 if it held
+    /// the same gil (see the module docs).
     ///
     /// Accepted values: [`GIL_RANGE`]. Returns the absolute byte ranges that were written.
     ///
@@ -159,7 +176,8 @@ impl SaveFile {
         self.set_quantity(GIL_ITEM_ID, value, &GIL_RANGE)
     }
 
-    /// Sets the quantity of a non-gil item in every global block.
+    /// Sets the quantity of a non-gil item in block 0, and in block 19 if it held the same
+    /// quantity (see the module docs).
     ///
     /// Accepted values: [`QUANTITY_RANGE`]. Returns the absolute byte ranges that were written.
     ///
@@ -291,14 +309,39 @@ mod tests {
     }
 
     #[test]
-    fn missing_gil_entry_in_the_copy_is_refused() {
+    fn earlier_state_block_with_another_value_is_left_alone() {
+        let mut img = t::consistent_slot();
+        let b19 = t::block19_offset(&img) + 0x28;
+        t::put_i32(&mut img, b19 + t::INV + 0xC, 120); // earlier state: other gil
+        let mut s = SaveFile::from_bytes(img.clone()).unwrap();
+        let ranges = s.set_gil(777).unwrap();
+        assert_eq!(ranges, vec![t::G + t::INV + 0xC..t::G + t::INV + 0x10]);
+        let out = s.to_bytes();
+        assert_eq!(&out[b19..b19 + t::RESD_BODY], &img[b19..b19 + t::RESD_BODY]);
+        assert_eq!(s.slot().unwrap().gil(), Some(777));
+    }
+
+    #[test]
+    fn missing_entry_in_the_earlier_state_is_not_an_error() {
         let mut img = t::consistent_slot();
         let b19 = t::block19_offset(&img) + 0x28;
         t::put_i32(&mut img, b19 + t::INV + 8, 5);
         let mut s = SaveFile::from_bytes(img.clone()).unwrap();
+        assert_eq!(s.set_gil(1).unwrap().len(), 1);
+        assert_eq!(
+            &s.to_bytes()[b19..b19 + t::RESD_BODY],
+            &img[b19..b19 + t::RESD_BODY]
+        );
+    }
+
+    #[test]
+    fn missing_entry_in_block_0_is_refused() {
+        let mut img = t::consistent_slot();
+        t::put_i32(&mut img, t::G + t::INV + 8, 5);
+        let mut s = SaveFile::from_bytes(img.clone()).unwrap();
         assert!(matches!(
             s.set_gil(1),
-            Err(EditError::ItemNotFound { block: 19, .. })
+            Err(EditError::ItemNotFound { block: 0, .. })
         ));
         assert_eq!(s.to_bytes(), img.as_slice());
     }

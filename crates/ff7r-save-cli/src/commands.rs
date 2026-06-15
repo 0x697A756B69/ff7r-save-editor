@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::Path;
 
 use ff7r_save::{
-    Content, FileKind, ItemCategory, PartyStatus, SaveFile, SlotData, Warning, write_safely,
+    Content, FileKind, ItemCategory, PartyStatus, SaveFile, SlotData, Tag, Warning, write_safely,
 };
 
 /// Exit code: success.
@@ -371,6 +371,17 @@ fn set_gil(src: &str, dst: &str, value: &str, force: bool, out: &mut dyn Write) 
     writeln!(out, "gil set to {value}: {}", display_name(dst))?;
     for r in &ranges {
         writeln!(out, "modified 0x{:08X}..0x{:08X}", r.start, r.end)?;
+    }
+    let global_blocks = save
+        .blocks()
+        .iter()
+        .filter(|b| matches!(b.content, Content::Filled { tag: Tag::Resd, .. }))
+        .count();
+    if ranges.len() < global_blocks {
+        writeln!(
+            out,
+            "block 19 (earlier state) held another value and was left unchanged"
+        )?;
     }
     if report.backup.is_some() {
         writeln!(out, "previous output saved in backups/")?;

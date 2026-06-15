@@ -1,5 +1,6 @@
 //! Round-trip tests on the real save samples (skipped when `samples/` is absent).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
 
 use std::path::PathBuf;
 
@@ -159,4 +160,47 @@ fn community_protection_materia_resolves_by_index() {
         }
         assert!(found > 0, "{name}: no protection materia");
     }
+}
+
+#[test]
+fn gil_edit_works_on_every_sample_and_spares_a_different_earlier_state() {
+    for path in sample_files() {
+        let mut save = SaveFile::read(&path).unwrap();
+        if save.slot().is_err() {
+            continue;
+        }
+        let original = save.to_bytes().to_vec();
+        let ranges = save.set_gil(1_000_000).unwrap();
+        let d = save.slot().unwrap();
+        assert_eq!(d.gil(), Some(1_000_000), "{path:?}");
+        assert!(d.check().is_empty(), "{path:?}");
+        assert!(save.is_writable(), "{path:?}");
+        // block 19 is edited only when it held the same gil as block 0
+        let blocks = save.blocks();
+        let (b0, b19) = (&blocks[0], &blocks[19]);
+        let same =
+            original.get(b0.body_range().unwrap()) == original.get(b19.body_range().unwrap());
+        let gil_before = SaveFile::from_bytes(original.clone()).unwrap();
+        let (g0, g19) = (
+            gil_before.slot().unwrap().gil(),
+            gil_in_block(&gil_before, 19),
+        );
+        let expected = if g0 == g19 { 2 } else { 1 };
+        assert_eq!(
+            ranges.len(),
+            expected,
+            "{path:?} (identical bodies: {same})"
+        );
+    }
+}
+
+/// Gil of a global block other than block 0, read through the public byte view.
+fn gil_in_block(save: &SaveFile, block: usize) -> Option<i32> {
+    let body = save.body(block)?;
+    (0..0x800).find_map(|i| {
+        let e = 0x3_4DA8 + i * 0x18;
+        let id = i32::from_le_bytes(body.get(e + 8..e + 12)?.try_into().ok()?);
+        let q = i32::from_le_bytes(body.get(e + 0xC..e + 0x10)?.try_into().ok()?);
+        (id == 20).then_some(q)
+    })
 }
