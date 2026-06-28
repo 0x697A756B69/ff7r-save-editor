@@ -29,10 +29,34 @@ export async function pickSave(): Promise<SaveDto | null> {
 
 /** Optional user-supplied portraits, read by the backend from its fixed folder. Never fails. */
 export async function loadPortraits(): Promise<PortraitFile[]> {
-  if (isDemo) return [];
+  if (isDemo) return loadDevPortraits();
   try {
     return await invoke<PortraitFile[]>('load_portraits');
   } catch {
     return [];
   }
+}
+
+declare const __DEV_PORTRAITS__: string;
+
+/** Dev server only: reads the repository portraits folder through Vite so the preview shows them. */
+async function loadDevPortraits(): Promise<PortraitFile[]> {
+  if (!__DEV_PORTRAITS__) return [];
+  const names = ['cloud', 'barret', 'tifa', 'aerith', 'redxiii', 'yuffie', 'sonon'];
+  const out: PortraitFile[] = [];
+  for (const name of names) {
+    try {
+      const r = await fetch(`/@fs/${__DEV_PORTRAITS__}/${name}.png`);
+      if (!r.ok || !r.headers.get('content-type')?.startsWith('image/')) continue;
+      const blob = await r.blob();
+      const dataUrl = await new Promise<string>((ok, ko) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(String(fr.result));
+        fr.onerror = () => ko(fr.error);
+        fr.readAsDataURL(blob);
+      });
+      out.push({ name, dataUrl });
+    } catch { /* missing portrait: emblem fallback */ }
+  }
+  return out;
 }

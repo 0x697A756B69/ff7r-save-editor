@@ -34,6 +34,15 @@ class AppState {
   readonly demo = isDemo;
 
   t = $derived(dictionaries[this.lang]);
+  /** Playable characters of the open save (ids 0..6). */
+  party = $derived((this.save?.slot?.characters ?? []).filter((c) => c.id <= 6));
+  /** Character shown by the character screens: the selected one, else the controlled one, else the first available. */
+  current = $derived(
+    this.party.find((c) => c.id === this.selectedCharacter && c.available) ??
+      this.party.find((c) => c.id === this.save?.slot?.progress.controlledCharacter && c.available) ??
+      this.party.find((c) => c.available) ??
+      null,
+  );
   slot = $derived(this.save?.slot ?? null);
   searching = $derived(this.query.trim().length > 0);
 

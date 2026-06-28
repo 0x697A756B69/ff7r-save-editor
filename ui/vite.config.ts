@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 const dataDir = fileURLToPath(new URL('../data', import.meta.url));
 
 // The game data JSON files live in ../data; the alias and fs.allow let Vite read them.
-export default defineConfig({
+const portraitsDir = fileURLToPath(new URL('../portraits', import.meta.url)).replaceAll('\\', '/');
+
+export default defineConfig(({ command }) => ({
+  // Browser preview only (dev server): where the user's own portraits are served from. Never in a build.
+  define: { __DEV_PORTRAITS__: JSON.stringify(command === 'serve' ? portraitsDir : '') },
   plugins: [tailwindcss(), svelte()],
   resolve: {
     alias: { '@data': dataDir },
@@ -16,4 +20,4 @@ export default defineConfig({
   server: { port: 1420, strictPort: true, fs: { allow: ['..'] } },
   build: { target: 'es2022', sourcemap: false },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
-});
+}));
