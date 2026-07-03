@@ -5,81 +5,51 @@
   import { app } from '../state.svelte';
   import { fill } from '../i18n';
   import { formatNumber, formatPlayTime } from '../format';
-  import PageHeader from '../components/PageHeader.svelte';
-  import Portrait from '../components/Portrait.svelte';
+  import MenuList from '../components/MenuList.svelte';
+  import Art from '../components/Art.svelte';
 
   const slot = $derived(app.slot);
   const notes = $derived([...(app.save?.warnings ?? []), ...(app.save?.issues ?? [])]);
-  const partyOf = (id: number) => slot?.chapter?.partyStatus[id];
+  const members = $derived(slot?.characters.filter((c) => c.available && c.id <= 6) ?? []);
   const statusName = (id: number) => {
-    const s = partyOf(id);
+    const s = slot?.chapter?.partyStatus[id];
     return s === undefined ? '' : app.partyStatus(s);
   };
-  const members = $derived(slot?.characters.filter((c) => c.available) ?? []);
+  const items = $derived(members.map((c) => ({ id: c.id, label: app.name('characters', c.id), sub: `${app.t.common.level} ${c.level}` })));
+  let sel = $state<string | number | null>(null);
+  $effect(() => { sel = app.current?.id ?? null; });
+  $effect(() => { if (typeof sel === 'number') app.selectedCharacter = sel; });
 </script>
 
-{#if !slot}
-  <PageHeader title={app.save?.fileName ?? ''} />
-  <p class="max-w-xl text-muted">{app.t.settingsFile}</p>
-  <button type="button" onclick={() => app.close()} class="btn mt-5">
-    <FolderOpen size={17} /> {app.t.open.another}
-  </button>
-{:else}
-  <PageHeader
-    title={fill(app.t.overview.chapter, { n: slot.progress.chapterNumber })}
-    sub={slot.progress.zoneName ?? undefined}
-  >
-    <button type="button" onclick={() => app.pick()} class="btn">
-      <FolderOpen size={16} /> {app.t.open.another}
-    </button>
-  </PageHeader>
-
-  <dl class="panel mb-6 grid max-w-4xl grid-cols-2 gap-x-8 gap-y-3 p-4 sm:grid-cols-4">
-    <div>
-      <dt class="font-display text-lg text-muted">{app.t.overview.gil}</dt>
-      <dd class="num flex items-center gap-2 font-display text-3xl leading-none font-semibold text-warm">
-        <span class="gem" style="--s: 14px; --c: var(--warm)"></span>{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}
-      </dd>
-    </div>
-    <div>
-      <dt class="font-display text-lg text-muted">{app.t.overview.playTime}</dt>
-      <dd class="num font-display text-3xl leading-none font-semibold">{formatPlayTime(slot.progress.playTimeSeconds)}</dd>
-    </div>
-    <div>
-      <dt class="font-display text-lg text-muted">{app.t.overview.savedAt}</dt>
-      <dd class="num font-display text-2xl leading-none">{slot.progress.savedAt}</dd>
-    </div>
-    <div>
-      <dt class="font-display text-lg text-muted">{app.t.overview.controlled}</dt>
-      <dd class="font-display text-2xl leading-none">{app.name('characters', slot.progress.controlledCharacter)}</dd>
-    </div>
-  </dl>
-
-  <p class="rule-title max-w-4xl">{app.t.overview.party}</p>
-  <ul class="mb-6 flex flex-wrap gap-3">
-    {#each members as c (c.id)}
-      <li>
-        <button
-          type="button"
-          onclick={() => { app.selectedCharacter = c.id; app.go('characters'); }}
-          class="panel flex w-40 flex-col gap-2 p-2 text-left transition-colors hover:border-accent"
-        >
-          <Portrait id={c.id} w="100%" h="11rem" label={app.name('characters', c.id)} />
-          <span class="font-display text-2xl leading-none font-semibold">{app.name('characters', c.id)}</span>
-          <span class="num text-sm text-muted">{[`${app.t.common.level} ${c.level}`, statusName(c.id)].filter(Boolean).join(' · ')}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
-
-  <p class="rule-title max-w-4xl">{app.t.overview.notes}</p>
-  {#if notes.length === 0}
-    <p class="flex items-center gap-2 text-muted"><CircleCheck size={17} class="text-accent" /> {app.t.overview.noNotes}</p>
+<div class="col-left">
+  {#if slot}<MenuList {items} bind:value={sel} />{/if}
+  <Art id={app.current?.id} />
+</div>
+<div class="col-main">
+  {#if !slot}
+    <h2 class="pane-title">{app.save?.fileName ?? ''}</h2>
+    <p class="max-w-xl px-1 py-3 text-[var(--muted)]">{app.t.settingsFile}</p>
+    <button type="button" onclick={() => app.close()} class="btn mt-3"><FolderOpen size={18} /> {app.t.open.another}</button>
   {:else}
-    <ul class="max-w-2xl space-y-1 text-sm">
-      {#each notes as n (n)}
-        <li class="flex items-start gap-2"><TriangleAlert size={16} class="mt-0.5 shrink-0 text-warm" /> {n}</li>
+    <h2 class="pane-title">{fill(app.t.overview.chapter, { n: slot.progress.chapterNumber })}{#if slot.progress.zoneName}<span class="ml-4 text-[1.4rem] text-[var(--muted)]">{slot.progress.zoneName}</span>{/if}</h2>
+    <p class="pane-label max-w-[32rem]">{app.t.overview.file}</p>
+    <ul class="rows">
+      <li class="row"><span>{app.t.overview.gil}</span><span class="val num text-[var(--warm)]">{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}</span></li>
+      <li class="row"><span>{app.t.overview.playTime}</span><span class="val num">{formatPlayTime(slot.progress.playTimeSeconds)}</span></li>
+      <li class="row"><span>{app.t.overview.savedAt}</span><span class="val num">{slot.progress.savedAt}</span></li>
+      <li class="row"><span>{app.t.overview.controlled}</span><span class="val">{app.name('characters', slot.progress.controlledCharacter)}</span></li>
+      {#each members as c (c.id)}
+        {#if statusName(c.id)}<li class="row"><span>{app.name('characters', c.id)}</span><span class="val !text-[1.2rem] text-[var(--muted)]">{statusName(c.id)}</span></li>{/if}
       {/each}
     </ul>
+    <h3 class="pane-title mt-6 !text-[1.9rem]">{app.t.overview.notes}</h3>
+    {#if notes.length === 0}
+      <p class="flex items-center gap-2 px-1 py-2 text-[1.2rem] text-[var(--muted)]"><CircleCheck size={18} class="text-[var(--accent)]" /> {app.t.overview.noNotes}</p>
+    {:else}
+      <ul class="max-w-2xl space-y-1 px-1 py-2 text-[1.2rem]">
+        {#each notes as n (n)}<li class="flex items-start gap-2"><TriangleAlert size={18} class="mt-0.5 shrink-0 text-[var(--warm)]" /> {n}</li>{/each}
+      </ul>
+    {/if}
+    <button type="button" onclick={() => app.pick()} class="btn mt-4"><FolderOpen size={18} /> {app.t.open.another}</button>
   {/if}
-{/if}
+</div>

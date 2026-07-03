@@ -1,20 +1,24 @@
-﻿<script lang="ts">
+<script lang="ts">
+  import Sword from '@lucide/svelte/icons/sword';
+  import Shield from '@lucide/svelte/icons/shield';
+  import Gem from '@lucide/svelte/icons/gem';
+  import Wand from '@lucide/svelte/icons/wand-sparkles';
+  import ShieldHalf from '@lucide/svelte/icons/shield-half';
+  import Dumbbell from '@lucide/svelte/icons/dumbbell';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
+  import Heart from '@lucide/svelte/icons/heart';
+  import Star from '@lucide/svelte/icons/star';
+  import Clover from '@lucide/svelte/icons/clover';
   import { app } from '../state.svelte';
   import { formatNumber, percent } from '../format';
-  import PageHeader from '../components/PageHeader.svelte';
+  import { materiaColor } from '../portraits';
+  import { catalogs } from '../names';
+  import MenuList from '../components/MenuList.svelte';
   import SocketRow from '../components/SocketRow.svelte';
-  import Portrait from '../components/Portrait.svelte';
 
   const slot = $derived(app.slot);
-  const chars = $derived((slot?.characters ?? []).filter((c) => c.id <= 6));
-  const current = $derived(
-    chars.find((c) => c.id === app.selectedCharacter && c.available) ??
-      chars.find((c) => c.id === slot?.progress.controlledCharacter && c.available) ??
-      chars.find((c) => c.available) ??
-      null,
-  );
+  const current = $derived(app.current);
   const eq = $derived(slot?.equipment.find((e) => e.character === current?.id) ?? null);
-
   const weapon = $derived(slot?.weapons.find((w) => w.slot === eq?.weaponRef && w.itemId > 0) ?? null);
   const inv = (ref: number | undefined) => slot?.inventory.find((i) => i.slot === ref && i.itemId > 0) ?? null;
   const armor = $derived(inv(eq?.armorRef));
@@ -36,123 +40,133 @@
     return Array.from({ length: count }, (_, i) => list.find((m) => m.position === i) ?? null);
   });
 
-  const stats = $derived(
-    current
-      ? ([
-          ['attack', current.attack], ['magicAttack', current.magicAttack],
-          ['defense', current.defense], ['magicDefense', current.magicDefense],
-          ['strength', current.strength], ['magic', current.magic],
-          ['vitality', current.vitality], ['spirit', current.spirit], ['luck', current.luck],
-        ] as const)
-      : [],
-  );
+  const stats = $derived(current ? [
+    ['attack', current.attack, Sword], ['magicAttack', current.magicAttack, Wand],
+    ['defense', current.defense, Shield], ['magicDefense', current.magicDefense, ShieldHalf],
+    ['strength', current.strength, Dumbbell], ['magic', current.magic, Sparkles],
+    ['vitality', current.vitality, Heart], ['spirit', current.spirit, Star], ['luck', current.luck, Clover],
+  ] as const : []);
   const label = (k: string) => (app.t.characters as Record<string, string>)[k] ?? k;
   const fmt = (n: number) => formatNumber(n, app.lang);
+  const items = $derived(app.party.map((c) => ({ id: c.id, label: app.name('characters', c.id), disabled: !c.available })));
+  let sel = $state<string | number | null>(null);
+  $effect(() => { sel = app.current?.id ?? null; });
+  $effect(() => { if (typeof sel === 'number') app.selectedCharacter = sel; });
+  const owned = $derived((slot?.materia ?? []).filter((m) => m.owner === current?.id && m.itemId > 0));
+  const art = $derived(current ? app.portraitOf(current.id) : undefined);
+
+  const slots = $derived([
+    { k: 'weapon', icon: Sword, title: app.t.gear.weapon, name: weapon ? app.name('weapons', weapon.itemId) : '-' },
+    { k: 'armor', icon: Shield, title: app.t.gear.armorOne, name: armor ? app.name('armor', armor.itemId) : '-' },
+    { k: 'accessory', icon: Gem, title: app.t.gear.accessory, name: accessory ? app.name('accessories', accessory.itemId) : '-' },
+  ] as const);
 </script>
 
-<PageHeader title={app.t.gear.title} sub={current ? app.name('characters', current.id) : undefined} />
+<div class="col-left noline"><MenuList {items} bind:value={sel} /></div>
 
-{#if !current}
-  <p class="text-muted">{app.t.common.empty}</p>
-{:else}
-  <div class="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_18rem]">
-    <!-- Character rail -->
-    <section class="panel" aria-label={app.t.gear.party}>
-      <ul>
-        {#each chars as c (c.id)}
-          <li class="border-b border-line last:border-b-0">
-            <button
-              type="button"
-              disabled={!c.available}
-              onclick={() => (app.selectedCharacter = c.id)}
-              aria-pressed={current.id === c.id}
-              class="flex w-full items-center gap-3 border-l-4 p-2 text-left transition-colors
-                {current.id === c.id ? 'border-accent bg-raised' : 'border-transparent hover:bg-raised'} {c.available ? '' : 'cursor-default'}"
-            >
-              <Portrait id={c.id} w="48px" h="60px" dim={!c.available} />
-              <span class="min-w-0 flex-1">
-                <span class="block font-display text-xl leading-none font-semibold {current.id === c.id ? 'text-accent' : ''}">{app.name('characters', c.id)}</span>
-                {#if c.available}
-                  <span class="num block text-sm text-muted">{app.t.common.level} {c.level}</span>
-                  <span class="bar mt-1 block"><i class="bg-hp" style="width: {percent(c.hpCurrent, c.hpMax)}%"></i></span>
-                {:else}
-                  <span class="block text-sm text-muted">{app.t.characters.unavailable}</span>
-                {/if}
-              </span>
-            </button>
-          </li>
+<div class="col-main gear">
+  {#if current}
+    <ul class="slots">
+      {#each slots as s (s.k)}
+        <li class="slot">
+          <span class="diamond"><s.icon size={26} aria-hidden="true" /></span>
+          <div class="slot-body">
+            <p class="slot-name" title={s.title}>{s.name}</p>
+            <div class="slot-sub">
+              {#if s.k === 'weapon' && weapon}<SocketRow cells={weaponSockets} label={app.t.gear.materiaSlots} />
+              {:else if s.k === 'armor' && armor}<SocketRow cells={protectionSockets} label={app.t.gear.protectionSockets} />
+              {:else}<span class="slot-desc">{s.title}</span>{/if}
+            </div>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <h3 class="attr-title">{app.t.menu.attributes}</h3>
+    <div class="attrs">
+      <ul class="stat-rows">
+        {#each stats as [k, v, I] (k)}
+          <li><I class="ico" aria-hidden="true" /><span class="lbl">{label(k)}</span><span class="num">{fmt(v)}</span></li>
         {/each}
       </ul>
-    </section>
-
-    <!-- Slots -->
-    <section class="panel min-w-0">
-      <div class="flex">
-        <Portrait id={current.id} w="11rem" h="14rem" label={app.name('characters', current.id)} />
-        <div class="flex min-w-0 flex-1 flex-col justify-end border-b border-line px-4 py-3">
-          <h2 class="text-4xl leading-none">{app.name('characters', current.id)}</h2>
-          <p class="num mt-1 font-display text-xl text-muted">{app.t.common.level} {current.level}</p>
-        </div>
+      <div class="attr-right">
+        <p class="cyan">{app.t.characters.materiaOwned}</p>
+        <ul>
+          {#each owned as m (m.slot)}
+            <li><span class="gem" style="--s: 1rem; --c: {materiaColor(catalogs.materia?.get(m.itemId)?.category)}"></span>{app.name('materia', m.itemId)}<span class="lv num">{m.level}</span></li>
+          {/each}
+          {#if owned.length === 0}<li class="dim">{app.t.common.none}</li>{/if}
+        </ul>
       </div>
+    </div>
+  {/if}
+</div>
 
-      <div class="divide-y divide-line">
-        <div class="px-4 py-3">
-          <p class="rule-title">{app.t.gear.weapon}</p>
-          <p class="font-display text-2xl leading-tight font-medium">{weapon ? app.name('weapons', weapon.itemId) : app.t.common.none}</p>
-          {#if weapon}
-            <div class="mt-3"><SocketRow cells={weaponSockets} label={app.t.gear.materiaSlots} /></div>
-            <p class="mt-2 text-xs text-muted">
-              <abbr title={app.t.gear.estimatedTip} class="cursor-help no-underline">{app.t.gear.estimated}</abbr>
-            </p>
-          {/if}
-        </div>
-
-        <div class="px-4 py-3">
-          <p class="rule-title">{app.t.gear.armorOne}</p>
-          <p class="font-display text-2xl leading-tight font-medium">{armor ? app.name('armor', armor.itemId) : app.t.common.none}</p>
-          <div class="mt-3"><SocketRow cells={protectionSockets} label={app.t.gear.protectionSockets} /></div>
-          <p class="mt-2 text-xs text-muted">
-            <abbr title={app.t.gear.unconfirmedTip} class="cursor-help no-underline">{app.t.gear.unconfirmed}</abbr>
-          </p>
-        </div>
-
-        <div class="px-4 py-3">
-          <p class="rule-title">{app.t.gear.accessory}</p>
-          <p class="font-display text-2xl leading-tight font-medium">{accessory ? app.name('accessories', accessory.itemId) : app.t.common.none}</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Status -->
-    <section class="panel min-w-0 p-4 lg:col-span-2 xl:col-span-1">
-      <p class="rule-title">{app.t.gear.status}</p>
-      <div class="mb-3 flex items-baseline justify-between">
-        <span class="font-display text-lg text-muted">{app.t.common.level}</span>
-        <span class="num font-display text-4xl leading-none font-semibold">{current.level}</span>
-      </div>
-      {#each [['hp', current.hpCurrent, current.hpMax, 'bg-hp'], ['mp', current.mpCurrent, current.mpMax, 'bg-mp']] as [k, v, mx, cls] (k)}
-        <div class="mb-3">
-          <div class="flex items-baseline justify-between">
-            <span class="font-display text-lg">{label(String(k))}</span>
-            <span class="num font-display text-xl">{fmt(Number(v))}<span class="ml-1 text-muted">/ {fmt(Number(mx))}</span></span>
-          </div>
-          <div class="bar"><i class={String(cls)} style="width: {percent(Number(v), Number(mx))}%"></i></div>
-        </div>
-      {/each}
-      <div class="mb-4 flex items-baseline justify-between border-t border-line pt-2">
-        <span class="font-display text-lg">{app.t.characters.xp}</span>
-        <span class="num font-display text-xl">{fmt(current.experience)}</span>
-      </div>
-
-      <p class="rule-title">{app.t.characters.stats}</p>
-      <dl>
-        {#each stats as [k, v] (k)}
-          <div class="flex items-baseline justify-between border-b border-line py-1 last:border-b-0">
-            <dt class="font-display text-lg text-muted">{label(k)}</dt>
-            <dd class="num font-display text-xl">{fmt(v)}</dd>
-          </div>
-        {/each}
-      </dl>
-    </section>
-  </div>
+{#if current}
+  <aside class="charcard" aria-label={app.name('characters', current.id)}>
+    <div class="name-vert">{app.name('characters', current.id)}</div>
+    {#if art}<img class="card-art" src={art} alt="" draggable="false" />{/if}
+    <div class="lvl">
+      <span class="lvl-lbl">{app.t.menu.level}</span>
+      <span class="lvl-num num">{current.level}</span>
+      <span class="exp-lbl">{app.t.menu.exp}</span>
+      <i class="exp-bar"></i>
+      <span class="exp-val num">{fmt(current.experience)}<small> / {app.t.menu.max}</small></span>
+    </div>
+    <div class="vit">
+      <div><b>{app.t.characters.hp}</b><span class="num big">{fmt(current.hpCurrent)}</span><small class="num">/ {fmt(current.hpMax)}</small></div>
+      <i class="vbar" style="--p: {percent(current.hpCurrent, current.hpMax)}%"></i>
+      <div><b>{app.t.characters.mp}</b><span class="num big">{fmt(current.mpCurrent)}</span><small class="num">/ {fmt(current.mpMax)}</small></div>
+      <i class="vbar" style="--p: {percent(current.mpCurrent, current.mpMax)}%"></i>
+    </div>
+  </aside>
 {/if}
+
+<style>
+  .gear { padding-right: 20rem; padding-top: 0.2rem; }
+  .slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+  .slot { height: 9.1rem; display: flex; align-items: flex-start; gap: 1.2rem; }
+  .slot-body { flex: 1; margin-top: 0.3rem; min-width: 0; border-bottom: 1px solid var(--line-hi); padding-bottom: 0.25rem; }
+  .slot-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: #fff; font-weight: 300; }
+  .slot-sub { min-height: 2.4rem; display: flex; align-items: center; }
+  .slot-desc { color: var(--accent); font-size: 1.25rem; }
+  .attr-title { text-align: center; font-size: 1.7rem; color: #fff; margin: -1.4rem 0 0.2rem; border-bottom: 1px solid transparent;
+    background: linear-gradient(90deg, transparent, var(--line-hi), transparent) bottom / 12rem 1px no-repeat; padding-bottom: 0.3rem; }
+  .attrs { display: grid; grid-template-columns: 24rem 1fr; gap: 0; }
+  .stat-rows { list-style: none; margin: 0; padding: 0; border-right: 1px solid var(--line-hi); }
+  .stat-rows li { display: flex; align-items: center; gap: 0.7rem; height: 2rem; padding: 0 1.2rem 0 0.4rem; font-size: 1.5rem; color: var(--accent); }
+  .stat-rows li:nth-child(odd) { background: rgb(30 80 160 / 0.5); }
+  .stat-rows .lbl { flex: 1; }
+  .stat-rows .num { color: #fff; }
+  .stat-rows :global(.ico) { width: 1.4rem; height: 1.4rem; }
+  .attr-right { padding-left: 1.5rem; font-size: 1.5rem; }
+  .attr-right ul { list-style: none; margin: 0; padding: 0; }
+  .attr-right li { display: flex; align-items: center; gap: 0.6rem; height: 2rem; padding: 0 0.8rem; }
+  .attr-right li:nth-child(even) { background: rgb(30 80 160 / 0.5); }
+  .attr-right .cyan { color: var(--accent); margin: 0 0 0 0.8rem; }
+  .attr-right .lv { margin-left: auto; }
+  .dim { color: var(--muted); }
+
+  .charcard { position: absolute; z-index: 2; right: 0; top: 0; bottom: 0; width: 20rem; pointer-events: none; }
+  .name-vert { position: absolute; right: 0.3rem; top: 2.2rem; writing-mode: vertical-rl; font-size: 4.4rem; line-height: 1; color: #fff; letter-spacing: 0.02em; }
+  .card-art { position: absolute; right: 5.4rem; top: 1.2rem; width: 19rem; aspect-ratio: 1; object-fit: contain; object-position: top right;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); }
+  .charcard::before { /* diamond behind the level, with the diagonal rule of the game's status plate */
+    content: ''; position: absolute; right: 1.6rem; bottom: 7.6rem; width: 9rem; height: 9rem; transform: rotate(45deg);
+    border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+    background: linear-gradient(45deg, rgb(30 120 255 / 0.55), transparent 70%);
+  }
+  .charcard::after { content: ''; position: absolute; left: 0.6rem; bottom: 1.4rem; width: 12rem; height: 1px; background: var(--accent); opacity: 0.5; transform-origin: left center; transform: rotate(-42deg); opacity: 0.8; }
+  .lvl { position: absolute; right: 1.2rem; bottom: 8.4rem; width: 14rem; text-align: right; display: grid; justify-items: end; }
+  .lvl-lbl { font-size: 1.25rem; }
+  .lvl-num { font-size: 5rem; line-height: 0.95; font-weight: 300; }
+  .exp-lbl { color: var(--accent); font-size: 1.2rem; }
+  .exp-bar { width: 12rem; height: 3px; background: var(--accent); }
+  .exp-val { font-size: 1.6rem; } .exp-val small { font-size: 1rem; }
+  .vit { position: absolute; right: 1.2rem; bottom: 1rem; width: 15rem; display: grid; gap: 0.1rem; text-align: right; }
+  .vit > div { display: flex; justify-content: flex-end; align-items: baseline; gap: 0.5rem; }
+  .vit b { font-weight: 300; font-size: 1.3rem; margin-right: auto; }
+  .vit .big { font-size: 2.5rem; line-height: 1; }
+  .vit small { font-size: 1.1rem; }
+  .vbar { display: block; height: 2px; background: linear-gradient(90deg, var(--accent) var(--p), rgb(70 150 255 / 0.4) var(--p)); }
+</style>

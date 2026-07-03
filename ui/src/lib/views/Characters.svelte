@@ -1,101 +1,64 @@
 <script lang="ts">
+  import Sword from '@lucide/svelte/icons/sword';
+  import Wand from '@lucide/svelte/icons/wand-sparkles';
+  import Shield from '@lucide/svelte/icons/shield';
+  import ShieldHalf from '@lucide/svelte/icons/shield-half';
+  import Dumbbell from '@lucide/svelte/icons/dumbbell';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
+  import Heart from '@lucide/svelte/icons/heart';
+  import Star from '@lucide/svelte/icons/star';
+  import Clover from '@lucide/svelte/icons/clover';
   import { app } from '../state.svelte';
-  import { formatNumber, percent } from '../format';
+  import { formatNumber } from '../format';
   import { materiaColor } from '../portraits';
   import { catalogs } from '../names';
-  import PageHeader from '../components/PageHeader.svelte';
-  import Portrait from '../components/Portrait.svelte';
+  import MenuList from '../components/MenuList.svelte';
+  import Art from '../components/Art.svelte';
 
-  const chars = $derived((app.slot?.characters ?? []).filter((c) => c.id <= 6));
-  const current = $derived(
-    chars.find((c) => c.id === app.selectedCharacter) ?? chars.find((c) => c.available) ?? null,
-  );
+  const current = $derived(app.current);
+  const items = $derived(app.party.map((c) => ({
+    id: c.id, label: app.name('characters', c.id), sub: c.available ? `${app.t.common.level} ${c.level}` : app.t.characters.unavailable, disabled: !c.available,
+  })));
+  let sel = $state<string | number | null>(null);
+  $effect(() => { sel = app.current?.id ?? null; });
+  $effect(() => { if (typeof sel === 'number') app.selectedCharacter = sel; });
   const owned = $derived((app.slot?.materia ?? []).filter((m) => m.owner === current?.id && m.itemId > 0));
-  const stats = $derived(
-    current
-      ? ([
-          ['attack', current.attack], ['magicAttack', current.magicAttack],
-          ['defense', current.defense], ['magicDefense', current.magicDefense],
-          ['strength', current.strength], ['magic', current.magic],
-          ['vitality', current.vitality], ['spirit', current.spirit], ['luck', current.luck],
-        ] as const)
-      : [],
-  );
+  const stats = $derived(current ? [
+    ['attack', current.attack, Sword], ['magicAttack', current.magicAttack, Wand],
+    ['defense', current.defense, Shield], ['magicDefense', current.magicDefense, ShieldHalf],
+    ['strength', current.strength, Dumbbell], ['magic', current.magic, Sparkles],
+    ['vitality', current.vitality, Heart], ['spirit', current.spirit, Star], ['luck', current.luck, Clover],
+  ] as const : []);
   const label = (k: string) => (app.t.characters as Record<string, string>)[k] ?? k;
+  const fmt = (n: number) => formatNumber(n, app.lang);
 </script>
 
-<PageHeader title={app.t.characters.title} />
-
-<div class="grid items-start gap-4 lg:grid-cols-[14rem_1fr]">
-  <ul class="panel">
-    {#each chars as c (c.id)}
-      <li class="border-b border-line last:border-b-0">
-        <button
-          type="button"
-          onclick={() => (app.selectedCharacter = c.id)}
-          aria-pressed={current?.id === c.id}
-          class="flex w-full items-center gap-3 border-l-4 p-2 text-left transition-colors
-            {current?.id === c.id ? 'border-accent bg-raised' : 'border-transparent hover:bg-raised'}"
-        >
-          <Portrait id={c.id} w="48px" h="60px" dim={!c.available} label="" />
-          <span class="min-w-0">
-            <span class="block font-display text-xl leading-none font-semibold">{app.name('characters', c.id)}</span>
-            <span class="num block text-xs text-muted">
-              {c.available ? `${app.t.common.level} ${c.level}` : app.t.characters.unavailable}
-            </span>
-          </span>
-        </button>
-      </li>
-    {/each}
-  </ul>
-
-  <section class="panel min-h-64 p-5">
-    {#if !current}
-      <p class="text-muted">{app.t.characters.pick}</p>
-    {:else}
-      <div class="mb-5 flex items-end gap-5">
-        <Portrait id={current.id} w="9rem" h="12rem" dim={!current.available} label={app.name('characters', current.id)} />
-        <div>
-          <h2 class="text-4xl leading-none">{app.name('characters', current.id)}</h2>
-          <p class="num mt-1 font-display text-xl text-muted">{app.t.common.level} {current.level} · {formatNumber(current.experience, app.lang)} {app.t.characters.xp}</p>
-          <p class="mt-1 text-xs text-muted">{app.t.characters.portraitNote}</p>
-        </div>
-      </div>
-
-      <div class="mb-6 grid max-w-xl gap-3">
-        {#each [['hp', current.hpCurrent, current.hpMax, 'var(--hp)'], ['mp', current.mpCurrent, current.mpMax, 'var(--mp)']] as [k, v, mx, col] (k)}
-          <div>
-            <div class="mb-1 flex justify-between">
-              <span class="font-display text-lg">{label(String(k))}</span>
-              <span class="num font-display text-lg text-muted">{formatNumber(Number(v), app.lang)} / {formatNumber(Number(mx), app.lang)}</span>
-            </div>
-            <div class="bar"><i style="width: {percent(Number(v), Number(mx))}%; background: {col}"></i></div>
-          </div>
+<div class="col-left">
+  <MenuList {items} bind:value={sel} />
+  <Art id={current?.id} />
+</div>
+<div class="col-main">
+  {#if current}
+    <h2 class="pane-title">{app.name('characters', current.id)}</h2>
+    <p class="pane-label max-w-[32rem]">{app.t.common.level} {current.level}</p>
+    <ul class="rows">
+      <li class="row"><span>{app.t.characters.hp}</span><span class="val num">{fmt(current.hpCurrent)} / {fmt(current.hpMax)}</span></li>
+      <li class="row"><span>{app.t.characters.mp}</span><span class="val num">{fmt(current.mpCurrent)} / {fmt(current.mpMax)}</span></li>
+      <li class="row"><span>{app.t.characters.xp}</span><span class="val num">{fmt(current.experience)}</span></li>
+    </ul>
+    <h3 class="pane-title mt-6 !text-[1.9rem]">{app.t.characters.stats}</h3>
+    <ul class="rows mt-1">
+      {#each stats as [k, v, I] (k)}
+        <li class="row"><I class="ico" aria-hidden="true" /><span>{label(k)}</span><span class="val num">{fmt(v)}</span></li>
+      {/each}
+    </ul>
+    {#if owned.length}
+      <h3 class="pane-title mt-6 !text-[1.9rem]">{app.t.characters.materiaOwned}</h3>
+      <ul class="rows mt-1">
+        {#each owned as m (m.slot)}
+          <li class="row"><span class="gem" style="--s: 1.4rem; --c: {materiaColor(catalogs.materia?.get(m.itemId)?.category)}"></span>{app.name('materia', m.itemId)}<span class="val num">{app.t.common.level} {m.level}</span></li>
         {/each}
-      </div>
-
-      <p class="rule-title">{app.t.characters.stats}</p>
-      <dl class="mb-6 grid max-w-xl grid-cols-2 gap-x-8 sm:grid-cols-3">
-        {#each stats as [k, v] (k)}
-          <div class="flex justify-between border-t border-line py-1">
-            <dt class="font-display text-lg text-muted">{label(k)}</dt><dd class="num font-display text-lg">{formatNumber(v, app.lang)}</dd>
-          </div>
-        {/each}
-      </dl>
-
-      <p class="rule-title">{app.t.characters.materiaOwned}</p>
-      {#if owned.length === 0}
-        <p class="text-sm text-muted">{app.t.common.none}</p>
-      {:else}
-        <ul class="flex flex-wrap gap-2">
-          {#each owned as m (m.slot)}
-            <li class="flex items-center gap-2 border border-line bg-bg py-1 pr-3 pl-1.5 text-sm">
-              <span class="gem" style="--s: 18px; --c: {materiaColor(catalogs.materia?.get(m.itemId)?.category)}"></span>
-              {app.name('materia', m.itemId)}
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      </ul>
     {/if}
-  </section>
+  {/if}
 </div>

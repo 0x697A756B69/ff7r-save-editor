@@ -5,7 +5,7 @@
   import { app } from '../state.svelte';
   import { fill } from '../i18n';
   import { formatSize } from '../format';
-  import PageHeader from '../components/PageHeader.svelte';
+  import MenuList from '../components/MenuList.svelte';
 
   function fileLabel(name: string): string {
     const m = /^ff7remake(\d{3})\.sav$/i.exec(name);
@@ -16,57 +16,26 @@
   }
   const storeName = (s: string) => (app.t.open.store as Record<string, string>)[s] ?? app.t.open.store.other;
   const errorText = (code: string) => (app.t.errors as Record<string, string>)[code] ?? app.t.errors.unknown;
+  const files = $derived(app.locations.flatMap((l) => l.files.map((f) => ({ ...f, loc: l }))));
+  const items = $derived(files.map((f) => ({ id: f.handle, label: fileLabel(f.name), sub: formatSize(f.size), Icon: FileText })));
+  let sel = $state<string | number | null>(null);
+  $effect(() => { if (typeof sel === 'number' && !app.busy) void app.open(sel); });
 </script>
 
-<PageHeader title={app.t.open.title} />
-<p class="mb-6 max-w-xl text-muted">{app.t.open.intro}</p>
-
-{#if app.error}
-  <div role="alert" class="mb-5 flex max-w-xl items-start gap-3 border border-warm/60 bg-raised p-3 text-sm">
-    <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warm" />
-    <span>{errorText(app.error.code)}</span>
-  </div>
-{/if}
-
-<div class="mb-8 max-w-2xl">
-  <p class="rule-title">{app.t.open.detected}</p>
-  {#if app.locations.length === 0}
-    <p class="text-muted">{app.t.open.none}</p>
+<div class="col-left"><MenuList {items} bind:value={sel} /></div>
+<div class="col-main">
+  <h2 class="pane-title">{app.t.open.detected}</h2>
+  <p class="pane-label max-w-[32rem]">{app.t.open.account}</p>
+  {#if app.error}
+    <div role="alert" class="row !max-w-[32rem] text-[var(--warm)]"><TriangleAlert size={20} /> <span class="text-[1.2rem]">{errorText(app.error.code)}</span></div>
   {/if}
-  {#each app.locations as loc (loc.store + loc.account)}
-    <section class="panel mb-4 p-4">
-      <p class="mb-3 text-sm text-muted">
-        {storeName(loc.store)} · {app.t.open.account} <code class="text-ink">{loc.account}</code>
-      </p>
-      <ul class="grid gap-2 sm:grid-cols-2">
-        {#each loc.files as f (f.handle)}
-          <li>
-            <button
-              type="button"
-              disabled={app.busy}
-              onclick={() => app.open(f.handle)}
-              class="flex w-full items-center gap-3 border border-line bg-bg px-3 py-2 text-left hover:border-accent disabled:opacity-60"
-            >
-              <FileText size={18} class="shrink-0 text-accent" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-display text-xl leading-tight font-medium">{fileLabel(f.name)}</span>
-                <span class="block truncate text-xs text-muted">{f.name} · {formatSize(f.size)}</span>
-              </span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/each}
+  <ul class="rows">
+    {#each app.locations as loc (loc.store + loc.account)}
+      <li class="row"><span>{storeName(loc.store)}</span><span class="val !text-[1.2rem]"><code>{loc.account}</code></span></li>
+    {/each}
+    {#if app.locations.length === 0}<li class="row text-[var(--muted)]">{app.t.open.none}</li>{/if}
+  </ul>
+  <p class="mt-3 max-w-[32rem] px-1 text-[1.15rem] text-[var(--muted)]">{app.t.open.intro}</p>
+  <button type="button" disabled={app.busy} onclick={() => app.pick()} class="btn btn-primary mt-4"><FolderOpen size={18} /> {app.t.open.button}</button>
+  {#if app.demo}<p class="mt-3 px-1 text-[1.05rem] text-[var(--muted)]">{app.t.open.demo}</p>{/if}
 </div>
-
-<button
-  type="button"
-  disabled={app.busy}
-  onclick={() => app.pick()}
-  class="btn btn-primary"
->
-  <FolderOpen size={18} aria-hidden="true" />
-  {app.t.open.button}
-</button>
-{#if app.demo}<p class="mt-4 text-sm text-muted">{app.t.open.demo}</p>{/if}

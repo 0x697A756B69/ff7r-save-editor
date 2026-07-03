@@ -1,57 +1,47 @@
 <script lang="ts">
   import { app } from '../state.svelte';
   import { catalogs } from '../names';
-  import { fill } from '../i18n';
-  import { percent } from '../format';
-  import PageHeader from '../components/PageHeader.svelte';
+  import MenuList from '../components/MenuList.svelte';
+  import Art from '../components/Art.svelte';
 
+  let tab = $state<string | number | null>('chapters');
   const slot = $derived(app.slot);
   const n = $derived(slot?.progress.chapterNumber ?? 0);
   const chapterIds = $derived([...(catalogs.chapters?.keys() ?? [])].sort((a, b) => a - b));
-  const members = $derived((slot?.characters ?? []).filter((c) => c.available));
+  const members = $derived((slot?.characters ?? []).filter((c) => c.available && c.id <= 6));
   const statusOf = (id: number) => {
     const st = slot?.chapter?.partyStatus[id];
     return st === undefined ? '-' : app.partyStatus(st);
   };
+  const items = $derived([
+    { id: 'chapters', label: app.t.progress.chaptersList },
+    { id: 'party', label: app.t.progress.party },
+  ]);
 </script>
 
-<PageHeader title={app.t.progress.title} />
-
-{#if slot}
-  <section class="panel mb-6 max-w-2xl p-4">
-    <p class="font-display text-lg text-muted">{app.t.progress.current}</p>
-    <p class="font-display text-4xl leading-tight font-semibold">{app.name('chapters', n)} <span class="text-base font-normal text-muted">{app.t.progress.of}</span></p>
-    <div class="bar mt-3" role="progressbar" aria-valuenow={n} aria-valuemin={0} aria-valuemax={18}>
-      <i class="bg-accent" style="width: {percent(n, 18)}%"></i>
-    </div>
-    {#if slot.progress.zoneName}<p class="mt-3 text-sm">{app.t.overview.zone} : {slot.progress.zoneName}</p>{/if}
-  </section>
-
-  <div class="grid max-w-4xl gap-8 lg:grid-cols-2">
-    <section>
-      <p class="rule-title">{app.t.progress.party}</p>
-      {#each members as c (c.id)}
-        <div class="flex justify-between border-t border-line py-2 text-sm">
-          <span>{app.name('characters', c.id)}</span>
-          <span class="text-muted">{statusOf(c.id)}</span>
-        </div>
-      {/each}
-      <p class="rule-title mt-6">{app.t.progress.chapterBlock}</p>
-      <p class="text-sm text-muted">
-        {slot.chapter ? (slot.chapter.isActive ? app.t.progress.active : app.t.progress.inactive) : app.t.progress.missing}
-      </p>
-    </section>
-    <section>
-      <p class="rule-title">{app.t.progress.chaptersList}</p>
-      <ol class="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
+<div class="col-left">
+  <MenuList {items} bind:value={tab} />
+  <Art id={app.current?.id} />
+</div>
+<div class="col-main">
+  {#if slot}
+    <h2 class="pane-title">{tab === 'chapters' ? app.name('chapters', n) : app.t.progress.party}</h2>
+    <p class="pane-label max-w-[32rem]">{tab === 'chapters' ? `${n} / 18` : app.t.progress.chapterBlock}</p>
+    <ul class="rows">
+      {#if tab === 'chapters'}
         {#each chapterIds as id (id)}
-          <li class="flex items-center gap-2 {id === n ? 'font-semibold text-ink' : id < n ? 'text-muted' : 'text-muted opacity-60'}">
-            <span class="gem" style="--s: 10px; --c: {id <= n ? 'var(--accent)' : 'var(--line)'}"></span>
-            {app.name('chapters', id)}
+          <li class="row" style:opacity={id > n ? 0.5 : 1}>
+            <span class="gem" style="--s: 1rem; --c: {id <= n ? 'var(--accent)' : 'var(--line)'}"></span>
+            <span class="truncate" style:font-weight={id === n ? 500 : 300}>{app.name('chapters', id)}</span>
+            {#if id === n}<span class="val !text-[1.2rem] text-[var(--accent)]">{app.t.progress.current}</span>{/if}
           </li>
         {/each}
-      </ol>
-    </section>
-  </div>
-{/if}
-
+      {:else}
+        {#each members as c (c.id)}
+          <li class="row"><span>{app.name('characters', c.id)}</span><span class="val !text-[1.2rem] text-[var(--muted)]">{statusOf(c.id)}</span></li>
+        {/each}
+        <li class="row"><span>{app.t.progress.chapterBlock}</span><span class="val !text-[1.2rem] text-[var(--muted)]">{slot.chapter ? (slot.chapter.isActive ? app.t.progress.active : app.t.progress.inactive) : app.t.progress.missing}</span></li>
+      {/if}
+    </ul>
+  {/if}
+</div>
