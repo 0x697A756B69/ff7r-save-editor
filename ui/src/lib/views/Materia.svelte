@@ -1,10 +1,11 @@
 <script lang="ts">
   import { app } from '../state.svelte';
   import { catalogs } from '../names';
-  import { materiaColor } from '../portraits';
   import { formatNumber } from '../format';
   import MenuList from '../components/MenuList.svelte';
   import Art from '../components/Art.svelte';
+  import GameIcon from '../components/GameIcon.svelte';
+  import { materiaIcon } from '../icons';
 
   let filter = $state<string | number | null>('all');
   const list = $derived((app.slot?.materia ?? []).filter((m) => m.itemId > 0));
@@ -32,7 +33,7 @@
     <ul class="rows">
       {#each rows as m (m.slot)}
         <li class="row">
-          <span class="gem" style="--s: 1.5rem; --c: {materiaColor(catOf(m.itemId))}"></span>
+          <GameIcon name={materiaIcon(m.itemId)} size="2rem" />
           <span class="truncate">{app.name('materia', m.itemId)}</span>
           <span class="num ml-2 text-[1.1rem] text-[var(--muted)]">{app.t.common.level} {m.level} · {m.owner <= 6 ? app.name('characters', m.owner) : app.t.common.unassigned}</span>
           <span class="val num">{formatNumber(m.ap, app.lang)}</span>

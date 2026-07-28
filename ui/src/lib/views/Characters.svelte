@@ -1,17 +1,8 @@
 <script lang="ts">
-  import Sword from '@lucide/svelte/icons/sword';
-  import Wand from '@lucide/svelte/icons/wand-sparkles';
-  import Shield from '@lucide/svelte/icons/shield';
-  import ShieldHalf from '@lucide/svelte/icons/shield-half';
-  import Dumbbell from '@lucide/svelte/icons/dumbbell';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
-  import Heart from '@lucide/svelte/icons/heart';
-  import Star from '@lucide/svelte/icons/star';
-  import Clover from '@lucide/svelte/icons/clover';
   import { app } from '../state.svelte';
   import { formatNumber } from '../format';
-  import { materiaColor } from '../portraits';
-  import { catalogs } from '../names';
+  import GameIcon from '../components/GameIcon.svelte';
+  import { materiaIcon, statIcon } from '../icons';
   import MenuList from '../components/MenuList.svelte';
   import Art from '../components/Art.svelte';
 
@@ -23,12 +14,12 @@
   $effect(() => { sel = app.current?.id ?? null; });
   $effect(() => { if (typeof sel === 'number') app.selectedCharacter = sel; });
   const owned = $derived((app.slot?.materia ?? []).filter((m) => m.owner === current?.id && m.itemId > 0));
-  const stats = $derived(current ? [
-    ['attack', current.attack, Sword], ['magicAttack', current.magicAttack, Wand],
-    ['defense', current.defense, Shield], ['magicDefense', current.magicDefense, ShieldHalf],
-    ['strength', current.strength, Dumbbell], ['magic', current.magic, Sparkles],
-    ['vitality', current.vitality, Heart], ['spirit', current.spirit, Star], ['luck', current.luck, Clover],
-  ] as const : []);
+  const stats = $derived(current ? ([
+    ['attack', current.attack], ['magicAttack', current.magicAttack],
+    ['defense', current.defense], ['magicDefense', current.magicDefense],
+    ['strength', current.strength], ['magic', current.magic],
+    ['vitality', current.vitality], ['spirit', current.spirit], ['luck', current.luck],
+  ] as const) : []);
   const label = (k: string) => (app.t.characters as Record<string, string>)[k] ?? k;
   const fmt = (n: number) => formatNumber(n, app.lang);
 </script>
@@ -48,15 +39,15 @@
     </ul>
     <h3 class="pane-title mt-6 !text-[1.9rem]">{app.t.characters.stats}</h3>
     <ul class="rows mt-1">
-      {#each stats as [k, v, I] (k)}
-        <li class="row"><I class="ico" aria-hidden="true" /><span>{label(k)}</span><span class="val num">{fmt(v)}</span></li>
+      {#each stats as [k, v] (k)}
+        <li class="row"><GameIcon name={statIcon(k)} size="1.6rem" /><span>{label(k)}</span><span class="val num">{fmt(v)}</span></li>
       {/each}
     </ul>
     {#if owned.length}
       <h3 class="pane-title mt-6 !text-[1.9rem]">{app.t.characters.materiaOwned}</h3>
       <ul class="rows mt-1">
         {#each owned as m (m.slot)}
-          <li class="row"><span class="gem" style="--s: 1.4rem; --c: {materiaColor(catalogs.materia?.get(m.itemId)?.category)}"></span>{app.name('materia', m.itemId)}<span class="val num">{app.t.common.level} {m.level}</span></li>
+          <li class="row"><GameIcon name={materiaIcon(m.itemId)} size="1.8rem" />{app.name('materia', m.itemId)}<span class="val num">{app.t.common.level} {m.level}</span></li>
         {/each}
       </ul>
     {/if}

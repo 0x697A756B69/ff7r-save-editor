@@ -8,6 +8,8 @@
   import { formatNumber } from '../format';
   import MenuList from '../components/MenuList.svelte';
   import Art from '../components/Art.svelte';
+  import GameIcon from '../components/GameIcon.svelte';
+  import { inventoryIcon } from '../icons';
 
   const ids = ['consumable', 'keyItem', 'music', 'currency'] as const;
   type Id = (typeof ids)[number];
@@ -17,7 +19,6 @@
   const by = (id: Id) => inv.filter((i) => i.category === CAT[id]);
   const items = $derived(ids.map((id) => ({ id, label: app.t.items[id], sub: String(by(id).length), Icon: icons[id] })));
   const rows = $derived(by((filter as Id) ?? 'consumable'));
-  const rowIcons = $derived({ Icon: icons[(filter as Id) ?? 'consumable'] });
 </script>
 
 <div class="col-left">
@@ -32,7 +33,7 @@
   {:else}
     <ul class="rows">
       {#each rows as r (r.slot)}
-        <li class="row"><rowIcons.Icon class="ico" aria-hidden="true" /><span class="truncate">{app.name('items', r.itemId)}</span><span class="val num">{formatNumber(r.quantity, app.lang)}</span></li>
+        <li class="row"><GameIcon name={inventoryIcon(r.category, r.itemId)} size="2rem" /><span class="truncate">{app.name('items', r.itemId)}</span><span class="val num">{formatNumber(r.quantity, app.lang)}</span></li>
       {/each}
     </ul>
   {/if}

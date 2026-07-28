@@ -1,18 +1,8 @@
 <script lang="ts">
-  import Sword from '@lucide/svelte/icons/sword';
-  import Shield from '@lucide/svelte/icons/shield';
-  import Gem from '@lucide/svelte/icons/gem';
-  import Wand from '@lucide/svelte/icons/wand-sparkles';
-  import ShieldHalf from '@lucide/svelte/icons/shield-half';
-  import Dumbbell from '@lucide/svelte/icons/dumbbell';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
-  import Heart from '@lucide/svelte/icons/heart';
-  import Star from '@lucide/svelte/icons/star';
-  import Clover from '@lucide/svelte/icons/clover';
   import { app } from '../state.svelte';
   import { formatNumber, percent } from '../format';
-  import { materiaColor } from '../portraits';
-  import { catalogs } from '../names';
+  import GameIcon from '../components/GameIcon.svelte';
+  import { gearIcon, materiaIcon, statIcon } from '../icons';
   import MenuList from '../components/MenuList.svelte';
   import SocketRow from '../components/SocketRow.svelte';
 
@@ -40,12 +30,12 @@
     return Array.from({ length: count }, (_, i) => list.find((m) => m.position === i) ?? null);
   });
 
-  const stats = $derived(current ? [
-    ['attack', current.attack, Sword], ['magicAttack', current.magicAttack, Wand],
-    ['defense', current.defense, Shield], ['magicDefense', current.magicDefense, ShieldHalf],
-    ['strength', current.strength, Dumbbell], ['magic', current.magic, Sparkles],
-    ['vitality', current.vitality, Heart], ['spirit', current.spirit, Star], ['luck', current.luck, Clover],
-  ] as const : []);
+  const stats = $derived(current ? ([
+    ['attack', current.attack], ['magicAttack', current.magicAttack],
+    ['defense', current.defense], ['magicDefense', current.magicDefense],
+    ['strength', current.strength], ['magic', current.magic],
+    ['vitality', current.vitality], ['spirit', current.spirit], ['luck', current.luck],
+  ] as const) : []);
   const label = (k: string) => (app.t.characters as Record<string, string>)[k] ?? k;
   const fmt = (n: number) => formatNumber(n, app.lang);
   const items = $derived(app.party.map((c) => ({ id: c.id, label: app.name('characters', c.id), disabled: !c.available })));
@@ -56,9 +46,9 @@
   const art = $derived(current ? app.portraitOf(current.id) : undefined);
 
   const slots = $derived([
-    { k: 'weapon', icon: Sword, title: app.t.gear.weapon, name: weapon ? app.name('weapons', weapon.itemId) : '-' },
-    { k: 'armor', icon: Shield, title: app.t.gear.armorOne, name: armor ? app.name('armor', armor.itemId) : '-' },
-    { k: 'accessory', icon: Gem, title: app.t.gear.accessory, name: accessory ? app.name('accessories', accessory.itemId) : '-' },
+    { k: 'weapon', icon: weapon ? gearIcon('weapon', weapon.itemId) : undefined, title: app.t.gear.weapon, name: weapon ? app.name('weapons', weapon.itemId) : '-' },
+    { k: 'armor', icon: armor ? gearIcon('armor', armor.itemId) : undefined, title: app.t.gear.armorOne, name: armor ? app.name('armor', armor.itemId) : '-' },
+    { k: 'accessory', icon: accessory ? gearIcon('accessory', accessory.itemId) : undefined, title: app.t.gear.accessory, name: accessory ? app.name('accessories', accessory.itemId) : '-' },
   ] as const);
 </script>
 
@@ -69,7 +59,7 @@
     <ul class="slots">
       {#each slots as s (s.k)}
         <li class="slot">
-          <span class="diamond"><s.icon size={26} aria-hidden="true" /></span>
+          <span class="diamond"><GameIcon name={s.icon} size="4.4rem" /></span>
           <div class="slot-body">
             <p class="slot-name" title={s.title}>{s.name}</p>
             <div class="slot-sub">
@@ -85,15 +75,15 @@
     <h3 class="attr-title">{app.t.menu.attributes}</h3>
     <div class="attrs">
       <ul class="stat-rows">
-        {#each stats as [k, v, I] (k)}
-          <li><I class="ico" aria-hidden="true" /><span class="lbl">{label(k)}</span><span class="num">{fmt(v)}</span></li>
+        {#each stats as [k, v] (k)}
+          <li><GameIcon name={statIcon(k)} size="1.5rem" /><span class="lbl">{label(k)}</span><span class="num">{fmt(v)}</span></li>
         {/each}
       </ul>
       <div class="attr-right">
         <p class="cyan">{app.t.characters.materiaOwned}</p>
         <ul>
           {#each owned as m (m.slot)}
-            <li><span class="gem" style="--s: 1rem; --c: {materiaColor(catalogs.materia?.get(m.itemId)?.category)}"></span>{app.name('materia', m.itemId)}<span class="lv num">{m.level}</span></li>
+            <li><GameIcon name={materiaIcon(m.itemId)} size="1.5rem" />{app.name('materia', m.itemId)}<span class="lv num">{m.level}</span></li>
           {/each}
           {#if owned.length === 0}<li class="dim">{app.t.common.none}</li>{/if}
         </ul>
