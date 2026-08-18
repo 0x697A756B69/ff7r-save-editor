@@ -32,6 +32,7 @@ GENERIC_PREFIXES = (
     "U_Icon_",
     "U_Com_Billboard_ItemCover_",
     "U_MainMenu_MateriaHole",
+    "U_MainMenu_MateriaSummon",
     "U_MainMenu_MateriaBase",
     "U_MainMenu_StatusTitleIcon_",
 )
