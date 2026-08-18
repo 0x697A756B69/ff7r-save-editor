@@ -4,11 +4,13 @@
 Les icônes appartiennent à Square Enix : le dossier `icons/` est ignoré par git et
 ne doit jamais être commité ni embarqué dans un installateur.
 
-Usage : python -I scripts/build_icons.py <dossier output> <dossier tables> [dossier de sortie]
+Usage : python -I scripts/build_icons.py <dossier output> <dossier tables> [images] [index]
   <dossier output>  contient index.csv et les PNG extraits
   <dossier tables>  contient weapons.json, armor.json, accessories.json, key_items.json,
                     other_items.json et materia.json
-Sortie : <sortie>/<nom>.webp (128 px max) et <sortie>/icons.json
+  [images]          dossier des WebP (défaut : ui/public/icons)
+  [index]           fichier JSON id -> icône (défaut : ui/src/lib/icons.json)
+Sortie : <images>/<nom>.webp (128 px max) et l'index JSON lu par l'interface
 """
 import csv
 import json
@@ -26,7 +28,13 @@ KINDS = {
     "other_items": "other",
 }
 # Icônes génériques (catégories, couleurs de matéria) copiées telles quelles.
-GENERIC_PREFIXES = ("U_Icon_",)
+GENERIC_PREFIXES = (
+    "U_Icon_",
+    "U_Com_Billboard_ItemCover_",
+    "U_MainMenu_MateriaHole",
+    "U_MainMenu_MateriaBase",
+    "U_MainMenu_StatusTitleIcon_",
+)
 
 
 def convert(src: Path, dst: Path) -> None:
@@ -42,7 +50,8 @@ def main() -> int:
         return 2
     out_dir = Path(sys.argv[1])
     tables = Path(sys.argv[2])
-    dest = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("icons")
+    dest = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("ui/public/icons")
+    index_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("ui/src/lib/icons.json")
     dest.mkdir(parents=True, exist_ok=True)
 
     sources: dict[str, Path] = {}
@@ -97,7 +106,7 @@ def main() -> int:
         convert(sources[name], dest / f"{name}.webp")
 
     index = {"size": SIZE, "ext": "webp", "byId": by_id, "generic": generic}
-    with open(dest / "icons.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(index_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(index, f, ensure_ascii=False, indent=1)
 
     total = sum(p.stat().st_size for p in dest.glob("*.webp"))
