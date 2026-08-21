@@ -59,7 +59,7 @@
     <ul class="slots">
       {#each slots as s (s.k)}
         <li class="slot">
-          <span class="diamond"><GameIcon name={s.icon} size="4.4rem" /></span>
+          <span class="diamond"><GameIcon name={s.icon} size="3.3rem" /></span>
           <div class="slot-body">
             <p class="slot-name" title={s.title}>{s.name}</p>
             <div class="slot-sub">
@@ -101,7 +101,7 @@
       <span class="lvl-num num">{current.level}</span>
       <span class="exp-lbl">{app.t.menu.exp}</span>
       <i class="exp-bar"></i>
-      <span class="exp-val num">{fmt(current.experience)}<small> / {app.t.menu.max}</small></span>
+      <span class="exp-val num">{fmt(current.experience)}<small>/ {app.t.menu.max}</small></span>
     </div>
     <div class="vit">
       <div><b>{app.t.characters.hp}</b><span class="num big">{fmt(current.hpCurrent)}</span><small class="num">/ {fmt(current.hpMax)}</small></div>
@@ -115,12 +115,13 @@
 <style>
   .gear { padding-right: 20rem; padding-top: 0.2rem; }
   .slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
-  .slot { height: 9.1rem; display: flex; align-items: flex-start; gap: 1.2rem; }
-  .slot-body { flex: 1; margin-top: 0.3rem; min-width: 0; border-bottom: 1px solid var(--line-hi); padding-bottom: 0.25rem; }
+  .slot { height: 9rem; display: flex; align-items: stretch; gap: 1.2rem; }
+  .slot > :global(.diamond) { align-self: flex-start; }
+  .slot-body { flex: 1; margin-top: 0.3rem; min-width: 0; border-bottom: 1px solid var(--line-hi); padding-bottom: 0.25rem; display: flex; flex-direction: column; justify-content: flex-start; }
   .slot-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: #fff; font-weight: 300; }
   .slot-sub { min-height: 2.4rem; display: flex; align-items: center; }
   .slot-desc { color: var(--accent); font-size: 1.25rem; }
-  .attr-title { text-align: center; font-size: 1.7rem; color: #fff; margin: -1.4rem 0 0.2rem; border-bottom: 1px solid transparent;
+  .attr-title { text-align: center; font-size: 1.7rem; color: #fff; margin: 0.2rem 0 0.2rem; border-bottom: 1px solid transparent;
     background: linear-gradient(90deg, transparent, var(--line-hi), transparent) bottom / 12rem 1px no-repeat; padding-bottom: 0.3rem; }
   .attrs { display: grid; grid-template-columns: 24rem 1fr; gap: 0; }
   .stat-rows { list-style: none; margin: 0; padding: 0; border-right: 1px solid var(--line-hi); }
@@ -142,17 +143,17 @@
   .card-art { position: absolute; right: 5.4rem; top: 1.2rem; width: 19rem; aspect-ratio: 1; object-fit: contain; object-position: top right;
     -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); }
   .charcard::before { /* diamond behind the level, with the diagonal rule of the game's status plate */
-    content: ''; position: absolute; right: 1.6rem; bottom: 7.6rem; width: 9rem; height: 9rem; transform: rotate(45deg);
+    content: ''; position: absolute; right: 2.9rem; bottom: 11.3rem; width: 5.2rem; height: 5.2rem; transform: rotate(45deg);
     border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
     background: linear-gradient(45deg, rgb(30 120 255 / 0.55), transparent 70%);
   }
-  .charcard::after { content: ''; position: absolute; left: 0.6rem; bottom: 1.4rem; width: 12rem; height: 1px; background: var(--accent); opacity: 0.5; transform-origin: left center; transform: rotate(-42deg); opacity: 0.8; }
+  .charcard::after { content: ''; position: absolute; left: 0.6rem; bottom: 1.4rem; width: 4.2rem; height: 1px; background: var(--accent); transform-origin: left center; transform: rotate(-42deg); opacity: 0.8; }
   .lvl { position: absolute; right: 1.2rem; bottom: 8.4rem; width: 14rem; text-align: right; display: grid; justify-items: end; }
   .lvl-lbl { font-size: 1.25rem; }
   .lvl-num { font-size: 5rem; line-height: 0.95; font-weight: 300; }
   .exp-lbl { color: var(--accent); font-size: 1.2rem; }
   .exp-bar { width: 12rem; height: 3px; background: var(--accent); }
-  .exp-val { font-size: 1.6rem; } .exp-val small { font-size: 1rem; }
+  .exp-val { font-size: 1.6rem; } .exp-val small { font-size: 1rem; margin-left: 0.4rem; }
   .vit { position: absolute; right: 1.2rem; bottom: 1rem; width: 15rem; display: grid; gap: 0.1rem; text-align: right; }
   .vit > div { display: flex; justify-content: flex-end; align-items: baseline; gap: 0.5rem; }
   .vit b { font-weight: 300; font-size: 1.3rem; margin-right: auto; }
