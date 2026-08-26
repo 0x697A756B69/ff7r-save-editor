@@ -3,6 +3,7 @@
   import { formatNumber, percent } from '../format';
   import GameIcon from '../components/GameIcon.svelte';
   import { gearIcon, materiaIcon, statIcon } from '../icons';
+  import { gearInfo, socketCount } from '../gearinfo';
   import MenuList from '../components/MenuList.svelte';
   import SocketRow from '../components/SocketRow.svelte';
 
@@ -14,19 +15,26 @@
   const armor = $derived(inv(eq?.armorRef));
   const accessory = $derived(inv(eq?.accessoryRef));
 
-  /** Materia of the weapon, in socket order; null for an empty socket. The real socket count is not in the save. */
+  const weaponInfo = $derived(gearInfo(weapon?.itemId, app.lang));
+  const armorInfo = $derived(gearInfo(armor?.itemId, app.lang));
+  const accessoryInfo = $derived(gearInfo(accessory?.itemId, app.lang));
+
+  /**
+   * Materia of the weapon, in socket order; null for an empty socket. The save does not store the socket count and
+   * the game table only gives the base count (upgrades add sockets), so draw the larger of that and the used positions.
+   */
   const weaponSockets = $derived.by(() => {
     const refs = weapon?.materiaSlotRefs ?? [];
     const cells = refs.map((r) => (r >= 0 ? (slot?.materia.find((m) => m.slot === r && m.itemId > 0) ?? null) : null));
     const last = cells.reduce((acc, m, i) => (m ? i : acc), -1);
-    const count = Math.max(2, last + 1 + ((last + 1) % 2));
+    const count = socketCount(weaponInfo?.baseSockets ?? 0, last);
     return cells.slice(0, count).concat(Array(Math.max(0, count - cells.length)).fill(null));
   });
-  /** Protection materia by stored socket position; the socket count is unknown, so pad to a pair. */
+  /** Protection materia by stored socket position, same rule for the count. */
   const protectionSockets = $derived.by(() => {
     const list = current?.protectionMateria ?? [];
     const last = list.reduce((acc, m) => Math.max(acc, m.position), -1);
-    const count = Math.max(2, last + 1 + ((last + 1) % 2));
+    const count = socketCount(armorInfo?.baseSockets ?? 0, last);
     return Array.from({ length: count }, (_, i) => list.find((m) => m.position === i) ?? null);
   });
 
@@ -45,11 +53,19 @@
   const owned = $derived((slot?.materia ?? []).filter((m) => m.owner === current?.id && m.itemId > 0));
   const art = $derived(current ? app.portraitOf(current.id) : undefined);
 
+  /** Stat chips of an item: only the non-zero ones, with the game's stat names as tooltips. */
+  const chips = (i: ReturnType<typeof gearInfo>, keys: readonly ('attack' | 'magicAttack' | 'defense' | 'magicDefense')[]) =>
+    keys.filter((k) => (i?.[k] ?? 0) > 0).map((k) => ({ k, icon: statIcon(k), label: label(k), value: i![k] }));
+
   const slots = $derived([
-    { k: 'weapon', icon: weapon ? gearIcon('weapon', weapon.itemId) : undefined, title: app.t.gear.weapon, name: weapon ? app.name('weapons', weapon.itemId) : '-' },
-    { k: 'armor', icon: armor ? gearIcon('armor', armor.itemId) : undefined, title: app.t.gear.armorOne, name: armor ? app.name('armor', armor.itemId) : '-' },
-    { k: 'accessory', icon: accessory ? gearIcon('accessory', accessory.itemId) : undefined, title: app.t.gear.accessory, name: accessory ? app.name('accessories', accessory.itemId) : '-' },
-  ] as const);
+    { k: 'weapon', icon: weapon ? gearIcon('weapon', weapon.itemId) : undefined, title: app.t.gear.weapon,
+      name: weapon ? app.name('weapons', weapon.itemId) : '-', chips: chips(weaponInfo, ['attack', 'magicAttack']), text: [] as string[] },
+    { k: 'armor', icon: armor ? gearIcon('armor', armor.itemId) : undefined, title: app.t.gear.armorOne,
+      name: armor ? app.name('armor', armor.itemId) : '-', chips: chips(armorInfo, ['defense', 'magicDefense']), text: [] as string[] },
+    { k: 'accessory', icon: accessory ? gearIcon('accessory', accessory.itemId) : undefined, title: app.t.gear.accessory,
+      name: accessory ? app.name('accessories', accessory.itemId) : '-', chips: [],
+      text: accessory ? [...(accessoryInfo?.effects ?? []), ...(accessoryInfo?.description ? [accessoryInfo.description] : [])] : [] },
+  ]);
 </script>
 
 <div class="col-left noline"><MenuList {items} bind:value={sel} /></div>
@@ -61,10 +77,20 @@
         <li class="slot">
           <span class="diamond"><GameIcon name={s.icon} size="3.3rem" /></span>
           <div class="slot-body">
-            <p class="slot-name" title={s.title}>{s.name}</p>
+            <div class="slot-head">
+              <p class="slot-name" title={s.title}>{s.name}</p>
+              {#if s.chips.length}
+                <ul class="chips">
+                  {#each s.chips as c (c.k)}
+                    <li title={c.label}><GameIcon name={c.icon} size="1.6rem" /><span class="num">{c.value}</span></li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
             <div class="slot-sub">
               {#if s.k === 'weapon' && weapon}<SocketRow cells={weaponSockets} label={app.t.gear.materiaSlots} />
               {:else if s.k === 'armor' && armor}<SocketRow cells={protectionSockets} label={app.t.gear.protectionSockets} />
+              {:else if s.text.length}<div class="slot-text">{#each s.text as t, i (i)}<p class={i < (accessoryInfo?.effects.length ?? 0) ? 'fx' : ''}>{t}</p>{/each}</div>
               {:else}<span class="slot-desc">{s.title}</span>{/if}
             </div>
           </div>
@@ -118,7 +144,13 @@
   .slot { height: 9rem; display: flex; align-items: stretch; gap: 1.2rem; }
   .slot > :global(.diamond) { align-self: flex-start; }
   .slot-body { flex: 1; margin-top: 0.3rem; min-width: 0; border-bottom: 1px solid var(--line-hi); padding-bottom: 0.25rem; display: flex; flex-direction: column; justify-content: flex-start; }
-  .slot-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: #fff; font-weight: 300; }
+  .slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; }
+  .slot-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: #fff; font-weight: 300; min-width: 0; }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 1.4rem; flex: none; align-self: center; }
+  .chips li { display: flex; align-items: center; gap: 0.5rem; font-size: 1.7rem; color: #fff; }
+  .slot-text { font-size: 1.2rem; line-height: 1.25; color: var(--muted); }
+  .slot-text p { margin: 0; }
+  .slot-text .fx { color: var(--accent); font-size: 1.35rem; }
   .slot-sub { min-height: 2.4rem; display: flex; align-items: center; }
   .slot-desc { color: var(--accent); font-size: 1.25rem; }
   .attr-title { text-align: center; font-size: 1.7rem; color: #fff; margin: 0.2rem 0 0.2rem; border-bottom: 1px solid transparent;
@@ -143,7 +175,7 @@
   .card-art { position: absolute; right: 5.4rem; top: 1.2rem; width: 19rem; aspect-ratio: 1; object-fit: contain; object-position: top right;
     -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); }
   .charcard::before { /* diamond behind the level, with the diagonal rule of the game's status plate */
-    content: ''; position: absolute; right: 2.9rem; bottom: 11.3rem; width: 5.2rem; height: 5.2rem; transform: rotate(45deg);
+    content: ''; position: absolute; right: 4.1rem; bottom: 11.8rem; width: 5.2rem; height: 5.2rem; transform: rotate(45deg);
     border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
     background: linear-gradient(45deg, rgb(30 120 255 / 0.55), transparent 70%);
   }

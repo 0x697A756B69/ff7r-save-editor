@@ -220,12 +220,14 @@ h1, h2, h3 { font-weight: 300; }
 }
 .diamond::before {
   content: ''; position: absolute; inset: 0.55rem; transform: rotate(45deg);
-  border: 1px solid var(--line-hi); background: rgb(0 10 40 / 0.55);
+  border: 1px solid var(--accent);
+  background: linear-gradient(135deg, rgb(95 150 245 / 0.55), rgb(30 80 190 / 0.5));
 }
 .diamond::after {
   content: ''; position: absolute; inset: 0; transform: rotate(45deg);
   border: 1px solid rgb(120 190 255 / 0.55); clip-path: polygon(0 0, 55% 0, 0 55%);
 }
-.diamond > :global(*), .diamond > * { position: relative; z-index: 1; color: #fff; }
+/* Content above the tile (the tile is positioned, so it would otherwise paint over a plain image). */
+.diamond > * { position: relative; z-index: 1; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
