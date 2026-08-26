@@ -1,0 +1,1198 @@
+{
+ "1001": {
+  "a": 22,
+  "desc": {
+   "en": "A large broadsword that has inherited the hopes of those who fight.",
+   "fr": "Une immense épée imprégnée des espoirs de combattants."
+  },
+  "ma": 22,
+  "sd": 1
+ },
+ "1002": {
+  "a": 23,
+  "desc": {
+   "en": "A greatsword cast from carefully selected iron ore.",
+   "fr": "Une immense épée forgée avec de l'acier sélectionné scrupuleusement."
+  },
+  "ma": 31,
+  "ss": 3
+ },
+ "1003": {
+  "a": 57,
+  "desc": {
+   "en": "A mighty blade able to cleave in one stroke anything foolish enough to stand in the wielder's way.",
+   "fr": "Une puissante épée sur laquelle figure une inscription signifiant «<nbsp>trancher dans le vif<nbsp>»."
+  },
+  "ma": 19,
+  "sd": 1,
+  "ss": 1
+ },
+ "1004": {
+  "a": 24,
+  "desc": {
+   "en": "An immense sword made from magic-infused mythril ore.",
+   "fr": "Une immense épée forgée avec le minerai magique qu'est le mithril."
+  },
+  "ma": 72,
+  "sd": 1,
+  "ss": 2
+ },
+ "1005": {
+  "a": 46,
+  "desc": {
+   "en": "A sword forged from two existing blades. Well suited for materia.",
+   "fr": "Une épée forgée en associant deux lames et permettant d'exploiter pleinement les matérias."
+  },
+  "ma": 46,
+  "sd": 2
+ },
+ "1006": {
+  "a": 30,
+  "desc": {
+   "en": "A crudely reinforced baseball bat. Designed to beat the living tar out of anything and everything.",
+   "fr": "Une batte améliorée à l'aide de clous afin d'infliger d'importants dégâts aux ennemis."
+  },
+  "ma": 30
+ },
+ "1871": {
+  "a": 59,
+  "desc": {
+   "en": "An exceptionally deadly weapon crafted from three scythe blades.",
+   "fr": "Un redoutable shuriken formé de trois lames de faucilles."
+  },
+  "ma": 44,
+  "sd": 1
+ },
+ "2001": {
+  "a": 19,
+  "desc": {
+   "en": "A custom-order gun commissioned specifically to take down Shinra forces. Barret's longtime right-hand man.",
+   "fr": "Une mitrailleuse fixable au bras qui a été développée spécialement pour affronter les machines de guerre Shinra."
+  },
+  "ma": 19,
+  "ss": 1
+ },
+ "2002": {
+  "a": 22,
+  "desc": {
+   "en": "A lethal, sturdy firearm with a large magazine.",
+   "fr": "Un fusil d'assaut fixable au bras, dont la capacité du chargeur a été grandement améliorée."
+  },
+  "ma": 33,
+  "sd": 1
+ },
+ "2003": {
+  "a": 53,
+  "desc": {
+   "en": "A close-combat weapon with steel blades designed to slice enemies to ribbons.",
+   "fr": "Une arme de combat rapproché fixable au bras, à laquelle a été ajoutée une puissante cisaille métallique."
+  },
+  "ma": 39,
+  "ss": 3
+ },
+ "2004": {
+  "a": 45,
+  "desc": {
+   "en": "A firearm that boasts unrivaled destructive force. Found in the slums' black market.",
+   "fr": "Une arme à feu fixable au bras très puissante et obtenue sur le marché noir des bidonvilles."
+  },
+  "ma": 30,
+  "sd": 1,
+  "ss": 1
+ },
+ "2005": {
+  "a": 34,
+  "desc": {
+   "en": "A firearm whose accuracy is dependent upon the wielder's emotional state.",
+   "fr": "Une arme à feu fixable au bras dont la précision varie en fonction de l'état psychologique de son utilisateur."
+  },
+  "ma": 65,
+  "ss": 4
+ },
+ "2006": {
+  "a": 65,
+  "desc": {
+   "en": "A close-combat weapon capable of pulverizing enemies with a sphere of solid steel.",
+   "fr": "Une arme de corps-à-corps qui permet de frapper violemment les ennemis grâce au boulet de canon fixé à son extrémité."
+  },
+  "ma": 17,
+  "sd": 1,
+  "ss": 2
+ },
+ "3001": {
+  "a": 32,
+  "desc": {
+   "en": "Well-worn leather gloves that have seen their fair share of fights.",
+   "fr": "Une paire de gants en cuir dont les marques d'usure témoignent de longues heures d'entraînement."
+  },
+  "ma": 22,
+  "sd": 1
+ },
+ "3002": {
+  "a": 54,
+  "desc": {
+   "en": "Gloves reinforced with metal to pack an extra punch.",
+   "fr": "Une paire de gants dont les jointures ont été renforcées avec de l'acier pour infliger davantage de dégâts."
+  },
+  "ma": 12,
+  "sd": 1
+ },
+ "3003": {
+  "a": 50,
+  "desc": {
+   "en": "Lightweight gloves embellished with feathers.",
+   "fr": "Une paire de gants légers et faciles à enfiler, qui ont été ornés de plumes."
+  },
+  "ma": 33,
+  "ss": 3
+ },
+ "3004": {
+  "a": 28,
+  "desc": {
+   "en": "Gloves with razor-sharp talons made of magic-infused mythril.",
+   "fr": "Une paire de gants pourvus de griffes forgées avec le minerai magique qu'est le mithril."
+  },
+  "ma": 55,
+  "sd": 1,
+  "ss": 1
+ },
+ "3005": {
+  "a": 51,
+  "desc": {
+   "en": "Leather gloves made from the hide of a ferocious beast.",
+   "fr": "Une paire de gants fabriqués avec la peau d'une créature sauvage."
+  },
+  "ma": 41,
+  "sd": 1,
+  "ss": 2
+ },
+ "3006": {
+  "a": 32,
+  "desc": {
+   "en": "Gloves with a sleek design. Well suited for setting materia.",
+   "fr": "Une paire de gants dont le design raffiné permet d'utiliser plus facilement les matérias."
+  },
+  "ma": 21,
+  "sd": 2
+ },
+ "3423": {
+  "a": 46,
+  "desc": {
+   "en": "An oversized throwing star used by ninja from Wutai.",
+   "fr": "Un énorme shuriken utilisé par les shinobi du Wutai."
+  },
+  "ma": 46,
+  "sd": 1,
+  "ss": 1
+ },
+ "3431": {
+  "a": 71,
+  "desc": {
+   "en": "A battle staff capped with iron ingots heavy enough to shatter bone.",
+   "fr": "Un bâton doté de parties en métal à ses deux extrémités le rendant susceptible de pulvériser les os."
+  },
+  "ma": 39,
+  "ss": 4
+ },
+ "3686": {
+  "fx": {
+   "en": [
+    "Increases vitality by 5%."
+   ],
+   "fr": [
+    "Augmente la constitution de 5%."
+   ]
+  }
+ },
+ "3934": {
+  "a": 49,
+  "desc": {
+   "en": "A throwing star modeled after a cactuar.",
+   "fr": "Un shuriken qui a la forme d'un pampa."
+  },
+  "ma": 49,
+  "sd": 1,
+  "ss": 2
+ },
+ "4001": {
+  "a": 29,
+  "desc": {
+   "en": "A vintage and well-cared-for staff. Also happens to be eco-friendly.",
+   "fr": "Un bâton très ancien qui a été préservé et entretenu avec grand soin."
+  },
+  "ma": 43,
+  "ss": 2
+ },
+ "4002": {
+  "a": 27,
+  "desc": {
+   "en": "An elegant staff treated with silver. Perfect for those proficient in magic.",
+   "fr": "Un élégant bâton orné de symboles en argent afin de faciliter l'utilisation de la magie."
+  },
+  "ma": 50,
+  "sd": 1
+ },
+ "4003": {
+  "a": 39,
+  "desc": {
+   "en": "A staff sporting deadly blades on either end. Handle with care.",
+   "fr": "Un bâton dont les extrémités ont été pourvues de lames tranchantes, requérant de l'utiliser avec une extrême précaution."
+  },
+  "ma": 34,
+  "sd": 1,
+  "ss": 2
+ },
+ "4004": {
+  "a": 24,
+  "desc": {
+   "en": "A rod made of mythril. Said to be a fabled mage's weapon of choice.",
+   "fr": "Un bâton en mithril que les mages des contes de fées aimaient prétendument utiliser."
+  },
+  "ma": 92,
+  "ss": 3
+ },
+ "4005": {
+  "a": 50,
+  "desc": {
+   "en": "A solid and durable staff experimentally produced in Hojo's laboratory.",
+   "fr": "Un bâton robuste mis au point au laboratoire du professeur Hôjô en étudiant les us et coutumes des Anciens."
+  },
+  "ma": 82,
+  "sd": 1,
+  "ss": 1
+ },
+ "4006": {
+  "a": 24,
+  "desc": {
+   "en": "A staff infused with precious gems the color of twilight. Well suited for materia.",
+   "fr": "Un bâton dont le pouvoir magique est amplifié par des gemmes crépusculaires, et qui permet d'utiliser plus facilement les matérias."
+  },
+  "ma": 36,
+  "sd": 2
+ },
+ "5001": {
+  "desc": {
+   "en": "An indentification collar of mythril make. Developed for test subjects in Hojo's research facility.",
+   "fr": "Un collier en mithril utilisé au laboratoire du professeur Hôjô pour différencier les sujets d'expérience."
+  },
+  "sd": 1,
+  "ss": 1
+ },
+ "6608": {
+  "a": 41,
+  "desc": {
+   "en": "A peculiar thrown weapon that was once used to hunt game.",
+   "fr": "Une arme de jet à la forme recourbée que certaines personnes utilisaient pour la chasse."
+  },
+  "ma": 56,
+  "sd": 1,
+  "ss": 2
+ },
+ "8181": {
+  "a": 59,
+  "desc": {
+   "en": "A simple, easy-to-wield staff used in Wutaian training exercises.",
+   "fr": "Un bâton de grande taille facile à manier, utilisé lors des entraînements de bojutsu du Wutai."
+  },
+  "ma": 43,
+  "sd": 1
+ },
+ "9001": {
+  "d": 10,
+  "desc": {
+   "en": "An armband crafted from bronze and as affordable as it is ubiquitous.",
+   "fr": "Un bracelet en bronze assez commun du fait de son bas prix."
+  },
+  "md": 10
+ },
+ "9002": {
+  "d": 16,
+  "desc": {
+   "en": "An armband crafted from iron. A sophisticated accoutrement with a reasonable price tag.",
+   "fr": "Un bracelet en fer offrant une bonne protection par rapport à son prix."
+  },
+  "md": 16,
+  "ss": 1
+ },
+ "9003": {
+  "d": 25,
+  "desc": {
+   "en": "A titanium bangle supplied to all Shinra units.",
+   "fr": "Un bracelet en titane comme ceux que la compagnie Shinra fournit à ses forces de sécurité."
+  },
+  "md": 25,
+  "ss": 2
+ },
+ "9004": {
+  "d": 33,
+  "desc": {
+   "en": "A goth-chic bangle popular in the more fashionable circles.",
+   "fr": "Un bracelet orné de décorations de style gothique et très populaire auprès des jeunes."
+  },
+  "md": 33,
+  "ss": 3
+ },
+ "9005": {
+  "d": 39,
+  "desc": {
+   "en": "A bangle inspired by the ever-turning cogs of fate.",
+   "fr": "Un bracelet orné de mécanismes symbolisant les rouages du destin."
+  },
+  "md": 39,
+  "sd": 1,
+  "ss": 1
+ },
+ "9006": {
+  "d": 50,
+  "desc": {
+   "en": "A bangle developed to enhance the connections between materia.",
+   "fr": "Un bracelet mis au point de manière à faciliter l'association de matérias."
+  },
+  "md": 50,
+  "sd": 2
+ },
+ "9007": {
+  "d": 26,
+  "desc": {
+   "en": "A simple, homemade leather bracer made by the neighborhood watch.",
+   "fr": "Un bracelet de facture sommaire fabriqué par la milice du bidonville du secteur 7."
+  },
+  "md": 6,
+  "ss": 2
+ },
+ "9008": {
+  "d": 40,
+  "desc": {
+   "en": "A spiky bracer worn to express one's inner rebel.",
+   "fr": "Un bracelet hérissé de clous afin de symboliser le combat contre la compagnie Shinra."
+  },
+  "md": 10,
+  "sd": 1
+ },
+ "9009": {
+  "d": 53,
+  "desc": {
+   "en": "A durable bracer with multiple materia slots to further fortify the wearer's defense.",
+   "fr": "Un bracelet en forme de petit bouclier dans lequel peuvent être insérées des matérias."
+  },
+  "md": 13,
+  "ss": 3
+ },
+ "9010": {
+  "d": 62,
+  "desc": {
+   "en": "A bracer manufactured by Shinra for its elite troops.",
+   "fr": "Un bracelet mis au point par la compagnie Shinra pour ses unités d'élite."
+  },
+  "md": 16,
+  "sd": 1,
+  "ss": 1
+ },
+ "9011": {
+  "d": 124,
+  "desc": {
+   "en": "An elegant yet macabre bangle inspired by an ancient instrument of horror. Forgoes materia in favor of optimizing physical defense.",
+   "fr": "Un bracelet en métal lourd dépourvu d'emplacements pour matérias afin de mieux protéger contre les attaques physiques."
+  },
+  "md": 20
+ },
+ "9012": {
+  "d": 6,
+  "desc": {
+   "en": "A sleek armlet graven with magic-warding glyphs.",
+   "fr": "Un bracelet d'apparence simple sur lequel ont été dessinés des symboles protégeant contre la magie."
+  },
+  "md": 26,
+  "ss": 2
+ },
+ "9013": {
+  "d": 10,
+  "desc": {
+   "en": "An armlet made from specially refined mythril infused with magic-repelling properties.",
+   "fr": "Un bracelet en mithril qui a été particulièrement conçu pour repousser la magie."
+  },
+  "md": 40,
+  "sd": 1
+ },
+ "9014": {
+  "d": 13,
+  "desc": {
+   "en": "An armlet with magic-warding properties that can be enhanced with materia.",
+   "fr": "Un bracelet dont les emplacements pour matérias permettent de protéger contre la magie."
+  },
+  "md": 53,
+  "ss": 3
+ },
+ "9015": {
+  "d": 16,
+  "desc": {
+   "en": "An armlet wrought from naturally occurring age-old metals infused with magic.",
+   "fr": "Un bracelet conçu avec des matériaux naturels anciens et qui recèle une grande énergie magique."
+  },
+  "md": 62,
+  "sd": 1,
+  "ss": 1
+ },
+ "9016": {
+  "d": 20,
+  "desc": {
+   "en": "A cuff that prioritizes one's magical defense over materia use.",
+   "fr": "Un bracelet mystérieux et dépourvu d'emplacements pour matérias afin de mieux protéger son porteur contre la magie."
+  },
+  "md": 124
+ },
+ "9017": {
+  "desc": {
+   "en": "Wristguards capable of drawing out power latent in the wearer's body.",
+   "fr": "Un poignet qui permet à celui qui le porte d'exploiter tout le potentiel de ses muscles."
+  },
+  "fx": {
+   "en": [
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9018": {
+  "desc": {
+   "en": "A vest favored by many a Shinra trooper.",
+   "fr": "Un gilet pare-balles comme ceux qu'utilisent les gardes de la compagnie Shinra."
+  },
+  "fx": {
+   "en": [
+    "Increases vitality by 5%."
+   ],
+   "fr": [
+    "Augmente la constitution de 5%."
+   ]
+  }
+ },
+ "9019": {
+  "desc": {
+   "en": "Earrings fitted with a fragment of materia.",
+   "fr": "Une boucle d'oreille créée avec un éclat de matéria."
+  },
+  "fx": {
+   "en": [
+    "Increases magic power by 5%."
+   ],
+   "fr": [
+    "Augmente la magie de 5%."
+   ]
+  }
+ },
+ "9020": {
+  "desc": {
+   "en": "A golden amulet engraved with an ancient script. Increases one's powers of concentration.",
+   "fr": "Une amulette en or sur laquelle figure d'anciens glyphes et qui favorise la concentration."
+  },
+  "fx": {
+   "en": [
+    "Increases spirit by 5%."
+   ],
+   "fr": [
+    "Augmente l'esprit de 5%."
+   ]
+  }
+ },
+ "9021": {
+  "desc": {
+   "en": "A cloth band that keeps fatigue away when tied firmly around the head.",
+   "fr": "Un morceau de tissu qui permet de lutter contre le sommeil lorsqu'il est porté autour de la tête."
+  },
+  "fx": {
+   "en": [
+    "Become immune to Sleep."
+   ],
+   "fr": [
+    "Immunise contre l'altération d'état Sommeil en combat."
+   ]
+  }
+ },
+ "9022": {
+  "desc": {
+   "en": "A five-pointed pendant that soothes the wearer in mysterious ways.",
+   "fr": "Un pendentif en forme d'étoile qui a l'étrange faculté de soigner."
+  },
+  "fx": {
+   "en": [
+    "Become immune to Poison."
+   ],
+   "fr": [
+    "Immunise contre l'altération d'état Poison en combat."
+   ]
+  }
+ },
+ "9023": {
+  "desc": {
+   "en": "A ring for warriors who wish to tap into their more feral side.",
+   "fr": "Un anneau qui a le pouvoir d'attiser l'agressivité de celui qui le porte."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with the berserk status effect."
+   ],
+   "fr": [
+    "Octroie l'effet Furie en combat."
+   ]
+  }
+ },
+ "9024": {
+  "desc": {
+   "en": "Earrings imbued with a spirit capable of restoring one's fading consciousness.",
+   "fr": "Une boucle d'oreille dans laquelle réside un esprit capable de ranimer une personne inconsciente."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with the Auto-Life status effect. Breaks upon use."
+   ],
+   "fr": [
+    "Octroie l'effet Revie en combat. Accessoire détruit en cas d'activation de l'effet."
+   ]
+  }
+ },
+ "9025": {
+  "desc": {
+   "en": "A scarf that makes the wearer feel as if the wind is at their back.",
+   "fr": "Un foulard qui donne l'impression d'être caressé par une brise légère."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with a slightly filled ATB gauge."
+   ],
+   "fr": [
+    "Permet de commencer les combats avec une jauge ATB partiellement remplie."
+   ]
+  }
+ },
+ "9026": {
+  "desc": {
+   "en": "An amulet that exalts the tutelary entities said to keep watch over the planet.",
+   "fr": "Une amulette à l'honneur d'Espers qui auraient autrefois protégé la planète."
+  },
+  "fx": {
+   "en": [
+    "Strengthens summons called forth in battle."
+   ],
+   "fr": [
+    "Augmente la puissance des Espers invoqués."
+   ]
+  }
+ },
+ "9027": {
+  "desc": {
+   "en": "An elaborate neckpiece that imparts peace of mind to the wearer.",
+   "fr": "Un ras-de-cou qui réchauffe le cœur de celui qui le porte."
+  },
+  "fx": {
+   "en": [
+    "Increases the effectiveness of healing items, spells, and abilities."
+   ],
+   "fr": [
+    "Augmente l'effet des soins."
+   ]
+  }
+ },
+ "9028": {
+  "desc": {
+   "en": "A pendant that is rumored to heighten the wearer's senses.",
+   "fr": "Un pendentif qui donne l'impression à celui qui le porte que ses sens ont été décuplés."
+  },
+  "fx": {
+   "en": [
+    "Completely fills the ATB gauge after using Refocus."
+   ],
+   "fr": [
+    "Remplit entièrement la jauge ATB lors de l'utilisation de Vision."
+   ]
+  }
+ },
+ "9029": {
+  "desc": {
+   "en": "A device that converts one's visceral emotions into tangible fury.",
+   "fr": "Un dispositif qui stimule les sentiments de celui qui le porte et lui confère la force de la colère."
+  },
+  "fx": {
+   "en": [
+    "Consuming ATB charges fills the limit gauge."
+   ],
+   "fr": [
+    "Remplit la jauge de Transcendance lorsqu'une commande ATB est exécutée."
+   ]
+  }
+ },
+ "9030": {
+  "desc": {
+   "en": "A mystical cog capable of converting ethereal energy into power.",
+   "fr": "Un étrange engrenage qui bouge en transformant la magie en énergie."
+  },
+  "fx": {
+   "en": [
+    "Consuming MP fills the limit gauge."
+   ],
+   "fr": [
+    "Remplit la jauge de Transcendance lorsque des PM sont utilisés."
+   ]
+  }
+ },
+ "9031": {
+  "desc": {
+   "en": "An amulet that seems to faintly cry \"kupo\" when worn.",
+   "fr": "Une amulette qui émet faiblement le son «<nbsp>kupo<nbsp>»."
+  },
+  "fx": {
+   "en": [
+    "Increases the probability enemies will drop items when defeated in battle."
+   ],
+   "fr": [
+    "Augmente les chances d'obtenir un objet lorsqu'un ennemi est vaincu."
+   ]
+  }
+ },
+ "9032": {
+  "desc": {
+   "en": "A ring that makes the wearer feel as if they are a frog staring into the eyes of a viper.",
+   "fr": "Une bague qui donne envie de coasser à celui qui la porte."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with the toad status effect."
+   ],
+   "fr": [
+    "Inflige l'altération d'état Crapaud en combat."
+   ]
+  }
+ },
+ "9033": {
+  "desc": {
+   "en": "A charm imbued with the fervent desire to be by one's side for eternity.",
+   "fr": "Un porte-bonheur en forme de croissant de lune exprimant l'espoir que celui qui le porte restera toujours proche."
+  },
+  "fx": {
+   "en": [
+    "Reduces damage taken when equipped by non-active characters."
+   ],
+   "fr": [
+    "Réduit les dégâts subis lorsque vous ne contrôlez pas le personnage."
+   ]
+  }
+ },
+ "9034": {
+  "desc": {
+   "en": "A belt made for the reigning workout champion.",
+   "fr": "Une ceinture destinée aux champions des duels de force musculaire."
+  },
+  "fx": {
+   "en": [
+    "Increases max HP by 10%.",
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente les PV maximums de 10%.",
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9035": {
+  "desc": {
+   "en": "Boots developed for soldiers fighting in rugged terrain.",
+   "fr": "Une paire de bottes confectionnées pour les gardes qui doivent faire face aux conditions les plus dures."
+  },
+  "fx": {
+   "en": [
+    "Become immune to Slow.",
+    "Become immune to Stop."
+   ],
+   "fr": [
+    "Immunise contre l'altération d'état Lenteur en combat.",
+    "Immunise contre l'altération d'état Stop en combat."
+   ]
+  }
+ },
+ "9036": {
+  "desc": {
+   "en": "A circlet said to have been worn by a fairy-tale sorceress.",
+   "fr": "Un diadème digne de ceux que les sorcières portent dans les contes pour enfants."
+  },
+  "fx": {
+   "en": [
+    "Increases max MP by 10%.",
+    "Increases magic power by 5%."
+   ],
+   "fr": [
+    "Augmente les PM maximums de 10%.",
+    "Augmente la magie de 5%."
+   ]
+  }
+ },
+ "9037": {
+  "desc": {
+   "en": "A deck that consists solely of tarot cards found to be lucky.",
+   "fr": "Un jeu de tarot composé uniquement de cartes qui portent chance."
+  },
+  "fx": {
+   "en": [
+    "Extends the duration of detrimental status effects applied to others."
+   ],
+   "fr": [
+    "Allonge la durée des altérations d'état infligées par le personnage."
+   ]
+  }
+ },
+ "9038": {
+  "desc": {
+   "en": "A mysterious translucent orb that contains crystallized amber.",
+   "fr": "Un mystérieux cristal qui renferme de l'ambre."
+  },
+  "fx": {
+   "en": [
+    "Reduces the duration of detrimental status effects."
+   ],
+   "fr": [
+    "Réduit la durée d'effet des altérations d'état infligées au personnage."
+   ]
+  }
+ },
+ "9039": {
+  "desc": {
+   "en": "A distinguished emblem that purportedly lifts all burdens from the wearer's shoulders.",
+   "fr": "Un badge dont le symbole donne à son porteur le sentiment que son âme sera secourue."
+  },
+  "fx": {
+   "en": [
+    "Increases the effectiveness of healing spells cast on you when HP is 25% or lower."
+   ],
+   "fr": [
+    "Augmente l'effet des soins sur le personnage en combat, lorsque ses PV sont inférieurs ou égaux à 25%."
+   ]
+  }
+ },
+ "9040": {
+  "d": 3,
+  "desc": {
+   "en": "A bracelet developed by tradesmen to make the most of materia.",
+   "fr": "Un bracelet mis au point par un artisan afin de faciliter l'utilisation de matérias."
+  },
+  "md": 3,
+  "ss": 2
+ },
+ "9041": {
+  "d": 5,
+  "desc": {
+   "en": "A bracelet manufactured by Shinra. Designed for efficient materia usage.",
+   "fr": "Un bracelet mis au point par la compagnie Shinra afin de permettre une utilisation efficace des matérias."
+  },
+  "md": 5,
+  "sd": 1,
+  "ss": 1
+ },
+ "9042": {
+  "d": 7,
+  "desc": {
+   "en": "A bracelet capable of holding a wealth of variegated materia.",
+   "fr": "Un bracelet pour magicien, qui permet d'utiliser une variété de matérias."
+  },
+  "md": 7,
+  "ss": 4
+ },
+ "9043": {
+  "d": 8,
+  "desc": {
+   "en": "A bracelet employing a symmetrical design to enhance materia links.",
+   "fr": "Un bracelet utilisant une configuration géométrique pour favoriser les associations de matérias."
+  },
+  "md": 8,
+  "sd": 1,
+  "ss": 2
+ },
+ "9044": {
+  "d": 9,
+  "desc": {
+   "en": "An extraordinary bracelet with a cruciform materia panel. Enhances materia resonance.",
+   "fr": "Un bracelet utilisant une monture cruciforme afin de permettre la résonnance entre matérias."
+  },
+  "md": 9,
+  "sd": 2
+ },
+ "9045": {
+  "desc": {
+   "en": "A pair of wing-shaped earrings with the power to reinvigorate one's mind and body.",
+   "fr": "Des boucles d'oreilles en forme d'ailes qui ont le pouvoir de revigorer la personne qui les porte."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with the Auto-Life status effect."
+   ],
+   "fr": [
+    "Octroie l'effet Revie au début des combats."
+   ]
+  }
+ },
+ "9050": {
+  "desc": {
+   "en": "A magic ring that ensnares the heart and mind of any who look upon it.",
+   "fr": "Une bague magique qui séduit l'âme de ceux qui ont porté leur regard dessus."
+  },
+  "fx": {
+   "en": [
+    "Extends the duration of beneficial status effects applied by wearer."
+   ],
+   "fr": [
+    "Allonge la durée des effets bénéfiques octroyés par le personnage."
+   ]
+  }
+ },
+ "9051": {
+  "desc": {
+   "en": "Wristbands that push the wearer's muscles to their absolute limits.",
+   "fr": "Un poignet qui permet à celui qui le porte d'exploiter le potentiel de ses muscles jusqu'à ses limites."
+  },
+  "fx": {
+   "en": [
+    "Increases strength by 10%."
+   ],
+   "fr": [
+    "Augmente la force de 10%."
+   ]
+  }
+ },
+ "9052": {
+  "desc": {
+   "en": "An industrial-grade bulletproof vest issued to only the most elite of Shinra forces.",
+   "fr": "Un gilet pare-balles réservé aux unités d'élite de la compagnie Shinra."
+  },
+  "fx": {
+   "en": [
+    "Increases vitality by 10%."
+   ],
+   "fr": [
+    "Augmente la constitution de 10%."
+   ]
+  }
+ },
+ "9053": {
+  "desc": {
+   "en": "Extravagant earrings embedded with materia fragments.",
+   "fr": "Une boucle d'oreille de luxe sertie d'un éclat de matéria."
+  },
+  "fx": {
+   "en": [
+    "Increases magic power by 10%."
+   ],
+   "fr": [
+    "Augmente la magie de 10%."
+   ]
+  }
+ },
+ "9054": {
+  "desc": {
+   "en": "A talisman said to have once been in daily use among the Ancients.",
+   "fr": "Un talisman que les Anciens utilisaient paraît-il tous les jours."
+  },
+  "fx": {
+   "en": [
+    "Increases spirit by 10%."
+   ],
+   "fr": [
+    "Augmente l'esprit de 10%."
+   ]
+  }
+ },
+ "9055": {
+  "d": 18,
+  "desc": {
+   "en": "A bangle designed in the image of the great city of Midgar.",
+   "fr": "Un bracelet créé à l'image de la mégalopole de Midgar."
+  },
+  "md": 18,
+  "ss": 1
+ },
+ "9056": {
+  "d": 20,
+  "desc": {
+   "en": "A sleek bangle engraved with the Shinra company logo.",
+   "fr": "Un luxueux bracelet portant le symbole de la compagnie Shinra."
+  },
+  "md": 20,
+  "ss": 2
+ },
+ "9057": {
+  "d": 22,
+  "desc": {
+   "en": "A tacky bangle bearing the don's mark.",
+   "fr": "Un bracelet criard à l'effigie de Don Cornéo."
+  },
+  "md": 22,
+  "sd": 1
+ },
+ "9058": {
+  "desc": {
+   "en": "A belt declaring one's status as a superstar.",
+   "fr": "Une ceinture fabriquée pour quelqu'un digne du titre de superstar."
+  },
+  "fx": {
+   "en": [
+    "Avoid incapacitation once per battle. Does not work against instant death attacks or when HP is at 1."
+   ],
+   "fr": [
+    "Permet d'échapper à l'état inconscient une fois par combat. (Sans effet quand les PV sont égaux à 1 et contre les attaques causant une mort instantanée.)"
+   ]
+  }
+ },
+ "9059": {
+  "desc": {
+   "en": "A beautiful crystal imbued with mako.",
+   "fr": "Un fabuleux cristal dont l'éclat est semblable à celui de la mako."
+  },
+  "fx": {
+   "en": [
+    "Reduces fire, ice, lightning, and wind damage taken."
+   ],
+   "fr": [
+    "Augmente la défense contre les attaques de feu, de glace, de foudre et de vent."
+   ]
+  }
+ },
+ "9060": {
+  "desc": {
+   "en": "A neckpiece that radiates a light powerful enough to forge destiny anew.",
+   "fr": "Un collier dont le puissant éclat semble pouvoir forger un nouveau destin pour celui qui le porte."
+  },
+  "fx": {
+   "en": [
+    "Enter battle with a full limit break gauge.",
+    "Limit break gauge gradually fills during battle."
+   ],
+   "fr": [
+    "Remplit la jauge de Transcendance au maximum en début de combat.",
+    "Remplit petit à petit la jauge de Transcendance en combat."
+   ]
+  }
+ },
+ "9061": {
+  "d": 38,
+  "desc": {
+   "en": "An armband supplied to all elite Wutai operatives.",
+   "fr": "Un bracelet fourni aux membres des forces spéciales du Wutai."
+  },
+  "fx": {
+   "en": [
+    "Doubles amount of AP earned for all materia set to this armor."
+   ],
+   "fr": [
+    "Double les gains de PC des matérias insérées."
+   ]
+  },
+  "md": 38,
+  "sd": 1,
+  "ss": 1
+ },
+ "9062": {
+  "d": 42,
+  "desc": {
+   "en": "An armband that allows the wearer to harness uncanny strength. Efficacy enhanced when worn with the accessories Gozu drive or Mezu drive.",
+   "fr": "Un bracelet qui octroie une force surnaturelle quand il est utilisé conjointement avec une puce d'oni rouge ou une puce d'oni bleu."
+  },
+  "fx": {
+   "en": [
+    "Grants preternatural strength when paired with accessories Gozu drive or Mezu drive."
+   ],
+   "fr": [
+    "Octroie une force surnaturelle quand il est utilisé conjointement avec une puce d'oni rouge ou une puce d'oni bleu."
+   ]
+  },
+  "md": 42,
+  "sd": 1,
+  "ss": 2
+ },
+ "9063": {
+  "d": 44,
+  "desc": {
+   "en": "An unembellished band designed to facilitate materia improvement.",
+   "fr": "Un bracelet de simple facture qui facilite grandement l'évolution des matérias."
+  },
+  "fx": {
+   "en": [
+    "Triples amount of AP earned for all materia set to this armor."
+   ],
+   "fr": [
+    "Triple les gains de PC des matérias insérées."
+   ]
+  },
+  "md": 44,
+  "ss": 1
+ },
+ "9064": {
+  "d": 46,
+  "desc": {
+   "en": "An elegant piece of armor touched by the saving grace of an undying feathered creature.",
+   "fr": "Un magnifique bracelet qui a reçu la bénédiction d'une créature immortelle."
+  },
+  "fx": {
+   "en": [
+    "Avoid incapacitation once per battle. Does not work against instant death attacks or when HP is at 1."
+   ],
+   "fr": [
+    "Permet d'échapper à l'état inconscient une fois par combat. (Sans effet quand les PV sont égaux à 1 et contre les attaques causant une mort instantanée.)"
+   ]
+  },
+  "md": 46,
+  "ss": 3
+ },
+ "9065": {
+  "desc": {
+   "en": "A bracelet made of woven fabric representing the bonds of friendship.",
+   "fr": "Un accessoire fait de fils tressés qui symbolisent des liens d'amitié profonds."
+  },
+  "fx": {
+   "en": [
+    "Reduces ATB cost for synergized abilities."
+   ],
+   "fr": [
+    "Réduit le coût en ATB des attaques synchronisées."
+   ]
+  }
+ },
+ "9066": {
+  "desc": {
+   "en": "A charming hair clip imbued with sacred orisons.",
+   "fr": "Un joli accessoire pour cheveux béni par une prière sacrée."
+  },
+  "fx": {
+   "en": [
+    "Prevents detrimental status effects.",
+    "Makes it harder to be interrupted while casting magic."
+   ],
+   "fr": [
+    "Protège des altérations d'état.",
+    "Réduit les chances d'être interrompu pendant l'utilisation d'un sort."
+   ]
+  }
+ },
+ "9067": {
+  "desc": {
+   "en": "A memory module containing the data of a demon capable of terrible ferocity. Used with a chthonian armlet.",
+   "fr": "Une puce mémoire contenant les données d'un démon à la peau rouge. À utiliser avec un bracelet démonique."
+  },
+  "fx": {
+   "en": [
+    "<color=red>Only effective when a chthonian armlet is equipped.</color>",
+    "Increases damage dealt proportional to character's current HP."
+   ],
+   "fr": [
+    "<color=red>* Cet accessoire n'a d'effet que quand il est utilisé avec un bracelet démonique.</color>",
+    "Augmente les dégâts infligés : plus les PV sont élevés, plus les dégâts sont importants."
+   ]
+  }
+ },
+ "9068": {
+  "desc": {
+   "en": "A memory module containing the data of a demon capable of terrifying sorcery. Used with a chthonian armlet.",
+   "fr": "Une puce mémoire contenant les données d'un démon à la peau bleue. À utiliser avec un bracelet démonique."
+  },
+  "fx": {
+   "en": [
+    "<color=red>Only effective when a chthonian armlet is equipped.</color>",
+    "Increases damage dealt inversely proportional to character's current MP."
+   ],
+   "fr": [
+    "<color=red>* Cet accessoire n'a d'effet que quand il est utilisé avec un bracelet démonique.</color>",
+    "Augmente les dégâts infligés : plus les PM sont bas, plus les dégâts sont importants."
+   ]
+  }
+ },
+ "9069": {
+  "fx": {
+   "en": [
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9070": {
+  "fx": {
+   "en": [
+    "Increases vitality by 5%."
+   ],
+   "fr": [
+    "Augmente la constitution de 5%."
+   ]
+  }
+ },
+ "9071": {
+  "fx": {
+   "en": [
+    "Increases magic power by 5%."
+   ],
+   "fr": [
+    "Augmente la magie de 5%."
+   ]
+  }
+ },
+ "9072": {
+  "fx": {
+   "en": [
+    "Increases spirit by 5%."
+   ],
+   "fr": [
+    "Augmente l'esprit de 5%."
+   ]
+  }
+ },
+ "9073": {
+  "fx": {
+   "en": [
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9074": {
+  "fx": {
+   "en": [
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9075": {
+  "fx": {
+   "en": [
+    "Increases strength by 5%."
+   ],
+   "fr": [
+    "Augmente la force de 5%."
+   ]
+  }
+ },
+ "9076": {
+  "d": 10,
+  "fx": {
+   "en": [
+    "Increases vitality by 5%."
+   ],
+   "fr": [
+    "Augmente la constitution de 5%."
+   ]
+  },
+  "md": 10,
+  "ss": 2
+ },
+ "9579": {
+  "a": 52,
+  "desc": {
+   "en": "A numinous staff inside which a shaman is said to have sealed a great evil.",
+   "fr": "Un mystérieux bâton dans lequel un hermite aurait emprisonné l'esprit d'une entité démoniaque."
+  },
+  "ma": 56,
+  "ss": 3
+ }
+}
