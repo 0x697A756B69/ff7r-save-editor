@@ -47,4 +47,5 @@ pub use model::{
 pub use save::{MAX_FILE_LEN, SaveFile};
 pub use write::{
     GAME_PROCESS_NAME, ProcessProbe, Step, SystemProbe, WriteError, WriteReport, write_safely,
+    write_with_probe,
 };

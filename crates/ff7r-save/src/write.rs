@@ -284,6 +284,22 @@ pub fn write_safely(
     write_impl(save, target, backup_dir, &SystemProbe, now, None)
 }
 
+/// Same as [`write_safely`] with a caller-supplied process probe (for tests of callers).
+///
+/// # Errors
+/// A [`WriteError`]; the target is unchanged when an error is returned.
+pub fn write_with_probe(
+    save: &SaveFile,
+    target: &Path,
+    backup_dir: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<WriteReport, WriteError> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
+    write_impl(save, target, backup_dir, probe, now, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
