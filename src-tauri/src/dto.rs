@@ -7,6 +7,8 @@ use serde::Serialize;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveDto {
+    /// Opaque handle the UI passes back to edit this file; 0 until the backend sets it.
+    pub handle: u32,
     /// File name only.
     pub file_name: String,
     /// `slot` or `settings`.
@@ -289,6 +291,13 @@ impl SlotDto {
 }
 
 impl SaveDto {
+    /// Returns the DTO with the handle the UI will use to edit this file.
+    #[must_use]
+    pub fn with_handle(mut self, handle: u32) -> Self {
+        self.handle = handle;
+        self
+    }
+
     /// Builds the DTO of `save`, whose file name is `file_name`.
     ///
     /// # Errors
@@ -298,6 +307,7 @@ impl SaveDto {
         let writable = save.is_writable();
         match save.kind() {
             FileKind::Settings => Ok(Self {
+                handle: 0,
                 file_name,
                 kind: "settings",
                 writable,
@@ -309,6 +319,7 @@ impl SaveDto {
                 let slot = save.slot().map_err(|e| e.to_string())?;
                 let issues = slot.check().iter().map(ToString::to_string).collect();
                 Ok(Self {
+                    handle: 0,
                     file_name,
                     kind: "slot",
                     writable,
@@ -335,6 +346,7 @@ mod tests {
         assert_eq!(slot.progress.chapter_number, 2);
         let json = serde_json::to_string(&dto).unwrap();
         assert!(json.contains("\"fileName\""));
+        assert!(json.contains("\"handle\":0"));
         assert!(json.contains("\"playTimeSeconds\""));
         assert!(json.contains("\"protectionMateria\""));
         assert!(
@@ -342,5 +354,6 @@ mod tests {
                 .iter()
                 .all(|c| c.protection_materia.len() <= 8)
         );
+        assert_eq!(dto.with_handle(7).handle, 7);
     }
 }

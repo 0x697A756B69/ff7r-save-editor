@@ -1,7 +1,8 @@
-//! Tauri backend of the unofficial FF7 Remake save editor (read-only, milestone M4).
+//! Tauri backend of the unofficial FF7 Remake save editor.
 //!
-//! No command writes anything. Files are opened only through paths the backend
-//! itself obtained: the native dialog or the detected save folder.
+//! Files are opened only through paths the backend itself obtained: the native dialog or the
+//! detected save folder. Edit commands refuse to run until the UI has unlocked write mode, and
+//! every write goes through the library's safe path (see `editing`).
 #![cfg_attr(
     test,
     allow(
@@ -16,24 +17,29 @@
 mod access;
 mod detect;
 mod dto;
+mod editing;
 mod portraits;
 
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use ff7r_save::SaveFile;
+use ff7r_save::{SaveFile, SystemProbe};
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use access::{AllowList, AppError};
 use detect::SaveLocation;
 use dto::SaveDto;
+use editing::EditOutcome;
 use portraits::PortraitDto;
 
 /// Shared state: the paths the UI is allowed to open.
 #[derive(Default)]
 struct AppState {
     allowed: Mutex<AllowList>,
+    /// Set by the UI after the user confirmed; edit commands refuse while it is false.
+    write_enabled: AtomicBool,
 }
 
 fn lock(state: &AppState) -> Result<std::sync::MutexGuard<'_, AllowList>, AppError> {
@@ -70,7 +76,7 @@ fn detect_saves(
 #[tauri::command]
 fn open_save(handle: u32, state: State<'_, AppState>) -> Result<SaveDto, AppError> {
     let path = lock(&state)?.resolve(handle)?;
-    load(&path)
+    load(&path).map(|d| d.with_handle(handle))
 }
 
 /// Asks the user for a file with the native dialog, then opens it.
@@ -91,8 +97,8 @@ async fn pick_save(
     let path = file
         .into_path()
         .map_err(|_| AppError::new("not_allowed", "not a local path"))?;
-    let (_, canonical) = lock(&state)?.authorize(&path)?;
-    load(&canonical).map(Some)
+    let (handle, canonical) = lock(&state)?.authorize(&path)?;
+    load(&canonical).map(|d| Some(d.with_handle(handle)))
 }
 
 /// Folder holding the user's own portrait images: `portraits/` at the repository
@@ -116,6 +122,46 @@ fn load_portraits(app: tauri::AppHandle) -> Vec<PortraitDto> {
     portraits_dir(&app).map_or_else(Vec::new, |d| portraits::load_dir(&d))
 }
 
+/// Folder receiving the backups made before each write: `backups/` at the repository root in
+/// development, the application data folder in production.
+fn backups_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    if cfg!(debug_assertions) {
+        Some(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("backups"),
+        )
+    } else {
+        app.path().app_data_dir().ok().map(|d| d.join("backups"))
+    }
+}
+
+/// Unlocks or locks write mode. The state is not persisted: the app starts read-only.
+#[tauri::command]
+fn set_write_mode(enabled: bool, state: State<'_, AppState>) -> bool {
+    state.write_enabled.store(enabled, Ordering::SeqCst);
+    enabled
+}
+
+/// Sets the gil of an opened save and writes it back with a backup.
+#[tauri::command]
+fn edit_gil(
+    handle: u32,
+    value: i32,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::edit_gil(&path, value, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Starts the application.
 ///
 /// # Panics
@@ -128,7 +174,9 @@ pub fn run() {
             detect_saves,
             open_save,
             pick_save,
-            load_portraits
+            load_portraits,
+            set_write_mode,
+            edit_gil
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {
