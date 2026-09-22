@@ -23,6 +23,7 @@ const chars: CharacterDto[] = [
 
 /** Synthetic save used only in the browser preview. */
 export const demoSave: SaveDto = {
+  handle: 1,
   fileName: 'ff7remake000.sav',
   kind: 'slot',
   writable: true,

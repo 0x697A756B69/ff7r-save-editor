@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { AppError, SaveDto, SaveLocation } from './types';
+import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
+import { GIL_MAX } from './edit';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
 
@@ -20,6 +21,21 @@ export async function detectSaves(): Promise<SaveLocation[]> {
 
 export async function openSave(handle: number): Promise<SaveDto> {
   return isDemo ? demoSave : invoke<SaveDto>('open_save', { handle });
+}
+
+/** Unlocks or locks writing in the backend (it refuses edits while locked). */
+export async function setWriteMode(enabled: boolean): Promise<boolean> {
+  return isDemo ? enabled : invoke<boolean>('set_write_mode', { enabled });
+}
+
+/** Sets the gil of an opened save. In the browser preview it only simulates the result. */
+export async function editGil(current: SaveDto, value: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!Number.isInteger(value) || value < 0 || value > GIL_MAX) throw { code: 'out_of_range', detail: `0..=${GIL_MAX}` };
+    const slot = current.slot ? { ...current.slot, gil: value } : null;
+    return { save: { ...current, slot }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('edit_gil', { handle: current.handle, value });
 }
 
 /** Native file dialog (driven by the backend). Resolves to null if cancelled. */

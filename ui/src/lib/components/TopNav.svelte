@@ -1,9 +1,11 @@
 <script lang="ts">
   import Lock from '@lucide/svelte/icons/lock';
+  import PenLine from '@lucide/svelte/icons/pen-line';
   import X from '@lucide/svelte/icons/x';
   import { app } from '../state.svelte';
   import { LANGS, type Lang } from '../i18n';
   import type { Section } from '../types';
+  import ConfirmWrite from './ConfirmWrite.svelte';
 
   const order: Section[] = ['overview', 'gear', 'characters', 'items', 'materia', 'progress', 'about'];
 </script>
@@ -21,9 +23,14 @@
     <select value={app.lang} aria-label={app.t.language} onchange={(e) => app.setLang(e.currentTarget.value as Lang)}>
       {#each LANGS as l (l)}<option value={l}>{l.toUpperCase()}</option>{/each}
     </select>
-    <span class="flex items-center gap-1" title={app.t.readOnlyHint}><Lock size={13} aria-hidden="true" />{app.t.readOnly}</span>
+    {#if app.writeEnabled}
+      <button type="button" class="flex items-center gap-1 text-[var(--warm)]" title={app.t.write.onHint} onclick={() => app.setWrite(false)}><PenLine size={13} aria-hidden="true" />{app.t.write.on}</button>
+    {:else}
+      <button type="button" class="flex items-center gap-1" title={app.t.readOnlyHint} disabled={!app.save?.writable} onclick={() => (app.confirmingWrite = true)}><Lock size={13} aria-hidden="true" />{app.t.readOnly}</button>
+    {/if}
     {#if app.save}
       <button type="button" onclick={() => app.close()} aria-label="Close" title={app.save.fileName}><X size={15} /></button>
     {/if}
   </span>
 </nav>
+<ConfirmWrite bind:open={app.confirmingWrite} />

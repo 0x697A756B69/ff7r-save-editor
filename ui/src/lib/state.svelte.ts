@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -29,6 +29,14 @@ class AppState {
   locations = $state<SaveLocation[]>([]);
   error = $state<AppError | null>(null);
   busy = $state(false);
+  /** Writing is off at every launch; the user must turn it on (the backend refuses edits until then). */
+  writeEnabled = $state(false);
+  /** The write-mode confirmation dialog is open. */
+  confirmingWrite = $state(false);
+  /** Message of the last successful edit, shown next to the edited value. */
+  notice = $state<string | null>(null);
+  /** Error of the last edit attempt (the open-file screen uses `error`). */
+  editError = $state<AppError | null>(null);
   selectedCharacter = $state<number | null>(null);
   portraits = $state<Record<string, string>>({});
   readonly demo = isDemo;
@@ -85,10 +93,13 @@ class AppState {
     void loadPortraits().then((p) => { this.portraits = indexPortraits(p); });
     try { this.locations = await detectSaves(); } catch (e) { this.error = toAppError(e); }
     // Browser preview only: `#characters` etc. opens the synthetic save on that section.
-    const wanted = location.hash.slice(1) as Section;
+    // `#overview+write` also turns write mode on, `#overview+confirm` shows the confirmation dialog.
+    const [wanted, ...flags] = location.hash.slice(1).split('+') as [Section, ...string[]];
     if (this.demo && wanted) {
       await this.open(1);
       this.section = wanted;
+      if (flags.includes('write')) await this.setWrite(true);
+      if (flags.includes('confirm')) this.confirmingWrite = true;
     }
   }
 
@@ -105,9 +116,48 @@ class AppState {
     }
   }
 
+  /** Turns write mode on or off. Resolves true if the mode is now on. */
+  async setWrite(on: boolean): Promise<boolean> {
+    this.editError = null;
+    this.notice = null;
+    try {
+      this.writeEnabled = await setWriteMode(on);
+    } catch (e) {
+      this.writeEnabled = false;
+      this.editError = toAppError(e);
+    }
+    return this.writeEnabled;
+  }
+
+  /** Writes a new gil value to the open save; the screen then shows the file as re-read from disk. */
+  async setGil(value: number): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await editGil(this.save, value);
+      this.save = out.save;
+      this.notice = fill(this.t.write.done, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
   open(handle: number): Promise<void> { return this.run(() => openSave(handle)); }
   pick(): Promise<void> { return this.run(() => pickSave()); }
-  close(): void { this.save = null; this.error = null; this.query = ''; }
+  close(): void {
+    if (this.writeEnabled) void this.setWrite(false);
+    this.save = null;
+    this.error = null;
+    this.editError = null;
+    this.notice = null;
+    this.query = '';
+  }
 }
 
 export const app = new AppState();

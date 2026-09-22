@@ -44,6 +44,8 @@ export interface SlotDto {
   chapter: ChapterDto | null;
 }
 export interface SaveDto {
+  /** Opaque handle passed back to the backend to edit this file. */
+  handle: number;
   fileName: string;
   kind: 'slot' | 'settings';
   writable: boolean;
@@ -52,6 +54,8 @@ export interface SaveDto {
   slot: SlotDto | null;
 }
 export interface AppError { code: string; detail: string }
+/** Result of an edit: the file re-read from disk and the name of the backup made before writing. */
+export interface EditOutcome { save: SaveDto; backup: string | null }
 
 /** Inventory categories as stored in the save. */
 export const CAT = { consumable: 0, currency: 1, keyItem: 2, armor: 8, accessory: 9, music: 10 } as const;
