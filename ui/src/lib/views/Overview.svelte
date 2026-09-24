@@ -5,6 +5,7 @@
   import { app } from '../state.svelte';
   import { fill } from '../i18n';
   import { formatNumber, formatPlayTime } from '../format';
+  import { parseGil } from '../edit';
   import MenuList from '../components/MenuList.svelte';
   import Art from '../components/Art.svelte';
 
@@ -19,6 +20,23 @@
   let sel = $state<string | number | null>(null);
   $effect(() => { sel = app.current?.id ?? null; });
   $effect(() => { if (typeof sel === 'number') app.selectedCharacter = sel; });
+
+  /** The gil row becomes an input only while writing is on and the library considers the file safe to write. */
+  const canEdit = $derived(app.writeEnabled && !!app.save?.writable && slot?.gil !== null && slot?.gil !== undefined);
+  let gilText = $state('');
+  let localMsg = $state<string | null>(null);
+  $effect(() => { gilText = slot?.gil === null || slot?.gil === undefined ? '' : String(slot.gil); });
+  const errorText = (code: string) => (app.t.errors as Record<string, string>)[code] ?? app.t.errors.unknown;
+  const gilMessage = $derived(app.editError ? errorText(app.editError.code) : (localMsg ?? app.notice));
+
+  async function applyGil(e: Event) {
+    e.preventDefault();
+    localMsg = null;
+    const value = parseGil(gilText);
+    if (value === null) { localMsg = app.t.write.gilInvalid; return; }
+    if (value === slot?.gil) { localMsg = app.t.write.gilUnchanged; return; }
+    await app.setGil(value);
+  }
 </script>
 
 <div class="col-left">
@@ -34,7 +52,22 @@
     <h2 class="pane-title">{fill(app.t.overview.chapter, { n: slot.progress.chapterNumber })}{#if slot.progress.zoneName}<span class="ml-4 text-[1.4rem] text-[var(--muted)]">{slot.progress.zoneName}</span>{/if}</h2>
     <p class="pane-label max-w-[32rem]">{app.t.overview.file}</p>
     <ul class="rows">
-      <li class="row"><span>{app.t.overview.gil}</span><span class="val num text-[var(--warm)]">{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}</span></li>
+      <li class="row">
+        <span>{app.t.overview.gil}</span>
+        {#if canEdit}
+          <form class="val gil-edit" onsubmit={applyGil}>
+            <input type="text" inputmode="numeric" autocomplete="off" bind:value={gilText} aria-label={app.t.overview.gil} aria-describedby="gil-help" disabled={app.busy} />
+            <button type="submit" class="btn" disabled={app.busy}>{app.t.write.apply}</button>
+          </form>
+        {:else}
+          <span class="val num text-[var(--warm)]">{slot.gil === null ? '-' : formatNumber(slot.gil, app.lang)}</span>
+        {/if}
+      </li>
+      {#if canEdit || gilMessage}
+        <li class="row gil-note" id="gil-help" aria-live="polite">
+          <span class={app.editError ? 'warn' : ''}>{gilMessage ?? app.t.write.gilRange}</span>
+        </li>
+      {/if}
       <li class="row"><span>{app.t.overview.playTime}</span><span class="val num">{formatPlayTime(slot.progress.playTimeSeconds)}</span></li>
       <li class="row"><span>{app.t.overview.savedAt}</span><span class="val num">{slot.progress.savedAt}</span></li>
       <li class="row"><span>{app.t.overview.controlled}</span><span class="val">{app.name('characters', slot.progress.controlledCharacter)}</span></li>
@@ -53,3 +86,12 @@
     <button type="button" onclick={() => app.pick()} class="btn mt-4"><FolderOpen size={18} /> {app.t.open.another}</button>
   {/if}
 </div>
+
+<style>
+  .gil-edit { display: flex; align-items: center; gap: 0.6rem; }
+  .gil-edit input { width: 11rem; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--warm);
+    background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.5rem; }
+  .gil-edit input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .gil-note { font-size: 1.15rem; color: var(--muted); min-height: 0; }
+  .gil-note .warn { color: var(--warm); }
+</style>
