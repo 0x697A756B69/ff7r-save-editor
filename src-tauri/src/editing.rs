@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use ff7r_save::{EditError, ProcessProbe, SaveFile, WriteError, write_with_probe};
+use ff7r_save::{EditError, ItemId, ProcessProbe, SaveFile, WriteError, write_with_probe};
 use serde::Serialize;
 
 use crate::access::AppError;
@@ -26,6 +26,8 @@ fn edit_error(e: &EditError) -> AppError {
             AppError::new("out_of_range", format!("{min}..={max}"))
         }
         EditError::NotEditable => AppError::new("not_editable", e.to_string()),
+        EditError::UseSetGil => AppError::new("use_set_gil", e.to_string()),
+        EditError::ItemNotFound { .. } => AppError::new("item_not_found", e.to_string()),
         _ => AppError::new("edit_failed", e.to_string()),
     }
 }
@@ -54,9 +56,40 @@ pub fn edit_gil(
     backups: &Path,
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        s.set_gil(value).map(drop).map_err(|e| edit_error(&e))
+    })
+}
+
+/// Sets the quantity of a non-gil item of the save at `path` and writes it back safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`out_of_range`, `item_not_found`, `use_set_gil`,
+/// `game_running`, ...); the file is unchanged on error.
+pub fn edit_item_quantity(
+    path: &Path,
+    item: i32,
+    value: i32,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        s.set_item_quantity(ItemId(item), value)
+            .map(drop)
+            .map_err(|e| edit_error(&e))
+    })
+}
+
+/// Reads the save, applies `edit`, writes it back safely and re-reads it.
+fn apply(
+    path: &Path,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+    edit: impl FnOnce(&mut SaveFile) -> Result<(), AppError>,
+) -> Result<EditOutcome, AppError> {
     let mut save =
         SaveFile::read(path).map_err(|e| AppError::new("invalid_save", e.to_string()))?;
-    save.set_gil(value).map_err(|e| edit_error(&e))?;
+    edit(&mut save)?;
     let report = write_with_probe(&save, path, backups, probe).map_err(|e| write_error(&e))?;
     let reread = SaveFile::read(path).map_err(|e| AppError::new("invalid_save", e.to_string()))?;
     let name = path
@@ -130,6 +163,71 @@ mod tests {
             let e = edit_gil(&p, v, &d.join("backups"), &Probe(None)).unwrap_err();
             assert_eq!(e.code, "out_of_range");
         }
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    fn qty(out: &EditOutcome, id: i32) -> Option<i32> {
+        out.save
+            .slot
+            .as_ref()?
+            .inventory
+            .iter()
+            .find(|i| i.item_id == id)
+            .map(|i| i.quantity)
+    }
+
+    #[test]
+    fn edits_item_quantity_backs_up_and_reads_back() {
+        let d = scratch("qty-ok");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let out = edit_item_quantity(&p, 1, 77, &d.join("backups"), &Probe(None)).unwrap();
+        assert_eq!(qty(&out, 1), Some(77));
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(d.join("backups").join(name)).unwrap(), before);
+        assert_ne!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn item_quantity_unknown_item() {
+        let d = scratch("qty-nf");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let e = edit_item_quantity(&p, 777, 5, &d.join("b"), &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "item_not_found");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn item_quantity_out_of_range() {
+        let d = scratch("qty-range");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        for v in [0, 100] {
+            let e = edit_item_quantity(&p, 1, v, &d.join("b"), &Probe(None)).unwrap_err();
+            assert_eq!(e.code, "out_of_range");
+        }
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn item_quantity_refused_while_game_runs() {
+        let d = scratch("qty-run");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let probe = Probe(Some("ff7remake_.exe"));
+        let e = edit_item_quantity(&p, 1, 5, &d.join("b"), &probe).unwrap_err();
+        assert_eq!(e.code, "game_running");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn item_quantity_refuses_gil_id() {
+        let d = scratch("qty-gil");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let e = edit_item_quantity(&p, 20, 5, &d.join("b"), &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "use_set_gil");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }
 

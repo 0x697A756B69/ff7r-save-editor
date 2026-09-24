@@ -18,6 +18,7 @@ mod access;
 mod detect;
 mod dto;
 mod editing;
+mod folders;
 mod portraits;
 
 use std::path::Path;
@@ -162,6 +163,50 @@ fn edit_gil(
     })
 }
 
+/// Sets the quantity of a non-gil item of an opened save and writes it back with a backup.
+#[tauri::command]
+fn edit_item_quantity(
+    handle: u32,
+    item_id: i32,
+    value: i32,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::edit_item_quantity(&path, item_id, value, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
+/// Opens the saves folder (of the file behind `handle`) or the backups folder in the system
+/// file manager. The UI sends a kind, never a path.
+#[tauri::command]
+fn open_folder(
+    kind: String,
+    handle: Option<u32>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), AppError> {
+    let file = match handle {
+        Some(h) if kind == "saves" => Some(lock(&state)?.resolve(h)?),
+        _ => None,
+    };
+    let backups = if kind == "backups" {
+        let dir = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+        std::fs::create_dir_all(&dir).map_err(|e| AppError::new("io", e.kind().to_string()))?;
+        Some(dir)
+    } else {
+        None
+    };
+    let dir = folders::resolve_folder(&kind, file.as_deref(), backups.as_deref())?;
+    folders::open_dir(&dir)
+}
+
 /// Starts the application.
 ///
 /// # Panics
@@ -176,7 +221,9 @@ pub fn run() {
             pick_save,
             load_portraits,
             set_write_mode,
-            edit_gil
+            edit_gil,
+            edit_item_quantity,
+            open_folder
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {
