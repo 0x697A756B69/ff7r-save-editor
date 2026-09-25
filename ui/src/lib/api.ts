@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX } from './edit';
+import { GIL_MAX, QUANTITY_MAX } from './edit';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
 
@@ -36,6 +36,24 @@ export async function editGil(current: SaveDto, value: number): Promise<EditOutc
     return { save: { ...current, slot }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_gil', { handle: current.handle, value });
+}
+
+/** Sets the quantity of an inventory entry. In the browser preview it only simulates the result. */
+export async function editItemQuantity(current: SaveDto, itemId: number, value: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!Number.isInteger(value) || value < 1 || value > QUANTITY_MAX) throw { code: 'out_of_range', detail: `1..=${QUANTITY_MAX}` };
+    const inv = current.slot?.inventory ?? [];
+    if (!current.slot || !inv.some((i) => i.itemId === itemId)) throw { code: 'item_not_found', detail: String(itemId) };
+    const slot = { ...current.slot, inventory: inv.map((i) => (i.itemId === itemId ? { ...i, quantity: value } : i)) };
+    return { save: { ...current, slot }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('edit_item_quantity', { handle: current.handle, itemId, value });
+}
+
+/** Opens the save or backup folder in the file explorer. No-op in the browser preview. */
+export async function openFolder(kind: 'saves' | 'backups', handle?: number): Promise<void> {
+  if (isDemo) return;
+  await invoke<void>('open_folder', { kind, handle });
 }
 
 /** Native file dialog (driven by the backend). Resolves to null if cancelled. */

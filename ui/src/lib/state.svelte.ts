@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -145,6 +145,34 @@ class AppState {
       return false;
     } finally {
       this.busy = false;
+    }
+  }
+
+  /** Writes a new quantity for an inventory item. */
+  async setQuantity(itemId: number, value: number): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await editItemQuantity(this.save, itemId, value);
+      this.save = out.save;
+      this.notice = fill(this.t.write.qtyDone, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async openFolder(kind: 'saves' | 'backups'): Promise<void> {
+    this.editError = null;
+    try {
+      await openFolder(kind, kind === 'saves' ? this.save?.handle : undefined);
+    } catch (e) {
+      this.editError = toAppError(e);
     }
   }
 

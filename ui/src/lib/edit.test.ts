@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIL_MAX, parseGil } from './edit';
+import { GIL_MAX, parseGil, parseQuantity } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -12,5 +12,15 @@ describe('parseGil', () => {
     for (const bad of ['', ' ', '-1', '1.5', '1e3', '10000000', '99999999', 'abc', '12a']) {
       expect(parseGil(bad), bad).toBeNull();
     }
+  });
+});
+
+describe('parseQuantity', () => {
+  it('accepts 1..99', () => {
+    expect(parseQuantity('1')).toBe(1);
+    expect(parseQuantity(' 9 9 ')).toBe(99);
+  });
+  it('rejects the rest', () => {
+    for (const bad of ['', '0', '100', '-1', '1.5', 'abc', '007x']) expect(parseQuantity(bad), bad).toBeNull();
   });
 });
