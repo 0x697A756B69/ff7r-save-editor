@@ -1,5 +1,6 @@
 <script lang="ts">
   import FolderOpen from '@lucide/svelte/icons/folder-open';
+  import Archive from '@lucide/svelte/icons/archive';
   import FileText from '@lucide/svelte/icons/file';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import { app } from '../state.svelte';
@@ -37,5 +38,7 @@
   </ul>
   <p class="mt-3 max-w-[32rem] px-1 text-[1.15rem] text-[var(--muted)]">{app.t.open.intro}</p>
   <button type="button" disabled={app.busy} onclick={() => app.pick()} class="btn btn-primary mt-4"><FolderOpen size={18} /> {app.t.open.button}</button>
+  <button type="button" onclick={() => app.openFolder('backups')} class="btn mt-4 ml-3"><Archive size={18} /> {app.t.open.openBackups}</button>
+  {#if app.editError}<p role="alert" class="mt-2 px-1 text-[1.15rem] text-[var(--warm)]">{errorText(app.editError.code)}</p>{/if}
   {#if app.demo}<p class="mt-3 px-1 text-[1.05rem] text-[var(--muted)]">{app.t.open.demo}</p>{/if}
 </div>
