@@ -37,8 +37,11 @@
     {#if app.locations.length === 0}<li class="row text-[var(--muted)]">{app.t.open.none}</li>{/if}
   </ul>
   <p class="mt-3 max-w-[32rem] px-1 text-[1.15rem] text-[var(--muted)]">{app.t.open.intro}</p>
-  <button type="button" disabled={app.busy} onclick={() => app.pick()} class="btn btn-primary mt-4"><FolderOpen size={18} /> {app.t.open.button}</button>
-  <button type="button" onclick={() => app.openFolder('backups')} class="btn mt-4 ml-3"><Archive size={18} /> {app.t.open.openBackups}</button>
+  <div class="mt-4 flex flex-wrap gap-3">
+    <button type="button" disabled={app.busy} onclick={() => app.pick()} class="btn btn-primary"><FolderOpen size={18} /> {app.t.open.button}</button>
+    <button type="button" onclick={() => app.openFolder('saves')} class="btn"><FolderOpen size={18} /> {app.t.open.openSaves}</button>
+    <button type="button" onclick={() => app.openFolder('backups')} class="btn"><Archive size={18} /> {app.t.open.openBackups}</button>
+  </div>
   {#if app.editError}<p role="alert" class="mt-2 px-1 text-[1.15rem] text-[var(--warm)]">{errorText(app.editError.code)}</p>{/if}
   {#if app.demo}<p class="mt-3 px-1 text-[1.05rem] text-[var(--muted)]">{app.t.open.demo}</p>{/if}
 </div>

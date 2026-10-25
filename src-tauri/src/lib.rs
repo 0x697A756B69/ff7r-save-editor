@@ -183,8 +183,8 @@ fn edit_item_quantity(
     })
 }
 
-/// Opens the saves folder (of the file behind `handle`) or the backups folder in the system
-/// file manager. The UI sends a kind, never a path.
+/// Opens the saves folder (of the file behind `handle`, else the detected game folder) or the
+/// backups folder in the system file manager. The UI sends a kind, never a path.
 #[tauri::command]
 fn open_folder(
     kind: String,
@@ -192,9 +192,17 @@ fn open_folder(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
-    let file = match handle {
-        Some(h) if kind == "saves" => Some(lock(&state)?.resolve(h)?),
-        _ => None,
+    let saves = if kind == "saves" {
+        match handle {
+            Some(h) => lock(&state)?.resolve(h)?.parent().map(std::path::Path::to_path_buf),
+            None => app
+                .path()
+                .document_dir()
+                .ok()
+                .and_then(|d| folders::game_save_dir(&d)),
+        }
+    } else {
+        None
     };
     let backups = if kind == "backups" {
         let dir = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
@@ -203,7 +211,7 @@ fn open_folder(
     } else {
         None
     };
-    let dir = folders::resolve_folder(&kind, file.as_deref(), backups.as_deref())?;
+    let dir = folders::resolve_folder(&kind, saves.as_deref(), backups.as_deref())?;
     folders::open_dir(&dir)
 }
 

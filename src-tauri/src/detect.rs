@@ -22,7 +22,7 @@ pub struct SaveFileEntry {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveLocation {
-    /// `steam`, `epic` or `other`.
+    /// `steam`, `epic`, `gog` or `other`.
     pub store: String,
     /// Masked account folder name (never the real ID).
     pub account: String,
@@ -38,6 +38,8 @@ fn store_of(dir_name: &str) -> Option<(&'static str, &'static str)> {
         Some(("steam", "<SteamID64>"))
     } else if lower.starts_with("epic") || lower == "egs" {
         Some(("epic", "<AccountID>"))
+    } else if lower.starts_with("gog") {
+        Some(("gog", "<AccountID>"))
     } else {
         None
     }
