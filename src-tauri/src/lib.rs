@@ -19,6 +19,7 @@ mod detect;
 mod dto;
 mod editing;
 mod folders;
+mod materia_edit;
 mod portraits;
 
 use std::path::Path;
@@ -183,6 +184,28 @@ fn edit_item_quantity(
     })
 }
 
+/// Sets the level and/or AP of a materia (table index `slot`) of an opened save and writes it
+/// back with a backup.
+#[tauri::command]
+fn edit_materia(
+    handle: u32,
+    slot: usize,
+    level: Option<i32>,
+    ap: Option<i32>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::edit_materia(&path, slot, level, ap, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Opens the saves folder (of the file behind `handle`, else the detected game folder) or the
 /// backups folder in the system file manager. The UI sends a kind, never a path.
 #[tauri::command]
@@ -231,6 +254,7 @@ pub fn run() {
             set_write_mode,
             edit_gil,
             edit_item_quantity,
+            edit_materia,
             open_folder
         ])
         .run(tauri::generate_context!());

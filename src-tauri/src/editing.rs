@@ -80,6 +80,26 @@ pub fn edit_item_quantity(
     })
 }
 
+/// Sets the level and/or AP of the materia at table index `slot` of the save at `path` and
+/// writes it back safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`out_of_range`, `materia_not_found`, `game_running`,
+/// ...); the file is unchanged on error.
+pub fn edit_materia(
+    path: &Path,
+    slot: usize,
+    level: Option<i32>,
+    ap: Option<i32>,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::materia_edit::set_materia(s, slot, level, ap)?;
+        Ok(())
+    })
+}
+
 /// Reads the save, applies `edit`, writes it back safely and re-reads it.
 fn apply(
     path: &Path,
@@ -228,6 +248,51 @@ mod tests {
         let before = std::fs::read(&p).unwrap();
         let e = edit_item_quantity(&p, 20, 5, &d.join("b"), &Probe(None)).unwrap_err();
         assert_eq!(e.code, "use_set_gil");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    /// Fixture with a materia at table index 5 in block 0 (block 19 keeps the empty entry).
+    fn materia_fixture(dir: &Path) -> PathBuf {
+        let p = fixture(dir);
+        let mut img = std::fs::read(&p).unwrap();
+        let e = 0x28 + 0x1818 + 5 * 0x20;
+        img[e..e + 4].copy_from_slice(&[2, 9, 1, 0]);
+        img[e + 4..e + 8].copy_from_slice(&10_001_i32.to_le_bytes());
+        img[e + 8..e + 12].copy_from_slice(&500_i32.to_le_bytes());
+        img[e + 0x18..e + 0x1C].copy_from_slice(&1_i32.to_le_bytes());
+        std::fs::write(&p, img).unwrap();
+        p
+    }
+
+    fn materia_of(out: &EditOutcome) -> (u8, i32) {
+        let m = out.save.slot.as_ref().unwrap().materia.iter().find(|m| m.slot == 5).unwrap();
+        (m.level, m.ap)
+    }
+
+    #[test]
+    fn edits_materia_backs_up_and_reads_back() {
+        let d = scratch("mat-ok");
+        let p = materia_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let out = edit_materia(&p, 5, Some(3), Some(1200), &d.join("b"), &Probe(None)).unwrap();
+        assert_eq!(materia_of(&out), (3, 1200));
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(d.join("b").join(name)).unwrap(), before);
+        assert_ne!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn materia_errors_leave_the_file() {
+        let d = scratch("mat-err");
+        let p = materia_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let e = edit_materia(&p, 5, Some(9), None, &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "out_of_range");
+        let e = edit_materia(&p, 6, Some(2), None, &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "materia_not_found");
+        let e = edit_materia(&p, 5, Some(2), None, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }
 

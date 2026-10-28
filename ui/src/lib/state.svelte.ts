@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -158,6 +158,25 @@ class AppState {
       const out = await editItemQuantity(this.save, itemId, value);
       this.save = out.save;
       this.notice = fill(this.t.write.qtyDone, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Writes a new level and AP for a materia (table index `slot`). */
+  async setMateria(slot: number, level: number, ap: number): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await editMateria(this.save, slot, level, ap);
+      this.save = out.save;
+      this.notice = fill(this.t.write.matDone, { file: out.backup ?? '-' });
       return true;
     } catch (e) {
       this.editError = toAppError(e);

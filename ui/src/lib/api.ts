@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX } from './edit';
+import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX } from './edit';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
 
@@ -48,6 +48,19 @@ export async function editItemQuantity(current: SaveDto, itemId: number, value: 
     return { save: { ...current, slot }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_item_quantity', { handle: current.handle, itemId, value });
+}
+
+/** Sets the level and AP of a materia (table index `slot`). In the browser preview it only simulates the result. */
+export async function editMateria(current: SaveDto, slot: number, level: number, ap: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!Number.isInteger(level) || level < 1 || level > MATERIA_LEVEL_MAX) throw { code: 'out_of_range', detail: `1..=${MATERIA_LEVEL_MAX}` };
+    if (!Number.isInteger(ap) || ap < 0 || ap > MATERIA_AP_MAX) throw { code: 'out_of_range', detail: `0..=${MATERIA_AP_MAX}` };
+    const list = current.slot?.materia ?? [];
+    if (!current.slot || !list.some((m) => m.slot === slot)) throw { code: 'materia_not_found', detail: String(slot) };
+    const materia = list.map((m) => (m.slot === slot ? { ...m, level, ap } : m));
+    return { save: { ...current, slot: { ...current.slot, materia } }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('edit_materia', { handle: current.handle, slot, level, ap });
 }
 
 /** Opens the save or backup folder in the file explorer. No-op in the browser preview. */
