@@ -8,6 +8,7 @@ use ff7r_save::{EditError, ItemId, ProcessProbe, SaveFile, WriteError, write_wit
 use serde::Serialize;
 
 use crate::access::AppError;
+use crate::character_edit::CharacterEdit;
 use crate::dto::SaveDto;
 
 /// Result of a successful edit: the save as re-read from disk and the backup it made.
@@ -96,6 +97,25 @@ pub fn edit_materia(
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
         *s = crate::materia_edit::set_materia(s, slot, level, ap)?;
+        Ok(())
+    })
+}
+
+/// Sets level, HP, MP and/or experience of character `id` of the save at `path` and writes it
+/// back safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`out_of_range`, `character_unavailable`,
+/// `character_not_found`, `game_running`, ...); the file is unchanged on error.
+pub fn edit_character(
+    path: &Path,
+    id: usize,
+    changes: CharacterEdit,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::character_edit::set_character(s, id, changes)?;
         Ok(())
     })
 }
@@ -292,6 +312,59 @@ mod tests {
         let e = edit_materia(&p, 6, Some(2), None, &b, &Probe(None)).unwrap_err();
         assert_eq!(e.code, "materia_not_found");
         let e = edit_materia(&p, 5, Some(2), None, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        assert_eq!(e.code, "game_running");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    /// Fixture where character 1 is available (level 10, HP 100/200, MP 5/10, XP 500).
+    fn character_fixture(dir: &Path) -> PathBuf {
+        let p = fixture(dir);
+        let mut img = std::fs::read(&p).unwrap();
+        let e = 0x28 + 0x008 + 0x40;
+        img[e..e + 2].copy_from_slice(&[10, 1]);
+        for (off, v) in [(0x10, 100_i32), (0x14, 200), (0x18, 5), (0x1C, 10), (0x20, 500)] {
+            img[e + off..e + off + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        std::fs::write(&p, img).unwrap();
+        p
+    }
+
+    fn sheet_of(out: &EditOutcome) -> (u8, i32, i32, i32, i32, i32) {
+        let c = &out.save.slot.as_ref().unwrap().characters[1];
+        (c.level, c.hp_current, c.hp_max, c.mp_current, c.mp_max, c.experience)
+    }
+
+    #[test]
+    fn edits_character_backs_up_and_reads_back() {
+        let d = scratch("chr-ok");
+        let p = character_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let edit = CharacterEdit {
+            level: Some(20),
+            hp_current: Some(150),
+            hp_max: Some(300),
+            experience: Some(7000),
+            ..CharacterEdit::default()
+        };
+        let out = edit_character(&p, 1, edit, &d.join("b"), &Probe(None)).unwrap();
+        assert_eq!(sheet_of(&out), (20, 150, 300, 5, 10, 7000));
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(d.join("b").join(name)).unwrap(), before);
+        assert_ne!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn character_errors_leave_the_file() {
+        let d = scratch("chr-err");
+        let p = character_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let lvl = |v| CharacterEdit { level: Some(v), ..CharacterEdit::default() };
+        let e = edit_character(&p, 1, lvl(99), &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "out_of_range");
+        let e = edit_character(&p, 2, lvl(5), &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "character_unavailable");
+        let e = edit_character(&p, 1, lvl(5), &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }

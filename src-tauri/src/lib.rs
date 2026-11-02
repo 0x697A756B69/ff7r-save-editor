@@ -15,6 +15,7 @@
 )]
 
 mod access;
+mod character_edit;
 mod detect;
 mod dto;
 mod editing;
@@ -31,6 +32,7 @@ use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use access::{AllowList, AppError};
+use character_edit::CharacterEdit;
 use detect::SaveLocation;
 use dto::SaveDto;
 use editing::EditOutcome;
@@ -206,6 +208,27 @@ fn edit_materia(
     })
 }
 
+/// Sets level, HP, MP and/or experience of a character of an opened save and writes it back
+/// with a backup.
+#[tauri::command]
+fn edit_character(
+    handle: u32,
+    character: usize,
+    changes: CharacterEdit,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::edit_character(&path, character, changes, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Opens the saves folder (of the file behind `handle`, else the detected game folder) or the
 /// backups folder in the system file manager. The UI sends a kind, never a path.
 #[tauri::command]
@@ -255,6 +278,7 @@ pub fn run() {
             edit_gil,
             edit_item_quantity,
             edit_materia,
+            edit_character,
             open_folder
         ])
         .run(tauri::generate_context!());
