@@ -2,13 +2,13 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
-  import Archive from '@lucide/svelte/icons/archive';
   import { app } from '../state.svelte';
   import { fill } from '../i18n';
   import { formatNumber, formatPlayTime } from '../format';
   import { parseGil } from '../edit';
   import MenuList from '../components/MenuList.svelte';
   import Art from '../components/Art.svelte';
+  import FileActions from '../components/FileActions.svelte';
 
   const slot = $derived(app.slot);
   const notes = $derived([...(app.save?.warnings ?? []), ...(app.save?.issues ?? [])]);
@@ -84,11 +84,7 @@
         {#each notes as n (n)}<li class="flex items-start gap-2"><TriangleAlert size={18} class="mt-0.5 shrink-0 text-[var(--warm)]" /> {n}</li>{/each}
       </ul>
     {/if}
-    <div class="mt-4 flex flex-wrap gap-3">
-      <button type="button" onclick={() => app.pick()} class="btn"><FolderOpen size={18} /> {app.t.open.another}</button>
-      <button type="button" onclick={() => app.openFolder('saves')} class="btn"><FolderOpen size={18} /> {app.t.open.openSaves}</button>
-      <button type="button" onclick={() => app.openFolder('backups')} class="btn"><Archive size={18} /> {app.t.open.openBackups}</button>
-    </div>
+    <FileActions another />
     {#if app.editError && !canEdit}<p role="alert" class="px-1 pt-2 text-[1.15rem] text-[var(--warm)]">{errorText(app.editError.code)}</p>{/if}
   {/if}
 </div>

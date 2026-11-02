@@ -59,6 +59,7 @@ export const en: Dict = {
     none: 'No save folder found. Use "Open a file".',
     button: 'Open a file',
     another: 'Open another file',
+    actions: 'File actions',
     openSaves: 'Open the game save folder',
     openBackups: 'Open the backup folder',
     store: { steam: 'Steam', epic: 'Epic Games', gog: 'GOG', other: 'Other' },

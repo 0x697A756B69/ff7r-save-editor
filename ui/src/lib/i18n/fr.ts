@@ -57,6 +57,7 @@ export const fr = {
     none: 'Aucun dossier de sauvegardes trouvé. Utilisez « Ouvrir un fichier ».',
     button: 'Ouvrir un fichier',
     another: 'Ouvrir un autre fichier',
+    actions: 'Actions sur les fichiers',
     openSaves: 'Ouvrir le dossier des sauvegardes du jeu',
     openBackups: 'Ouvrir le dossier des copies de secours',
     store: { steam: 'Steam', epic: 'Epic Games', gog: 'GOG', other: 'Autre' },
