@@ -1,8 +1,9 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, editCharacter, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
 import { dictionaries, fill, type Lang } from './i18n';
+import type { CharacterValues } from './edit';
 import type { AppError, SaveDto, SaveLocation, Section } from './types';
 
 type Theme = 'dark' | 'light';
@@ -177,6 +178,25 @@ class AppState {
       const out = await editMateria(this.save, slot, level, ap);
       this.save = out.save;
       this.notice = fill(this.t.write.matDone, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Writes new level, HP, MP and experience for a character. */
+  async setCharacter(id: number, values: CharacterValues): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await editCharacter(this.save, id, values);
+      this.save = out.save;
+      this.notice = fill(this.t.write.charDone, { file: out.backup ?? '-' });
       return true;
     } catch (e) {
       this.editError = toAppError(e);

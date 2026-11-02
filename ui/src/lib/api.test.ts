@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
+import { editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
 import { demoSave } from './demo';
 import { GIL_MAX } from './edit';
 
@@ -35,6 +35,21 @@ describe('demo backend', () => {
     const id = demoSave.slot!.inventory[0].itemId;
     for (const v of [0, 100, 1.5]) await expect(editItemQuantity(demoSave, id, v)).rejects.toMatchObject({ code: 'out_of_range' });
     await expect(editItemQuantity(demoSave, -12345, 5)).rejects.toMatchObject({ code: 'item_not_found' });
+  });
+  it('simulates a character edit', async () => {
+    const v = { level: 40, hpCurrent: 100, hpMax: 2000, mpCurrent: 10, mpMax: 120, experience: 5000 };
+    const out = await editCharacter(demoSave, 0, v);
+    expect(out.save.slot!.characters[0]).toMatchObject(v);
+    expect(demoSave.slot!.characters[0].level).not.toBe(40);
+    expect(out.backup).toBe('demo.bak');
+  });
+  it('refuses bad character edits like the backend', async () => {
+    const v = { level: 40, hpCurrent: 100, hpMax: 2000, mpCurrent: 10, mpMax: 120, experience: 5000 };
+    for (const bad of [{ level: 51 }, { hpCurrent: 3000 }, { mpMax: 153 }, { experience: -1 }]) {
+      await expect(editCharacter(demoSave, 0, { ...v, ...bad })).rejects.toMatchObject({ code: 'out_of_range' });
+    }
+    await expect(editCharacter(demoSave, 4, v)).rejects.toMatchObject({ code: 'character_unavailable' });
+    await expect(editCharacter(demoSave, 7, v)).rejects.toMatchObject({ code: 'character_not_found' });
   });
   it('open folder is a no-op in demo', async () => {
     await expect(openFolder('backups')).resolves.toBeUndefined();

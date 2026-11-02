@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
+import { parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -42,5 +42,22 @@ describe('parseMateriaAp', () => {
   });
   it('rejects the rest', () => {
     for (const bad of ['', '-1', '10001', '99999', '1.5', '1e3', 'abc']) expect(parseMateriaAp(bad), bad).toBeNull();
+  });
+});
+
+describe('parseCharacter', () => {
+  const ok = { level: '50', hpCurrent: '9 999', hpMax: '9999', mpCurrent: '0', mpMax: '152', experience: '1 503 489' };
+  it('accepts values at the limits', () => {
+    expect(parseCharacter(ok)).toEqual({ level: 50, hpCurrent: 9999, hpMax: 9999, mpCurrent: 0, mpMax: 152, experience: 1503489 });
+  });
+  it('rejects out-of-range, malformed and inconsistent values', () => {
+    for (const patch of [
+      { level: '0' }, { level: '51' }, { hpMax: '0' }, { hpMax: '10000' }, { mpMax: '153' }, { experience: '1503490' },
+      { hpCurrent: '-1' }, { mpCurrent: '1.5' }, { level: '' }, { experience: '1e3' },
+      { hpMax: '100', hpCurrent: '101' }, { mpMax: '10', mpCurrent: '11' },
+    ]) expect(parseCharacter({ ...ok, ...patch }), JSON.stringify(patch)).toBeNull();
+  });
+  it('validateCharacter rejects non-integers', () => {
+    expect(validateCharacter({ level: 1.5, hpCurrent: 1, hpMax: 1, mpCurrent: 0, mpMax: 0, experience: 0 })).toBeNull();
   });
 });

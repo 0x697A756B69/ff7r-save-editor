@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX } from './edit';
+import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, type CharacterValues } from './edit';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
 
@@ -61,6 +61,20 @@ export async function editMateria(current: SaveDto, slot: number, level: number,
     return { save: { ...current, slot: { ...current.slot, materia } }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_materia', { handle: current.handle, slot, level, ap });
+}
+
+/** Sets level, HP, MP and experience of a character. In the browser preview it only simulates the result. */
+export async function editCharacter(current: SaveDto, id: number, values: CharacterValues): Promise<EditOutcome> {
+  if (isDemo) {
+    const list = current.slot?.characters ?? [];
+    const c = list.find((x) => x.id === id);
+    if (!current.slot || !c) throw { code: 'character_not_found', detail: String(id) };
+    if (!c.available) throw { code: 'character_unavailable', detail: String(id) };
+    if (!validateCharacter(values)) throw { code: 'out_of_range', detail: 'character' };
+    const characters = list.map((x) => (x.id === id ? { ...x, ...values } : x));
+    return { save: { ...current, slot: { ...current.slot, characters } }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('edit_character', { handle: current.handle, character: id, changes: values });
 }
 
 /** Opens the save or backup folder in the file explorer. No-op in the browser preview. */
