@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
+import { demoSave } from './demo';
+import { editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -59,5 +60,65 @@ describe('parseCharacter', () => {
   });
   it('validateCharacter rejects non-integers', () => {
     expect(validateCharacter({ level: 1.5, hpCurrent: 1, hpMax: 1, mpCurrent: 0, mpMax: 0, experience: 0 })).toBeNull();
+  });
+});
+
+describe('weapon socket editing (browser preview rules)', () => {
+  const slot = demoSave.slot!;
+  const base = () => 2;
+  const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return 'ok'; };
+
+  it('limits editable sockets to the base count or the used range, never beyond 8', () => {
+    expect(editableSockets(2, [-1, -1, -1, -1, -1, -1, -1, -1])).toBe(2);
+    expect(editableSockets(2, [1, -1, -1, 4, -1, -1, -1, -1])).toBe(4);
+    expect(editableSockets(0, [-1, -1, -1, -1, -1, -1, -1, -1])).toBe(0);
+    expect(editableSockets(12, [])).toBe(8);
+  });
+  it('finds the user of a weapon', () => {
+    expect(weaponUser(1005, 3, [])).toBe(0);
+    expect(weaponUser(3423, 7, [{ character: 5, weaponRef: 7, armorRef: -1, accessoryRef: -1 }])).toBe(5);
+    expect(weaponUser(3423, 7, [])).toBeNull();
+  });
+  it('offers only free, non-summon materia', () => {
+    expect(freeMateria(slot).map((m) => m.slot)).toEqual([2, 3]);
+  });
+  it('places and unequips a materia, updating the owner like the samples', () => {
+    const placed = simulateWeaponSocket(slot, 0, 1, 2, base);
+    expect(placed.weapons[0].materiaSlotRefs.slice(0, 3)).toEqual([0, 2, -1]);
+    expect(placed.materia.find((m) => m.slot === 2)!.owner).toBe(0);
+    expect(placed.materia.find((m) => m.slot === 1)!.owner).toBe(9);
+    const empty = simulateWeaponSocket(slot, 0, 0, null, base);
+    expect(empty.weapons[0].materiaSlotRefs[0]).toBe(-1);
+    expect(empty.materia.find((m) => m.slot === 0)!.owner).toBe(9);
+    expect(slot.weapons[0].materiaSlotRefs[1]).toBe(1);
+  });
+  it('restores the original exactly', () => {
+    const a = simulateWeaponSocket(slot, 0, 0, 2, base);
+    expect(simulateWeaponSocket(a, 0, 0, 0, base)).toEqual(slot);
+  });
+  it('refuses double references, absent or summon materia, out of range sockets, bad weapons', () => {
+    expect(code(() => simulateWeaponSocket(slot, 0, 1, 0, base))).toBe('materia_in_use');
+    expect(code(() => simulateWeaponSocket(slot, 0, 1, 99, base))).toBe('materia_not_found');
+    expect(code(() => simulateWeaponSocket(slot, 0, 1, 4, base))).toBe('materia_not_equippable');
+    expect(code(() => simulateWeaponSocket(slot, 0, 2, 2, base))).toBe('socket_out_of_range');
+    expect(code(() => simulateWeaponSocket(slot, 0, 8, 2, base))).toBe('socket_out_of_range');
+    expect(code(() => simulateWeaponSocket(slot, 5, 0, 2, base))).toBe('weapon_not_found');
+    expect(code(() => simulateWeaponSocket(slot, 0, 0, 0, base))).toBe('edit_failed');
+  });
+  it('refuses a materia referenced by a protection sheet or a summon slot', () => {
+    const s = { ...slot, protectionRefs: [[2, -1, -1, -1, -1, -1, -1, -1]] };
+    expect(code(() => simulateWeaponSocket(s, 0, 1, 2, base))).toBe('materia_in_use');
+    expect(freeMateria(s).map((m) => m.slot)).toEqual([3]);
+    const t = { ...slot, summonRefs: [3] };
+    expect(code(() => simulateWeaponSocket(t, 0, 1, 3, base))).toBe('materia_in_use');
+  });
+  it('keeps the owner when the removed materia is still referenced elsewhere', () => {
+    const s = { ...slot, weapons: [...slot.weapons, { slot: 1, itemId: 1002, equipmentUid: 2, materiaSlotRefs: [0, -1, -1, -1, -1, -1, -1, -1] }] };
+    const out = simulateWeaponSocket(s, 0, 0, null, base);
+    expect(out.materia.find((m) => m.slot === 0)!.owner).toBe(0);
+  });
+  it('refuses an unavailable character', () => {
+    const s = { ...slot, characters: slot.characters.map((c) => (c.id === 0 ? { ...c, available: false } : c)) };
+    expect(code(() => simulateWeaponSocket(s, 0, 1, 2, base))).toBe('character_unavailable');
   });
 });

@@ -40,6 +40,10 @@ export interface SlotDto {
   inventory: InventoryDto[];
   weapons: WeaponDto[];
   equipment: EquipmentDto[];
+  /** Socket references of the protection sheets (materia table indices, -1 = empty). */
+  protectionRefs: number[][];
+  /** Summon slot of each character (materia table index, -1 = empty). */
+  summonRefs: number[];
   materia: MateriaDto[];
   chapter: ChapterDto | null;
 }

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, type CharacterValues } from './edit';
+import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, type CharacterValues } from './edit';
+import { gearInfo } from './gearinfo';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
 
@@ -75,6 +76,16 @@ export async function editCharacter(current: SaveDto, id: number, values: Charac
     return { save: { ...current, slot: { ...current.slot, characters } }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_character', { handle: current.handle, character: id, changes: values });
+}
+
+/** Places a materia (table index) in a weapon socket, or empties it when `materia` is null. In the browser preview it only simulates the result. */
+export async function editWeaponSocket(current: SaveDto, weapon: number, position: number, materia: number | null): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    const slot = simulateWeaponSocket(current.slot, weapon, position, materia, (id) => gearInfo(id, 'en')?.baseSockets ?? 0);
+    return { save: { ...current, slot }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('edit_weapon_socket', { handle: current.handle, weapon, position, materia });
 }
 
 /** Opens the save or backup folder in the file explorer. No-op in the browser preview. */

@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, editCharacter, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, editCharacter, editWeaponSocket, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -197,6 +197,25 @@ class AppState {
       const out = await editCharacter(this.save, id, values);
       this.save = out.save;
       this.notice = fill(this.t.write.charDone, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Places a materia (table index) in a weapon socket, or empties the socket when `materia` is null. */
+  async setWeaponSocket(weapon: number, position: number, materia: number | null): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await editWeaponSocket(this.save, weapon, position, materia);
+      this.save = out.save;
+      this.notice = fill(this.t.write.socketDone, { file: out.backup ?? '-' });
       return true;
     } catch (e) {
       this.editError = toAppError(e);

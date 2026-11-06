@@ -78,3 +78,16 @@ describe('demo protection materia', () => {
     }
   });
 });
+
+describe('socket edit strings', () => {
+  it('has labels and error messages in both languages', () => {
+    for (const d of [dictionaries.fr, dictionaries.en]) {
+      for (const k of ['socketRange', 'socketDone', 'socketTitle', 'socketLabel', 'socketMateria', 'socketPick', 'socketNoneFree', 'socketEquip', 'socketUnequip'] as const) {
+        expect(d.write[k], k).not.toBe('');
+      }
+      for (const k of ['materia_in_use', 'materia_not_equippable', 'socket_out_of_range', 'weapon_not_found'] as const) {
+        expect(d.errors[k], k).not.toBe('');
+      }
+    }
+  });
+});

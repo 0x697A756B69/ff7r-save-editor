@@ -6,6 +6,7 @@
   import { gearInfo, socketCount } from '../gearinfo';
   import MenuList from '../components/MenuList.svelte';
   import SocketRow from '../components/SocketRow.svelte';
+  import { editableSockets, freeMateria } from '../edit';
 
   const slot = $derived(app.slot);
   const current = $derived(app.current);
@@ -30,6 +31,28 @@
     const count = socketCount(weaponInfo?.baseSockets ?? 0, last);
     return cells.slice(0, count).concat(Array(Math.max(0, count - cells.length)).fill(null));
   });
+  /** Socket editing (weapon only, narrow scope): shown only while writing is on and the file is safe to write. */
+  const canEdit = $derived(app.writeEnabled && !!app.save?.writable && !!weapon);
+  const editable = $derived(weapon ? editableSockets(weaponInfo?.baseSockets ?? 0, weapon.materiaSlotRefs) : 0);
+  const socketOptions = $derived(Array.from({ length: editable }, (_, i) => {
+    const ref = weapon?.materiaSlotRefs[i] ?? -1;
+    const m = ref >= 0 ? slot?.materia.find((x) => x.slot === ref && x.itemId > 0) : undefined;
+    return { pos: i, label: `${i + 1} - ${m ? app.name('materia', m.itemId) : app.t.gear.noMateria}`, filled: !!m };
+  }));
+  const free = $derived(slot ? freeMateria(slot) : []);
+  let editPos = $state(0);
+  let editMateria = $state('');
+  const pos = $derived(Math.min(editPos, Math.max(0, editable - 1)));
+  const errorText = (code: string) => (app.t.errors as Record<string, string>)[code] ?? app.t.errors.unknown;
+  const message = $derived(app.editError ? errorText(app.editError.code) : app.notice);
+  async function placeMateria(e: Event) {
+    e.preventDefault();
+    if (!weapon || editMateria === '') return;
+    if (await app.setWeaponSocket(weapon.slot, pos, Number(editMateria))) editMateria = '';
+  }
+  async function unequip() {
+    if (weapon) await app.setWeaponSocket(weapon.slot, pos, null);
+  }
   /** Protection materia by stored socket position, same rule for the count. */
   const protectionSockets = $derived.by(() => {
     const list = current?.protectionMateria ?? [];
@@ -97,6 +120,25 @@
         </li>
       {/each}
     </ul>
+
+    {#if canEdit && weapon}
+      <form class="sock-edit" onsubmit={placeMateria} aria-label={app.t.write.socketTitle}>
+        <label>{app.t.write.socketLabel}
+          <select value={pos} onchange={(e) => (editPos = Number(e.currentTarget.value))} aria-describedby="sock-help" disabled={app.busy || editable === 0}>
+            {#each socketOptions as o (o.pos)}<option value={o.pos}>{o.label}</option>{/each}
+          </select>
+        </label>
+        <label>{app.t.write.socketMateria}
+          <select bind:value={editMateria} aria-describedby="sock-help" disabled={app.busy || free.length === 0}>
+            <option value="">{free.length ? app.t.write.socketPick : app.t.write.socketNoneFree}</option>
+            {#each free as m (m.slot)}<option value={String(m.slot)}>{app.name('materia', m.itemId)} ({app.t.common.level} {m.level})</option>{/each}
+          </select>
+        </label>
+        <button type="submit" class="btn" disabled={app.busy || editMateria === ''}>{app.t.write.socketEquip}</button>
+        <button type="button" class="btn" onclick={unequip} disabled={app.busy || !socketOptions[pos]?.filled}>{app.t.write.socketUnequip}</button>
+        <p id="sock-help" class="sock-note" aria-live="polite"><span class={app.editError ? 'warn' : ''}>{message ?? app.t.write.socketRange}</span></p>
+      </form>
+    {/if}
 
     <h3 class="attr-title">{app.t.menu.attributes}</h3>
     <div class="attrs">
@@ -169,6 +211,12 @@
   .attr-right .cyan { color: var(--accent); margin: 0 0 0 0.8rem; }
   .attr-right .lv { margin-left: auto; }
   .dim { color: var(--muted); }
+  .sock-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.3rem 0 0.2rem; font-size: 1.2rem; color: var(--muted); }
+  .sock-edit label { display: flex; align-items: center; gap: 0.4rem; }
+  .sock-edit select { font: inherit; color: var(--warm); background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.4rem; max-width: 16rem; }
+  .sock-edit select:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .sock-note { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
+  .sock-note .warn { color: var(--warm); }
 
   .charcard { position: absolute; z-index: 2; right: 0; top: 0; bottom: 0; width: 20rem; pointer-events: none; }
   .name-vert { position: absolute; right: 0.3rem; top: 2.2rem; writing-mode: vertical-rl; font-size: 4.4rem; line-height: 1; color: #fff; letter-spacing: 0.02em; }

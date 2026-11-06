@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
+import { editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
 import { demoSave } from './demo';
 import { GIL_MAX } from './edit';
 
@@ -50,6 +50,14 @@ describe('demo backend', () => {
     }
     await expect(editCharacter(demoSave, 4, v)).rejects.toMatchObject({ code: 'character_unavailable' });
     await expect(editCharacter(demoSave, 7, v)).rejects.toMatchObject({ code: 'character_not_found' });
+  });
+  it('simulates a weapon socket edit and refuses unsafe ones like the backend', async () => {
+    const out = await editWeaponSocket(demoSave, 0, 1, 2);
+    expect(out.save.slot!.weapons[0].materiaSlotRefs[1]).toBe(2);
+    expect(out.backup).toBe('demo.bak');
+    expect(demoSave.slot!.weapons[0].materiaSlotRefs[1]).toBe(1);
+    await expect(editWeaponSocket(demoSave, 0, 1, 0)).rejects.toMatchObject({ code: 'materia_in_use' });
+    await expect(editWeaponSocket(demoSave, 0, 5, 2)).rejects.toMatchObject({ code: 'socket_out_of_range' });
   });
   it('open folder is a no-op in demo', async () => {
     await expect(openFolder('backups')).resolves.toBeUndefined();
