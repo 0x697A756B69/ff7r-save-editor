@@ -39,6 +39,10 @@ pub struct SlotDto {
     pub weapons: Vec<WeaponDto>,
     /// Equipment per character.
     pub equipment: Vec<EquipmentDto>,
+    /// Socket references of the eight protection sheets (materia table indices, -1 = empty).
+    pub protection_refs: Vec<Vec<i32>>,
+    /// Summon slot of the eight characters (materia table index, -1 = empty).
+    pub summon_refs: Vec<i32>,
     /// Materia table.
     pub materia: Vec<MateriaDto>,
     /// Current chapter block, if any.
@@ -270,6 +274,12 @@ impl SlotDto {
                     accessory_ref: e.accessory_ref,
                 })
                 .collect(),
+            protection_refs: slot
+                .protection_slot_refs
+                .iter()
+                .map(|r| r.to_vec())
+                .collect(),
+            summon_refs: slot.summon_refs.clone(),
             materia: slot
                 .materia
                 .iter()

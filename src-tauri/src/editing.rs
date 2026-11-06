@@ -120,6 +120,27 @@ pub fn edit_character(
     })
 }
 
+/// Places a materia in (or empties) socket `position` of the owned weapon at table index
+/// `weapon` of the save at `path` and writes it back safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`socket_out_of_range`, `materia_in_use`,
+/// `materia_not_found`, `weapon_not_found`, `character_unavailable`, `game_running`, ...); the
+/// file is unchanged on error.
+pub fn edit_weapon_socket(
+    path: &Path,
+    weapon: usize,
+    position: usize,
+    materia: Option<usize>,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::socket_edit::set_weapon_socket(s, weapon, position, materia)?;
+        Ok(())
+    })
+}
+
 /// Reads the save, applies `edit`, writes it back safely and re-reads it.
 fn apply(
     path: &Path,
@@ -365,6 +386,57 @@ mod tests {
         let e = edit_character(&p, 2, lvl(5), &b, &Probe(None)).unwrap_err();
         assert_eq!(e.code, "character_unavailable");
         let e = edit_character(&p, 1, lvl(5), &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        assert_eq!(e.code, "game_running");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    /// Fixture: Cloud available, weapon 0 = 1001 with materia 5 in socket 0, materia 6 free.
+    fn socket_fixture(dir: &Path) -> PathBuf {
+        let p = fixture(dir);
+        let mut img = std::fs::read(&p).unwrap();
+        let g = 0x28;
+        img[g + 0x008..g + 0x00A].copy_from_slice(&[10, 1]);
+        img[g + 0xF18..g + 0xF1C].copy_from_slice(&1001_i32.to_le_bytes());
+        img[g + 0xF1C..g + 0xF20].copy_from_slice(&8_i32.to_le_bytes());
+        for k in 0..8 {
+            let o = g + 0x4_0F28 + 0x10 + k * 4;
+            img[o..o + 4].copy_from_slice(&(-1_i32).to_le_bytes());
+        }
+        img[g + 0x4_0F28 + 0x10..g + 0x4_0F28 + 0x14].copy_from_slice(&5_i32.to_le_bytes());
+        for (m, owner) in [(5, 0u8), (6, 9)] {
+            let e = g + 0x1818 + m * 0x20;
+            img[e..e + 4].copy_from_slice(&[2, owner, 1, 0]);
+            img[e + 4..e + 8].copy_from_slice(&10_001_i32.to_le_bytes());
+            img[e + 0x18..e + 0x1C].copy_from_slice(&(m as i32).to_le_bytes());
+        }
+        std::fs::write(&p, img).unwrap();
+        p
+    }
+
+    #[test]
+    fn edits_weapon_socket_backs_up_and_reads_back() {
+        let d = scratch("sock-ok");
+        let p = socket_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let out = edit_weapon_socket(&p, 0, 1, Some(6), &d.join("b"), &Probe(None)).unwrap();
+        let w = &out.save.slot.as_ref().unwrap().weapons[0];
+        assert_eq!(w.materia_slot_refs[..2], [5, 6]);
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(d.join("b").join(name)).unwrap(), before);
+        assert_ne!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn weapon_socket_errors_leave_the_file() {
+        let d = scratch("sock-err");
+        let p = socket_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let e = edit_weapon_socket(&p, 0, 1, Some(5), &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "materia_in_use");
+        let e = edit_weapon_socket(&p, 0, 5, Some(6), &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "socket_out_of_range");
+        let e = edit_weapon_socket(&p, 0, 1, Some(6), &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }

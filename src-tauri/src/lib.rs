@@ -22,6 +22,7 @@ mod editing;
 mod folders;
 mod materia_edit;
 mod portraits;
+mod socket_edit;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -229,6 +230,30 @@ fn edit_character(
     })
 }
 
+/// Places a materia in (or removes it from) a weapon socket of an opened save and writes it back
+/// with a backup. `materia` is a materia table index, or absent to empty the socket.
+#[tauri::command]
+fn edit_weapon_socket(
+    handle: u32,
+    weapon: usize,
+    position: usize,
+    materia: Option<usize>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::edit_weapon_socket(&path, weapon, position, materia, &backups, &SystemProbe).map(
+        |mut o| {
+            o.save.handle = handle;
+            o
+        },
+    )
+}
+
 /// Opens the saves folder (of the file behind `handle`, else the detected game folder) or the
 /// backups folder in the system file manager. The UI sends a kind, never a path.
 #[tauri::command]
@@ -279,6 +304,7 @@ pub fn run() {
             edit_item_quantity,
             edit_materia,
             edit_character,
+            edit_weapon_socket,
             open_folder
         ])
         .run(tauri::generate_context!());
