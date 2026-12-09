@@ -20,6 +20,7 @@ mod detect;
 mod dto;
 mod editing;
 mod folders;
+mod inventory_edit;
 mod materia_edit;
 mod portraits;
 mod socket_edit;
@@ -187,6 +188,50 @@ fn edit_item_quantity(
     })
 }
 
+/// Adds a consumable, key item or music track to an opened save and writes it back with a backup.
+#[tauri::command]
+fn add_item(
+    handle: u32,
+    item_id: i32,
+    quantity: i32,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| u32::try_from(d.as_secs()).ok())
+        .ok_or_else(|| AppError::new("edit_failed", "clock"))?;
+    editing::add_item(&path, item_id, quantity, now, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
+/// Removes the inventory entry at index `slot` of an opened save and writes it back with a backup.
+#[tauri::command]
+fn remove_item(
+    handle: u32,
+    slot: usize,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::remove_item(&path, slot, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Sets the level and/or AP of a materia (table index `slot`) of an opened save and writes it
 /// back with a backup.
 #[tauri::command]
@@ -302,6 +347,8 @@ pub fn run() {
             set_write_mode,
             edit_gil,
             edit_item_quantity,
+            add_item,
+            remove_item,
             edit_materia,
             edit_character,
             edit_weapon_socket,

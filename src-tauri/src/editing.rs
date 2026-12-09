@@ -81,6 +81,44 @@ pub fn edit_item_quantity(
     })
 }
 
+/// Adds an inventory entry (consumable, key item or music track) to the save at `path` and
+/// writes it back safely. `acquired_at` is the Unix time recorded in the entry.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`item_not_addable`, `item_exists`, `inventory_full`,
+/// `out_of_range`, `use_set_gil`, `game_running`, ...); the file is unchanged on error.
+pub fn add_item(
+    path: &Path,
+    item: i32,
+    quantity: i32,
+    acquired_at: u32,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::inventory_edit::add_item(s, item, quantity, acquired_at)?;
+        Ok(())
+    })
+}
+
+/// Removes the inventory entry at index `slot` (consumable, key item or music track) from the
+/// save at `path` and writes it back safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`item_not_found`, `not_removable`, `use_set_gil`,
+/// `game_running`, ...); the file is unchanged on error.
+pub fn remove_item(
+    path: &Path,
+    slot: usize,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::inventory_edit::remove_item(s, slot)?;
+        Ok(())
+    })
+}
+
 /// Sets the level and/or AP of the materia at table index `slot` of the save at `path` and
 /// writes it back safely.
 ///
@@ -289,6 +327,39 @@ mod tests {
         let before = std::fs::read(&p).unwrap();
         let e = edit_item_quantity(&p, 20, 5, &d.join("b"), &Probe(None)).unwrap_err();
         assert_eq!(e.code, "use_set_gil");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn adds_then_removes_an_item_backs_up_and_reads_back() {
+        let d = scratch("inv-ok");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let out = add_item(&p, 100, 1, 1_797_637_169, &b, &Probe(None)).unwrap();
+        assert_eq!(qty(&out, 100), Some(1));
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(b.join(name)).unwrap(), before);
+        let slot = out.save.slot.as_ref().unwrap().inventory.iter().find(|i| i.item_id == 100).unwrap().slot;
+        let out = remove_item(&p, slot, &b, &Probe(None)).unwrap();
+        assert_eq!(qty(&out, 100), None);
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn inventory_errors_leave_the_file() {
+        let d = scratch("inv-err");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let e = add_item(&p, 1, 5, 0, &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "item_exists");
+        let e = add_item(&p, 20, 5, 0, &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "use_set_gil");
+        let e = remove_item(&p, 0, &b, &Probe(None)).unwrap_err();
+        assert_eq!(e.code, "use_set_gil");
+        let e = add_item(&p, 100, 1, 0, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }
 
