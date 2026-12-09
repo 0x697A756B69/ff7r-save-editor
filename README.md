@@ -14,6 +14,7 @@ License: Apache-2.0. The clean-room method reduces derivation risk but is not le
   - saves and backups folders can be opened from the UI;
   - materia level/AP (1..5 / 0..10 000) and character level/HP/MP/experience (level 1..50, max HP 1..9 999, max MP 0..152, XP 0..1 503 489, current <= max): ranges are the **maxima observed in the samples, NOT verified in game** (spec 05, Q30, Q31).
   - weapon sockets (narrow scope: place or unequip a free materia in a weapon socket; no weapon swap, no armor, no socket count change): only sockets already in use or offered by the weapon's base count, only a materia referenced nowhere else; **NOT verified in game** (spec 05, Q32).
+  - adding and removing inventory entries (consumables 1..99, key items and music tracks quantity 1; observed ids only; removal keeps the used entries contiguous): **NOT verified in game** (spec 05, Q33).
 - Planned: the M6 audit and an installer.
 
 ## Usage

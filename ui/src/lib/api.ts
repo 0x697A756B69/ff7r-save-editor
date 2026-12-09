@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, type CharacterValues } from './edit';
+import { GIL_MAX, QUANTITY_MAX, simulateAddItem, simulateRemoveItem, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, type CharacterValues } from './edit';
 import { gearInfo } from './gearinfo';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
@@ -49,6 +49,24 @@ export async function editItemQuantity(current: SaveDto, itemId: number, value: 
     return { save: { ...current, slot }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_item_quantity', { handle: current.handle, itemId, value });
+}
+
+/** Adds a consumable, key item or music track. In the browser preview it only simulates the result. */
+export async function addItem(current: SaveDto, itemId: number, quantity: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateAddItem(current.slot, itemId, quantity) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('add_item', { handle: current.handle, itemId, quantity });
+}
+
+/** Removes the inventory entry at index `slot`. In the browser preview it only simulates the result. */
+export async function removeItem(current: SaveDto, slot: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateRemoveItem(current.slot, slot) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('remove_item', { handle: current.handle, slot });
 }
 
 /** Sets the level and AP of a materia (table index `slot`). In the browser preview it only simulates the result. */

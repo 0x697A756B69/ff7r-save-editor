@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
+import { addItem, removeItem, editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
 import { demoSave } from './demo';
 import { GIL_MAX } from './edit';
 
@@ -35,6 +35,16 @@ describe('demo backend', () => {
     const id = demoSave.slot!.inventory[0].itemId;
     for (const v of [0, 100, 1.5]) await expect(editItemQuantity(demoSave, id, v)).rejects.toMatchObject({ code: 'out_of_range' });
     await expect(editItemQuantity(demoSave, -12345, 5)).rejects.toMatchObject({ code: 'item_not_found' });
+  });
+  it('simulates adding and removing an item', async () => {
+    const added = await addItem(demoSave, 100, 1);
+    expect(added.save.slot!.inventory.some((i) => i.itemId === 100)).toBe(true);
+    expect(demoSave.slot!.inventory.some((i) => i.itemId === 100)).toBe(false);
+    const slot = added.save.slot!.inventory.find((i) => i.itemId === 100)!.slot;
+    const removed = await removeItem(added.save, slot);
+    expect(removed.save.slot!.inventory).toEqual(demoSave.slot!.inventory);
+    await expect(addItem(demoSave, 1, 5)).rejects.toMatchObject({ code: 'item_exists' });
+    await expect(removeItem(demoSave, 0)).rejects.toMatchObject({ code: 'use_set_gil' });
   });
   it('simulates a character edit', async () => {
     const v = { level: 40, hpCurrent: 100, hpMax: 2000, mpCurrent: 10, mpMax: 120, experience: 5000 };

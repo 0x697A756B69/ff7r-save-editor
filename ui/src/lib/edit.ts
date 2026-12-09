@@ -155,3 +155,65 @@ export function simulateWeaponSocket(
     materia: slot.materia.map((m) => (owners.has(m.slot) ? { ...m, owner: owners.get(m.slot)! } : m)),
   };
 }
+
+/** Inventory categories the editor may add to and remove from. */
+export type AddCategory = 'consumable' | 'keyItem' | 'music';
+
+/**
+ * Ids offered by the "add" control, per category: the ids observed in the samples (spec 03 sections 5 and 6, spec 02 A.11).
+ * Gil (20), the Moogle Medal (118) and Intermission-only ids are left out. Keep in sync with `category_of` in `inventory_edit.rs`.
+ */
+const ADDABLE: Record<AddCategory, Array<number | [number, number]>> = {
+  consumable: [[1, 19], 21, 22, 32, 33],
+  keyItem: [100, [102, 104], 111, [115, 117], [119, 124], 126, 127, 132, [139, 144], [148, 173], [316, 383]],
+  music: [257, 258, [260, 262], [264, 268], 270, [272, 276], 278, [282, 289], 292, 295, [300, 303]],
+};
+
+/** Every id of a category that can be added. */
+export function addableIds(cat: AddCategory): number[] {
+  return ADDABLE[cat].flatMap((r) => (typeof r === 'number' ? [r] : Array.from({ length: r[1] - r[0] + 1 }, (_, i) => r[0] + i)));
+}
+
+/** Raw category value of an addable category. */
+const RAW: Record<AddCategory, number> = { consumable: 0, keyItem: 2, music: 10 };
+
+/** Quantity written for a new entry: 1..99 for a consumable, always 1 for key items and music tracks. */
+export function addQuantityRange(cat: AddCategory): [number, number] {
+  return cat === 'consumable' ? [1, QUANTITY_MAX] : [1, 1];
+}
+
+/** True for an entry that can be removed (consumable, key item or music track; not gil, not the Moogle Medal). */
+export function isRemovable(category: number, itemId: number): boolean {
+  return (category === 0 || category === 2 || category === 10) && itemId !== 20 && itemId !== 118;
+}
+
+/** Same rules as the backend `add_item`, on a copy of the decoded save (browser preview only). Throws `{ code, detail }`. */
+export function simulateAddItem(slot: SlotDto, itemId: number, quantity: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  if (itemId === 20) throw err('use_set_gil', '20');
+  const cat = (Object.keys(ADDABLE) as AddCategory[]).find((c) => addableIds(c).includes(itemId));
+  if (!cat) throw err('item_not_addable', String(itemId));
+  const [lo, hi] = addQuantityRange(cat);
+  if (!Number.isInteger(quantity) || quantity < lo || quantity > hi) throw err('out_of_range', `${lo}..=${hi}`);
+  if (slot.inventory.some((i) => i.itemId === itemId)) throw err('item_exists', String(itemId));
+  const used = new Set(slot.inventory.map((i) => i.slot));
+  let free = 0;
+  while (used.has(free)) free += 1;
+  if (free >= 0x800) throw err('inventory_full', '2048');
+  const inventory = [...slot.inventory, { slot: free, itemId, quantity, category: RAW[cat] }].sort((a, b) => a.slot - b.slot);
+  return { ...slot, inventory };
+}
+
+/** Same rules as the backend `remove_item` (last used entry moves into the hole when it is not a protection or accessory). */
+export function simulateRemoveItem(slot: SlotDto, index: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  const entry = slot.inventory.find((i) => i.slot === index);
+  if (!entry) throw err('item_not_found', String(index));
+  if (entry.itemId === 20) throw err('use_set_gil', '20');
+  if (!isRemovable(entry.category, entry.itemId)) throw err('not_removable', String(entry.itemId));
+  const rest = slot.inventory.filter((i) => i.slot !== index);
+  const last = rest.reduce<typeof entry | null>((m, i) => (m === null || i.slot > m.slot ? i : m), null);
+  const movable = last !== null && last.slot > index && last.category !== 8 && last.category !== 9 && last.category !== 1;
+  const inventory = rest.map((i) => (movable && i === last ? { ...i, slot: index } : i)).sort((a, b) => a.slot - b.slot);
+  return { ...slot, inventory };
+}

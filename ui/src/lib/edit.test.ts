@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoSave } from './demo';
-import { editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
+import { addableIds, addQuantityRange, isRemovable, simulateAddItem, simulateRemoveItem, editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -120,5 +120,53 @@ describe('weapon socket editing (browser preview rules)', () => {
   it('refuses an unavailable character', () => {
     const s = { ...slot, characters: slot.characters.map((c) => (c.id === 0 ? { ...c, available: false } : c)) };
     expect(code(() => simulateWeaponSocket(s, 0, 1, 2, base))).toBe('character_unavailable');
+  });
+});
+
+describe('inventory add and remove (preview rules)', () => {
+  const slot = demoSave.slot!;
+  const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return null; };
+
+  it('lists addable ids per category without gil, medal or duplicates', () => {
+    const all = [...addableIds('consumable'), ...addableIds('keyItem'), ...addableIds('music')];
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).not.toContain(20);
+    expect(all).not.toContain(118);
+    expect(addableIds('music')[0]).toBe(257);
+    expect(addQuantityRange('consumable')).toEqual([1, 99]);
+    expect(addQuantityRange('keyItem')).toEqual([1, 1]);
+  });
+  it('adds in the first free slot with the right category', () => {
+    const out = simulateAddItem(slot, 100, 1);
+    expect(out.inventory.find((i) => i.itemId === 100)).toMatchObject({ slot: 4, quantity: 1, category: 2 });
+    expect(simulateAddItem(slot, 257, 1).inventory.at(-1)).toMatchObject({ category: 10 });
+    expect(simulateAddItem(slot, 3, 9).inventory.at(-1)).toMatchObject({ category: 0, quantity: 9 });
+    expect(slot.inventory.length).toBe(4);
+  });
+  it('rejects like the backend', () => {
+    expect(code(() => simulateAddItem(slot, 1, 5))).toBe('item_exists');
+    expect(code(() => simulateAddItem(slot, 20, 5))).toBe('use_set_gil');
+    expect(code(() => simulateAddItem(slot, 118, 1))).toBe('item_not_addable');
+    expect(code(() => simulateAddItem(slot, 3, 0))).toBe('out_of_range');
+    expect(code(() => simulateAddItem(slot, 3, 100))).toBe('out_of_range');
+    expect(code(() => simulateAddItem(slot, 100, 2))).toBe('out_of_range');
+    expect(code(() => simulateRemoveItem(slot, 0))).toBe('use_set_gil');
+    expect(code(() => simulateRemoveItem(slot, 9))).toBe('item_not_found');
+  });
+  it('add then remove restores the inventory', () => {
+    const added = simulateAddItem(slot, 100, 1);
+    expect(simulateRemoveItem(added, 4).inventory).toEqual(slot.inventory);
+  });
+  it('removing in the middle moves the last entry into the hole', () => {
+    const added = simulateAddItem(slot, 100, 1);
+    const out = simulateRemoveItem(added, 1);
+    expect(out.inventory.map((i) => i.slot)).toEqual([0, 1, 2, 3]);
+    expect(out.inventory.find((i) => i.itemId === 100)!.slot).toBe(1);
+  });
+  it('knows what can be removed', () => {
+    expect(isRemovable(0, 1)).toBe(true);
+    expect(isRemovable(1, 20)).toBe(false);
+    expect(isRemovable(2, 118)).toBe(false);
+    expect(isRemovable(8, 9001)).toBe(false);
   });
 });

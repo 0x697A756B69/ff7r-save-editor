@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, editMateria, editCharacter, editWeaponSocket, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, editCharacter, editWeaponSocket, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -159,6 +159,34 @@ class AppState {
       const out = await editItemQuantity(this.save, itemId, value);
       this.save = out.save;
       this.notice = fill(this.t.write.qtyDone, { file: out.backup ?? '-' });
+      return true;
+    } catch (e) {
+      this.editError = toAppError(e);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Adds an item (consumable, key item, music track) to the inventory. */
+  async addItem(itemId: number, quantity: number): Promise<boolean> {
+    return this.inventoryEdit(() => addItem(this.save!, itemId, quantity), this.t.write.addDone);
+  }
+
+  /** Removes the inventory entry at index `slot`. */
+  async removeItem(slot: number): Promise<boolean> {
+    return this.inventoryEdit(() => removeItem(this.save!, slot), this.t.write.removeDone);
+  }
+
+  private async inventoryEdit(run: () => Promise<{ save: SaveDto; backup: string | null }>, done: string): Promise<boolean> {
+    if (!this.save) return false;
+    this.busy = true;
+    this.editError = null;
+    this.notice = null;
+    try {
+      const out = await run();
+      this.save = out.save;
+      this.notice = fill(done, { file: out.backup ?? '-' });
       return true;
     } catch (e) {
       this.editError = toAppError(e);
