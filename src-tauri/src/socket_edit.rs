@@ -41,7 +41,7 @@ const MATERIA: usize = 0x1818;
 const MATERIA_LEN: usize = 0x20;
 const MATERIA_COUNT: usize = 1000;
 /// Summon materia (14xxx) live in the summon slot, never in weapon sockets (all samples).
-const SUMMON_KIND: std::ops::Range<i32> = 14_000..15_000;
+pub(crate) const SUMMON_KIND: std::ops::Range<i32> = 14_000..15_000;
 
 /// Game table of the editor (also used by the UI): base sockets of every weapon.
 const GEAR: &str = include_str!("../../ui/src/lib/gear-stats.json");
@@ -108,7 +108,7 @@ fn weapon_user(body: &[u8], weapon: usize, item_id: i32) -> Option<usize> {
 
 /// Every socket reference of the body: owned weapons' sheets, protection sheets and summon
 /// slots (dangling or empty values included).
-fn all_refs(body: &[u8]) -> Vec<i32> {
+pub(crate) fn all_refs(body: &[u8]) -> Vec<i32> {
     let mut out = Vec::new();
     for w in 0..SOCKET_SHEETS {
         let owned = at(WEAPONS, w, WEAPON_LEN)

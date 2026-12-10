@@ -254,6 +254,50 @@ fn edit_materia(
     })
 }
 
+/// Adds a new materia (level 1, 0 AP, owner 9) to an opened save and writes it back with a backup.
+#[tauri::command]
+fn add_materia(
+    handle: u32,
+    item_id: i32,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| u32::try_from(d.as_secs()).ok())
+        .ok_or_else(|| AppError::new("edit_failed", "clock"))?;
+    editing::add_materia(&path, item_id, now, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
+/// Removes the unused materia at table index `slot` of an opened save and writes it back with a
+/// backup.
+#[tauri::command]
+fn remove_materia(
+    handle: u32,
+    slot: usize,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::remove_materia(&path, slot, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Sets level, HP, MP and/or experience of a character of an opened save and writes it back
 /// with a backup.
 #[tauri::command]
@@ -350,6 +394,8 @@ pub fn run() {
             add_item,
             remove_item,
             edit_materia,
+            add_materia,
+            remove_materia,
             edit_character,
             edit_weapon_socket,
             open_folder

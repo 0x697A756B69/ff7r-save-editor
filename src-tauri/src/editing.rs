@@ -139,6 +139,43 @@ pub fn edit_materia(
     })
 }
 
+/// Adds a new materia `id` (level 1, 0 AP, owner 9) to the save at `path` and writes it back
+/// safely. `acquired_at` is the Unix time recorded in the entry.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`materia_not_addable`, `materia_exists`,
+/// `materia_table_full`, `game_running`, ...); the file is unchanged on error.
+pub fn add_materia(
+    path: &Path,
+    id: i32,
+    acquired_at: u32,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::materia_edit::add_materia(s, id, acquired_at)?;
+        Ok(())
+    })
+}
+
+/// Removes the unused materia at table index `slot` from the save at `path` and writes it back
+/// safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`materia_not_found`, `materia_in_use`, `game_running`,
+/// ...); the file is unchanged on error.
+pub fn remove_materia(
+    path: &Path,
+    slot: usize,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::materia_edit::remove_materia(s, slot)?;
+        Ok(())
+    })
+}
+
 /// Sets level, HP, MP and/or experience of character `id` of the save at `path` and writes it
 /// back safely.
 ///
@@ -404,6 +441,47 @@ mod tests {
         let e = edit_materia(&p, 6, Some(2), None, &b, &Probe(None)).unwrap_err();
         assert_eq!(e.code, "materia_not_found");
         let e = edit_materia(&p, 5, Some(2), None, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        assert_eq!(e.code, "game_running");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    /// `materia_fixture` with every other table entry set to the never-used pattern.
+    fn pristine_materia_fixture(dir: &Path) -> PathBuf {
+        let p = materia_fixture(dir);
+        let mut img = std::fs::read(&p).unwrap();
+        for m in (0..1000).filter(|&m| m != 5) {
+            let e = 0x28 + 0x1818 + m * 0x20;
+            img[e + 1] = 9;
+        }
+        std::fs::write(&p, img).unwrap();
+        p
+    }
+
+    #[test]
+    fn adds_then_removes_a_materia_backs_up_and_reads_back() {
+        let d = scratch("mat-add");
+        let p = pristine_materia_fixture(&d);
+        let img = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        let out = add_materia(&p, 10_004, 1_797_637_169, &b, &Probe(None)).unwrap();
+        let m = out.save.slot.as_ref().unwrap().materia.iter().find(|m| m.item_id == 10_004).unwrap();
+        assert_eq!((m.level, m.ap, m.owner), (1, 0, 9));
+        let name = out.backup.unwrap();
+        assert_eq!(std::fs::read(b.join(name)).unwrap(), img);
+        let out = remove_materia(&p, m.slot, &b, &Probe(None)).unwrap();
+        assert!(out.save.slot.as_ref().unwrap().materia.iter().all(|x| x.item_id != 10_004));
+        assert_eq!(std::fs::read(&p).unwrap(), img);
+    }
+
+    #[test]
+    fn materia_add_remove_errors_leave_the_file() {
+        let d = scratch("mat-add-err");
+        let p = pristine_materia_fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        assert_eq!(add_materia(&p, 5, 0, &b, &Probe(None)).unwrap_err().code, "materia_not_addable");
+        assert_eq!(remove_materia(&p, 6, &b, &Probe(None)).unwrap_err().code, "materia_not_found");
+        let e = add_materia(&p, 10_001, 0, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }
