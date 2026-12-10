@@ -78,6 +78,7 @@
   {#if rows.length === 0 && !canAdd}
     <p class="px-4 text-[var(--muted)]">{app.t.common.empty}</p>
   {:else}
+    <div class={["split", canAdd && "with-add"]}>
     <ul class="rows">
       {#if rows.length === 0}
         <li class="row text-[var(--muted)]">{app.t.common.empty}</li>
@@ -97,47 +98,51 @@
           {/if}
         </li>
       {/each}
-      {#if canAdd}
-        <li class="row add-box">
-          <form class="add" onsubmit={add}>
-            <label class="pane-label" for="add-search">{app.t.write.addTitle}</label>
-            <input id="add-search" type="search" autocomplete="off" placeholder={app.t.write.addSearch} bind:value={query} disabled={app.busy} />
-            <ul class="picker" role="listbox" aria-label={app.t.write.addTitle}>
-              {#each candidates as id (id)}
-                <li role="option" aria-selected={pick === id}>
-                  <button type="button" class={["pick", pick === id && "on"]} onclick={() => (pick = id)} disabled={app.busy}>
-                    <GameIcon name={inventoryIcon(CAT[filter as AddCategory], id)} size="1.6rem" /><span class="truncate">{app.name('items', id)}</span>
-                  </button>
-                </li>
-              {:else}
-                <li class="none">{app.t.write.addNone}</li>
-              {/each}
-            </ul>
-            {#if addRange[1] > 1}
-              <input type="number" min={addRange[0]} max={addRange[1]} step="1" class="addq" bind:value={addText} aria-label={app.t.common.quantity} disabled={app.busy} />
-            {/if}
-            <button type="submit" class="btn" disabled={app.busy || pick === null}>{app.t.write.addButton}</button>
-            <span class="pane-label">{app.t.write.addHint}</span>
-          </form>
-        </li>
-      {/if}
       {#if canEdit || message}
         <li class="row qty-note" id="qty-help" aria-live="polite">
           <span class={app.editError ? 'warn' : ''}>{message ?? app.t.write.qtyRange}</span>
         </li>
       {/if}
     </ul>
+    {#if canAdd}
+      <aside class="add-panel">
+        <form class="add" onsubmit={add}>
+          <label class="pane-label" for="add-search">{app.t.write.addTitle}</label>
+          <input id="add-search" type="search" autocomplete="off" placeholder={app.t.write.addSearch} bind:value={query} disabled={app.busy} />
+          <ul class="picker" role="listbox" aria-label={app.t.write.addTitle}>
+            {#each candidates as id (id)}
+              <li role="option" aria-selected={pick === id}>
+                <button type="button" class={["pick", pick === id && "on"]} onclick={() => (pick = id)} disabled={app.busy}>
+                  <GameIcon name={inventoryIcon(CAT[filter as AddCategory], id)} size="1.6rem" /><span class="truncate">{app.name('items', id)}</span>
+                </button>
+              </li>
+            {:else}
+              <li class="none">{app.t.write.addNone}</li>
+            {/each}
+          </ul>
+          {#if addRange[1] > 1}
+            <input type="number" min={addRange[0]} max={addRange[1]} step="1" class="addq" bind:value={addText} aria-label={app.t.common.quantity} disabled={app.busy} />
+          {/if}
+          <button type="submit" class="btn" disabled={app.busy || pick === null}>{app.t.write.addButton}</button>
+          <span class="pane-label">{app.t.write.addHint}</span>
+        </form>
+      </aside>
+    {/if}
+    </div>
   {/if}
 </div>
 
 <style>
   .rm { margin-left: 0.6rem; }
-  .add-box { height: auto; display: block; }
-  .add { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0; align-items: flex-start; }
+  .split { display: block; }
+  .split.with-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem; align-items: start; }
+  .add-panel { position: sticky; top: 0.5rem; padding: 0.6rem 0.8rem; border: 1px solid var(--accent); background: rgb(0 10 50 / 0.45); }
+  @media (max-width: 900px) { .split.with-add { grid-template-columns: minmax(0, 1fr); } .add-panel { position: static; } }
+  .add { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
   .add input[type='search'], .addq { font: inherit; color: var(--warm); background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.5rem; }
   .add input[type='search'] { width: 100%; }
   .addq { width: 5rem; text-align: right; }
-  .picker { list-style: none; padding: 0; margin: 0; width: 100%; max-height: 14rem; overflow-y: auto; }
+  .picker { list-style: none; padding: 0; margin: 0; width: 100%; max-height: min(26rem, 50vh); overflow-y: auto; }
   .picker .none { color: var(--muted); padding: 0.2rem 0.5rem; }
   .pick { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; padding: 0.1rem 0.5rem; }
   .pick:hover, .pick.on { background: rgb(30 120 255 / 0.45); }
