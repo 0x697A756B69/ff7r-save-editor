@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addItem, removeItem, editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
+import { addMateria, removeMateria, addItem, removeItem, editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
 import { demoSave } from './demo';
 import { GIL_MAX } from './edit';
 
@@ -45,6 +45,15 @@ describe('demo backend', () => {
     expect(removed.save.slot!.inventory).toEqual(demoSave.slot!.inventory);
     await expect(addItem(demoSave, 1, 5)).rejects.toMatchObject({ code: 'item_exists' });
     await expect(removeItem(demoSave, 0)).rejects.toMatchObject({ code: 'use_set_gil' });
+  });
+  it('simulates adding and removing a materia', async () => {
+    const added = await addMateria(demoSave, 10004);
+    expect(added.save.slot!.materia.some((m) => m.itemId === 10004)).toBe(true);
+    expect(demoSave.slot!.materia.some((m) => m.itemId === 10004)).toBe(false);
+    const removed = await removeMateria(added.save, 5);
+    expect(removed.save.slot!.materia).toEqual(demoSave.slot!.materia);
+    await expect(addMateria(demoSave, 14005)).rejects.toMatchObject({ code: 'materia_exists' });
+    await expect(removeMateria(demoSave, 0)).rejects.toMatchObject({ code: 'materia_in_use' });
   });
   it('simulates a character edit', async () => {
     const v = { level: 40, hpCurrent: 100, hpMax: 2000, mpCurrent: 10, mpMax: 120, experience: 5000 };

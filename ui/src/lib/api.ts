@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX, simulateAddItem, simulateRemoveItem, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, type CharacterValues } from './edit';
+import { GIL_MAX, QUANTITY_MAX, simulateAddItem, simulateRemoveItem, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, simulateAddMateria, simulateRemoveMateria, type CharacterValues } from './edit';
 import { gearInfo } from './gearinfo';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
@@ -80,6 +80,24 @@ export async function editMateria(current: SaveDto, slot: number, level: number,
     return { save: { ...current, slot: { ...current.slot, materia } }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_materia', { handle: current.handle, slot, level, ap });
+}
+
+/** Adds a new materia (level 1, 0 AP, no owner). In the browser preview it only simulates the result. */
+export async function addMateria(current: SaveDto, itemId: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateAddMateria(current.slot, itemId) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('add_materia', { handle: current.handle, itemId });
+}
+
+/** Removes an unused materia (table index `slot`). In the browser preview it only simulates the result. */
+export async function removeMateria(current: SaveDto, slot: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateRemoveMateria(current.slot, slot) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('remove_materia', { handle: current.handle, slot });
 }
 
 /** Sets level, HP, MP and experience of a character. In the browser preview it only simulates the result. */

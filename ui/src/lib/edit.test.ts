@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoSave } from './demo';
-import { addableIds, addQuantityRange, isRemovable, simulateAddItem, simulateRemoveItem, editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
+import { addableMateriaIds, offerableMateria, simulateAddMateria, simulateRemoveMateria, isMateriaRemovable, addableIds, addQuantityRange, isRemovable, simulateAddItem, simulateRemoveItem, editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -168,5 +168,45 @@ describe('inventory add and remove (preview rules)', () => {
     expect(isRemovable(1, 20)).toBe(false);
     expect(isRemovable(2, 118)).toBe(false);
     expect(isRemovable(8, 9001)).toBe(false);
+  });
+});
+
+describe('materia add and remove (preview rules)', () => {
+  const slot = demoSave.slot!;
+  const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return 'ok'; };
+
+  it('lists the 53 observed ids without duplicates, 13017 excluded', () => {
+    const ids = addableMateriaIds();
+    expect(ids).toHaveLength(53);
+    expect(new Set(ids).size).toBe(53);
+    expect(ids).toContain(11008);
+    expect(ids).toContain(14010);
+    expect(ids).not.toContain(13017);
+  });
+  it('does not offer a summon materia that is already owned', () => {
+    expect(offerableMateria(slot)).not.toContain(14005);
+    expect(offerableMateria(slot)).toContain(14006);
+    expect(offerableMateria(slot)).toContain(10003);
+  });
+  it('adds a level 1, 0 AP, ownerless materia in the first free entry', () => {
+    const out = simulateAddMateria(slot, 10004);
+    expect(out.materia.at(-1)).toEqual({ slot: 5, itemId: 10004, level: 1, ap: 0, owner: 9 });
+    expect(slot.materia).toHaveLength(5);
+    expect(simulateAddMateria(out, 10004).materia.filter((m) => m.itemId === 10004)).toHaveLength(2);
+  });
+  it('refuses unknown ids and a second summon', () => {
+    expect(code(() => simulateAddMateria(slot, 13017))).toBe('materia_not_addable');
+    expect(code(() => simulateAddMateria(slot, 5))).toBe('materia_not_addable');
+    expect(code(() => simulateAddMateria(slot, 14005))).toBe('materia_exists');
+  });
+  it('removes only an ownerless, unreferenced materia and restores the list', () => {
+    const added = simulateAddMateria(slot, 10004);
+    expect(simulateRemoveMateria(added, 5).materia).toEqual(slot.materia);
+    expect(code(() => simulateRemoveMateria(slot, 0))).toBe('materia_in_use');
+    expect(code(() => simulateRemoveMateria({ ...slot, summonRefs: [3] }, 3))).toBe('materia_in_use');
+    expect(code(() => simulateRemoveMateria({ ...slot, protectionRefs: [[2, -1, -1, -1, -1, -1, -1, -1]] }, 2))).toBe('materia_in_use');
+    expect(code(() => simulateRemoveMateria(slot, 99))).toBe('materia_not_found');
+    expect(isMateriaRemovable(slot, slot.materia[2])).toBe(true);
+    expect(isMateriaRemovable(slot, slot.materia[0])).toBe(false);
   });
 });

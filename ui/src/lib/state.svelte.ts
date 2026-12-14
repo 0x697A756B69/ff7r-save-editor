@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, editCharacter, editWeaponSocket, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, addMateria, removeMateria, editCharacter, editWeaponSocket, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -194,6 +194,16 @@ class AppState {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** Adds a new materia (level 1, 0 AP, no owner) to the pouch. */
+  async addMateria(itemId: number): Promise<boolean> {
+    return this.inventoryEdit(() => addMateria(this.save!, itemId), this.t.write.matAddDone);
+  }
+
+  /** Removes the unused materia at table index `slot`. */
+  async removeMateria(slot: number): Promise<boolean> {
+    return this.inventoryEdit(() => removeMateria(this.save!, slot), this.t.write.matRemoveDone);
   }
 
   /** Writes a new level and AP for a materia (table index `slot`). */

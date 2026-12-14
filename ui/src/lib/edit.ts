@@ -217,3 +217,50 @@ export function simulateRemoveItem(slot: SlotDto, index: number): SlotDto {
   const inventory = rest.map((i) => (movable && i === last ? { ...i, slot: index } : i)).sort((a, b) => a.slot - b.slot);
   return { ...slot, inventory };
 }
+
+/**
+ * Materia ids offered by the "add" panel: the ids observed in the samples (spec 03 section 7; 13017 was never seen).
+ * Keep in sync with `is_addable` in `materia_edit.rs`.
+ */
+const MATERIA_ADDABLE: Array<number | [number, number]> = [[10001, 10012], [11001, 11008], [12001, 12006], [13001, 13016], 13018, [14001, 14010]];
+
+/** Every materia id that can be added. */
+export function addableMateriaIds(): number[] {
+  return MATERIA_ADDABLE.flatMap((r) => (typeof r === 'number' ? [r] : Array.from({ length: r[1] - r[0] + 1 }, (_, i) => r[0] + i)));
+}
+
+/** Number of entries of the materia table. */
+const MATERIA_TABLE = 1000;
+
+/** Ids the panel may offer now: every addable id, minus the summon materia already owned (one per id). */
+export function offerableMateria(slot: SlotDto): number[] {
+  const ownedSummons = new Set(slot.materia.filter((m) => isSummon(m.itemId)).map((m) => m.itemId));
+  return addableMateriaIds().filter((id) => !ownedSummons.has(id));
+}
+
+/** True for a materia that can be removed: nobody owns it and no weapon sheet, protection sheet or summon slot uses it. */
+export function isMateriaRemovable(slot: SlotDto, m: MateriaDto): boolean {
+  return m.owner === 9 && !referencedMateria(slot).has(m.slot);
+}
+
+/** Same rules as the backend `add_materia` (level 1, 0 AP, owner 9, first unused table entry), browser preview only. Throws `{ code, detail }`. */
+export function simulateAddMateria(slot: SlotDto, itemId: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  if (!addableMateriaIds().includes(itemId)) throw err('materia_not_addable', String(itemId));
+  if (isSummon(itemId) && slot.materia.some((m) => m.itemId === itemId)) throw err('materia_exists', String(itemId));
+  const used = new Set(slot.materia.map((m) => m.slot));
+  let free = 0;
+  while (used.has(free)) free += 1;
+  if (free >= MATERIA_TABLE) throw err('materia_table_full', String(MATERIA_TABLE));
+  const materia = [...slot.materia, { slot: free, itemId, level: 1, ap: 0, owner: 9 }].sort((a, b) => a.slot - b.slot);
+  return { ...slot, materia };
+}
+
+/** Same rules as the backend `remove_materia` (the table is not compacted), browser preview only. Throws `{ code, detail }`. */
+export function simulateRemoveMateria(slot: SlotDto, index: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  const m = slot.materia.find((x) => x.slot === index);
+  if (!m) throw err('materia_not_found', String(index));
+  if (!isMateriaRemovable(slot, m)) throw err('materia_in_use', String(index));
+  return { ...slot, materia: slot.materia.filter((x) => x.slot !== index) };
+}
