@@ -216,6 +216,42 @@ pub fn edit_weapon_socket(
     })
 }
 
+/// Adds weapon `id` (new, unupgraded, empty sockets) to the save at `path` and writes it back
+/// safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`weapon_not_addable`, `weapon_exists`,
+/// `weapon_table_full`, `game_running`, ...); the file is unchanged on error.
+pub fn add_weapon(
+    path: &Path,
+    id: i32,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::weapon_edit::add_weapon(s, id)?;
+        Ok(())
+    })
+}
+
+/// Removes the last owned weapon (table index `index`) from the save at `path` and writes it back
+/// safely.
+///
+/// # Errors
+/// An [`AppError`] with a stable code (`weapon_not_found`, `weapon_not_removable`,
+/// `weapon_in_use`, `game_running`, ...); the file is unchanged on error.
+pub fn remove_weapon(
+    path: &Path,
+    index: usize,
+    backups: &Path,
+    probe: &dyn ProcessProbe,
+) -> Result<EditOutcome, AppError> {
+    apply(path, backups, probe, |s| {
+        *s = crate::weapon_edit::remove_weapon(s, index)?;
+        Ok(())
+    })
+}
+
 /// Reads the save, applies `edit`, writes it back safely and re-reads it.
 fn apply(
     path: &Path,
@@ -470,7 +506,11 @@ mod tests {
         assert_eq!(std::fs::read(b.join(name)).unwrap(), img);
         let out = remove_materia(&p, m.slot, &b, &Probe(None)).unwrap();
         assert!(out.save.slot.as_ref().unwrap().materia.iter().all(|x| x.item_id != 10_004));
-        assert_eq!(std::fs::read(&p).unwrap(), img);
+        // The removed entry is 32 zero bytes (as after a sale in game); nothing else differs.
+        let mut want = img;
+        let e = 0x28 + 0x1818 + m.slot * 0x20;
+        want[e..e + 0x20].fill(0);
+        assert_eq!(std::fs::read(&p).unwrap(), want);
     }
 
     #[test]
@@ -484,6 +524,20 @@ mod tests {
         let e = add_materia(&p, 10_001, 0, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
+    }
+
+    #[test]
+    fn weapon_errors_leave_the_file() {
+        let d = scratch("weapon-err");
+        let p = fixture(&d);
+        let before = std::fs::read(&p).unwrap();
+        let b = d.join("b");
+        assert_eq!(add_weapon(&p, 6608, &b, &Probe(None)).unwrap_err().code, "weapon_not_addable");
+        // The synthetic save has no free-pattern weapon entry (all zero): refused untouched.
+        assert_eq!(add_weapon(&p, 1001, &b, &Probe(None)).unwrap_err().code, "edit_failed");
+        assert_eq!(remove_weapon(&p, 0, &b, &Probe(None)).unwrap_err().code, "weapon_not_found");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+        assert!(!b.exists());
     }
 
     /// Fixture where character 1 is available (level 10, HP 100/200, MP 5/10, XP 500).

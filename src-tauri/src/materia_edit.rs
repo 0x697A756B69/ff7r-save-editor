@@ -4,21 +4,37 @@
 //! Only the level byte (`+0x00`) and the AP field (`+0x08`, i32) of the entry are rewritten.
 //! Same policy as the library's gil/quantity edits: block 0 is always edited; the earlier-state
 //! block 19 is edited only if it holds a byte-identical entry (spec 04 section 3, Q1).
-//! No AP threshold or per-materia maximum level is available (spec 05, Q5), so level and AP are
-//! bounded independently and are not tied to each other: NOT VERIFIED in game.
+//! Level and AP are bounded per materia by the game table `materia-levels.json` (shared with the
+//! UI): level `1..=max`; the AP is the progress inside the current level, so `0..=threshold` of
+//! that level (at the maximum level: up to the last threshold, 0 when the maximum is 1). The
+//! table comes from the data analyst (spec 05 Q30) and contradicts none of the samples; NOT
+//! VERIFIED in game.
 
+use std::collections::HashMap;
 use std::ops::RangeInclusive;
 
 use ff7r_save::{Content, FileKind, SaveFile, Tag};
+use serde::Deserialize;
 
 use crate::access::AppError;
 use crate::socket_edit::{SUMMON_KIND, all_refs};
 
-/// Accepted levels: 1..=5 (highest level observed in the community saves; spec 04 section 2).
-/// The real maximum per materia is unknown: NOT VERIFIED in game.
-pub const LEVEL_RANGE: RangeInclusive<i32> = 1..=5;
-/// Accepted AP: 0..=10000 (highest value observed; spec 02 A.10). NOT VERIFIED in game.
-pub const AP_RANGE: RangeInclusive<i32> = 0..=10_000;
+/// Per-materia maximum level and AP thresholds (`ui/src/lib/materia-levels.json`): one source of
+/// truth for the backend and the UI.
+const LEVELS: &str = include_str!("../../ui/src/lib/materia-levels.json");
+
+#[derive(Deserialize)]
+struct Limits {
+    /// Maximum level.
+    max: i32,
+    /// AP needed to leave level 1, 2, ... (`max - 1` values).
+    ap: Vec<i32>,
+}
+
+fn limits(id: i32) -> Option<Limits> {
+    let mut table: HashMap<String, Limits> = serde_json::from_str(LEVELS).ok()?;
+    table.remove(&id.to_string())
+}
 
 const MATERIA: usize = 0x1818;
 const ENTRY_LEN: usize = 0x20;
@@ -26,6 +42,25 @@ const MATERIA_COUNT: usize = 1000;
 
 fn out_of_range(r: &RangeInclusive<i32>) -> AppError {
     AppError::new("out_of_range", format!("{}..={}", r.start(), r.end()))
+}
+
+/// Checks a `(level, ap)` pair of materia `id` against the table.
+fn check_pair(id: i32, level: i32, ap: i32) -> Result<(), AppError> {
+    let l = limits(id).ok_or_else(|| AppError::new("out_of_range", "unknown materia"))?;
+    if !(1..=l.max).contains(&level) {
+        return Err(out_of_range(&(1..=l.max)));
+    }
+    let idx = usize::try_from(level).ok().and_then(|v| v.checked_sub(1));
+    let cap = if level < l.max {
+        idx.and_then(|i| l.ap.get(i)).copied()
+    } else {
+        Some(l.ap.last().copied().unwrap_or(0))
+    };
+    let cap = cap.ok_or_else(|| AppError::new("out_of_range", "table"))?;
+    if !(0..=cap).contains(&ap) {
+        return Err(out_of_range(&(0..=cap)));
+    }
+    Ok(())
 }
 
 fn entry_range(body_start: usize, slot: usize) -> Option<std::ops::Range<usize>> {
@@ -36,7 +71,8 @@ fn entry_range(body_start: usize, slot: usize) -> Option<std::ops::Range<usize>>
 }
 
 /// Returns a copy of `save` with the level and/or AP of the present materia at table index
-/// `slot` changed. `None` leaves a field untouched.
+/// `slot` changed. `None` leaves a field untouched. The resulting pair must satisfy the table
+/// (see the module doc); the error detail is the range of the field that fails.
 ///
 /// # Errors
 /// `out_of_range`, `not_editable`, `materia_not_found`, `edit_failed`; the input is unchanged.
@@ -48,12 +84,6 @@ pub fn set_materia(
 ) -> Result<SaveFile, AppError> {
     if level.is_none() && ap.is_none() {
         return Err(AppError::new("edit_failed", "nothing to change"));
-    }
-    if level.is_some_and(|v| !LEVEL_RANGE.contains(&v)) {
-        return Err(out_of_range(&LEVEL_RANGE));
-    }
-    if ap.is_some_and(|v| !AP_RANGE.contains(&v)) {
-        return Err(out_of_range(&AP_RANGE));
     }
     if save.kind() != FileKind::Slot || !save.is_writable() {
         return Err(AppError::new("not_editable", "not an editable slot file"));
@@ -78,6 +108,14 @@ pub fn set_materia(
         return Err(AppError::new("materia_not_found", slot.to_string()));
     }
     let before = primary.to_vec();
+    let cur_level = i32::from(*before.first().ok_or_else(|| fail("entry"))?);
+    let cur_ap = before
+        .get(8..12)
+        .and_then(|b| b.try_into().ok())
+        .map(i32::from_le_bytes)
+        .ok_or_else(|| fail("entry"))?;
+    let id = id_of(&before).ok_or_else(|| fail("entry"))?;
+    check_pair(id, level.unwrap_or(cur_level), ap.unwrap_or(cur_ap))?;
     let mut targets = vec![first];
     targets.extend(
         others
@@ -92,7 +130,7 @@ pub fn set_materia(
             .get_mut(r)
             .ok_or_else(|| AppError::new("edit_failed", "offset"))?;
         if let (Some(v), Some(b)) = (level, e.get_mut(0)) {
-            *b = u8::try_from(v).map_err(|_| out_of_range(&LEVEL_RANGE))?;
+            *b = u8::try_from(v).map_err(|_| out_of_range(&(1..=5)))?;
         }
         if let (Some(v), Some(f)) = (ap, e.get_mut(8..12)) {
             f.copy_from_slice(&v.to_le_bytes());
@@ -129,6 +167,9 @@ const PRISTINE: [u8; ENTRY_LEN] = {
     e[1] = NO_OWNER;
     e
 };
+/// The bytes the game leaves when a materia is sold or lost: 32 zeros (C18 index 120, 121, 124,
+/// 125; Intermission 53, 57, 62, 69). Written by `remove_materia`; also a free entry for an add.
+const ZEROED: [u8; ENTRY_LEN] = [0u8; ENTRY_LEN];
 const NO_OWNER: u8 = 9;
 
 fn fail(what: &str) -> AppError {
@@ -219,13 +260,14 @@ fn write_entry(
 }
 
 /// Returns a copy of `save` with a new materia `id` (level 1, 0 AP, owner 9) in the first
-/// never-used entry of the table. `acquired_at` is the Unix time recorded in the entry.
+/// free entry of the table (never-used ones first, else the first zeroed one). `acquired_at` is the Unix time recorded in the entry.
 ///
 /// The entry mimics every byte of a freshly obtained materia in the samples: level 1, owner 9,
 /// `is_present` 1, the id, AP 0, the acquisition time, an acquisition number one above the
 /// highest of the table (numbers are never reused in the samples and grow with the time), all
-/// other bytes 0. Only entries that are exactly the never-used pattern are taken: the entries
-/// zeroed by the game (sold materia) and those with leftover data (spec 05 Q26) are left alone.
+/// other bytes 0. Only entries that are exactly the never-used pattern (`00 09 00 00...`) or 32
+/// zeros (what the game writes for a sold or lost materia) are taken; those with leftover data
+/// (`is_present` 0 but id, AP, number kept: spec 05 Q26) are never reused.
 /// Several entries may share an id, except summon materia (14xxx): one per id.
 ///
 /// # Errors
@@ -251,6 +293,7 @@ pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFil
     let slot = table
         .iter()
         .position(|e| **e == PRISTINE)
+        .or_else(|| table.iter().position(|e| **e == ZEROED))
         .ok_or_else(|| AppError::new("materia_table_full", MATERIA_COUNT.to_string()))?;
     let uid = table
         .iter()
@@ -270,8 +313,9 @@ pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFil
     write_entry(save, slot, &new, Some(uid), expected)
 }
 
-/// Returns a copy of `save` without the materia at table index `slot`: the entry becomes the
-/// never-used pattern again. The table is not compacted (references are indices).
+/// Returns a copy of `save` without the materia at table index `slot`: the entry becomes 32
+/// zeros, as when the game sells or loses a materia. The table is not compacted (references are
+/// indices).
 ///
 /// Only a present materia that nothing references (no owned weapon sheet, protection sheet or
 /// summon slot) and that belongs to nobody (9) can be removed.
@@ -300,7 +344,7 @@ pub fn remove_materia(save: &SaveFile, slot: usize) -> Result<SaveFile, AppError
         .position(|r| r.0 == slot)
         .ok_or_else(|| fail("read back"))?;
     expected.remove(at);
-    write_entry(save, slot, &PRISTINE, None, expected)
+    write_entry(save, slot, &ZEROED, None, expected)
 }
 
 #[cfg(test)]
@@ -351,8 +395,8 @@ mod tests {
     fn edits_level_and_ap_in_both_copies_and_nothing_else() {
         let img = image(true);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
-        let out = set_materia(&s, 5, Some(4), Some(1234)).unwrap();
-        assert_eq!(row(&out), (4, 1234));
+        let out = set_materia(&s, 5, Some(4), Some(1200)).unwrap();
+        assert_eq!(row(&out), (4, 1200));
         let off = MATERIA + 5 * ENTRY_LEN;
         let allowed: Vec<usize> = s
             .blocks()
@@ -391,19 +435,30 @@ mod tests {
             .collect();
         put(&mut img2, starts[1] + MATERIA + 5 * ENTRY_LEN + 8, &7_i32.to_le_bytes());
         let s2 = SaveFile::from_bytes(img2.clone()).unwrap();
-        let out = set_materia(&s2, 5, Some(5), None).unwrap();
+        let out = set_materia(&s2, 5, Some(3), None).unwrap();
         let b19 = starts[1] + MATERIA + 5 * ENTRY_LEN;
         assert_eq!(&out.to_bytes()[b19..b19 + ENTRY_LEN], &img2[b19..b19 + ENTRY_LEN]);
-        assert_eq!(row(&out), (5, 500));
+        assert_eq!(row(&out), (3, 500));
     }
 
     #[test]
     fn refuses_bad_values_absent_entries_and_empty_requests() {
         let img = image(false);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
-        for (l, a) in [(Some(0), None), (Some(6), None), (None, Some(-1)), (None, Some(10_001))] {
-            assert_eq!(set_materia(&s, 5, l, a).unwrap_err().code, "out_of_range");
+        // Materia 10001 (Soins): level 4 at most, 300 / 750 / 1200 AP per level; the entry is at level 2, 500 AP.
+        for (l, a) in [
+            (Some(0), None),
+            (Some(5), None),
+            (None, Some(-1)),
+            (None, Some(751)),
+            (Some(1), None),
+            (Some(4), Some(1201)),
+            (Some(1), Some(301)),
+        ] {
+            assert_eq!(set_materia(&s, 5, l, a).unwrap_err().code, "out_of_range", "{l:?} {a:?}");
         }
+        assert!(set_materia(&s, 5, Some(1), Some(300)).is_ok());
+        assert!(set_materia(&s, 5, None, Some(750)).is_ok());
         assert_eq!(set_materia(&s, 6, Some(2), None).unwrap_err().code, "materia_not_found");
         assert_eq!(set_materia(&s, 1000, Some(2), None).unwrap_err().code, "materia_not_found");
         assert_eq!(set_materia(&s, 5, None, None).unwrap_err().code, "edit_failed");
@@ -414,7 +469,7 @@ mod tests {
     fn restoring_values_gives_identical_bytes() {
         let img = image(true);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
-        let a = set_materia(&s, 5, Some(5), Some(10_000)).unwrap();
+        let a = set_materia(&s, 5, Some(4), Some(1200)).unwrap();
         let b = set_materia(&a, 5, Some(2), Some(500)).unwrap();
         assert_eq!(b.to_bytes(), img.as_slice());
     }
@@ -510,19 +565,90 @@ mod tests {
         assert_eq!((m.level, m.ap, m.owner.raw()), (1, 0, 9));
     }
 
+    /// Expected image after removing the entries `slots` of an image: those 32 bytes become zeros
+    /// in every global block, nothing else changes.
+    fn zeroed(img: &[u8], starts: &[usize], slots: &[usize]) -> Vec<u8> {
+        let mut want = img.to_vec();
+        for &st in starts {
+            for &m in slots {
+                put(&mut want, st + MATERIA + m * ENTRY_LEN, &ZEROED);
+            }
+        }
+        want
+    }
+
     #[test]
-    fn add_then_remove_restores_the_bytes_exactly() {
+    fn add_then_remove_leaves_32_zero_bytes_in_the_entry_and_nothing_else() {
         for mirror in [false, true] {
             let img = add_image(mirror);
             let s = SaveFile::from_bytes(img.clone()).unwrap();
+            let starts: Vec<usize> = starts_of(&s).into_iter().take(if mirror { 99 } else { 1 }).collect();
             let a = add_materia(&s, 13_005, NOW).unwrap();
             let b = remove_materia(&a, 8).unwrap();
-            assert_eq!(b.to_bytes(), img.as_slice());
-            // Duplicates of a non-summon id are fine, and each gets its own number.
-            let c = add_materia(&a, 13_005, NOW).unwrap();
-            assert!(present(&c).contains(&(8, 13_005)) && present(&c).contains(&(9, 13_005)));
-            assert_eq!(remove_materia(&remove_materia(&c, 9).unwrap(), 8).unwrap().to_bytes(), img.as_slice());
+            // The entry was a never-used one; it is now what the game writes for a sold materia.
+            assert_eq!(b.to_bytes(), zeroed(&img, &starts, &[8]).as_slice());
+            let changed = diff(&img, b.to_bytes());
+            let allowed: Vec<usize> =
+                starts.iter().flat_map(|&st| st + MATERIA + 8 * ENTRY_LEN..st + MATERIA + 9 * ENTRY_LEN).collect();
+            assert!(changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
+            assert_eq!(&b.to_bytes()[G + MATERIA + 8 * ENTRY_LEN..][..ENTRY_LEN], &ZEROED);
+            // The zeroed entry is free again: the next add takes the next never-used one (9),
+            // duplicates of a non-summon id are fine, and each gets its own number.
+            let c = add_materia(&b, 13_005, NOW).unwrap();
+            let d = add_materia(&c, 13_005, NOW).unwrap();
+            assert!(present(&d).contains(&(9, 13_005)) && present(&d).contains(&(10, 13_005)));
+            let back = remove_materia(&remove_materia(&d, 10).unwrap(), 9).unwrap();
+            assert_eq!(back.to_bytes(), zeroed(&img, &starts, &[8, 9, 10]).as_slice());
         }
+    }
+
+    #[test]
+    fn add_takes_a_zeroed_entry_only_when_no_never_used_one_is_left() {
+        let img = add_image(false);
+        // Every never-used entry from 8 on becomes a present materia: left are 6 (zeroed by the
+        // game) and 7 (residual, never reused).
+        let mut full = img.clone();
+        for m in 8..MATERIA_COUNT {
+            set_entry(&mut full, G, m, 9, 1, 13_001, 1000 + i32::try_from(m).unwrap());
+        }
+        let s = SaveFile::from_bytes(full.clone()).unwrap();
+        let out = add_materia(&s, 10_004, NOW).unwrap();
+        assert!(present(&out).contains(&(6, 10_004)));
+        let e = G + MATERIA + 7 * ENTRY_LEN;
+        assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &full[e..e + ENTRY_LEN]);
+        // The number is above every number of the table, residual entries and the new ones included.
+        let m = out.slot().unwrap().materia.into_iter().find(|m| m.slot == 6).unwrap();
+        assert_eq!((m.level, m.ap, m.owner.raw()), (1, 0, 9));
+        let uid = &out.to_bytes()[G + MATERIA + 6 * ENTRY_LEN + 0x18..][..4];
+        assert_eq!(i32::from_le_bytes(uid.try_into().unwrap()), 1000 + 999 + 1);
+        // Same with the zeroed entry gone as well: nothing is free.
+        let mut none = full;
+        set_entry(&mut none, G, 6, 9, 1, 13_001, 5000);
+        let s = SaveFile::from_bytes(none).unwrap();
+        assert_eq!(add_materia(&s, 10_004, NOW).unwrap_err().code, "materia_table_full");
+    }
+
+    #[test]
+    fn limits_table_is_consistent_and_covers_every_addable_id() {
+        for id in (10_001..=14_010).chain(13_017..=13_017) {
+            let Some(l) = limits(id) else {
+                assert!(!is_addable(id), "{id}");
+                continue;
+            };
+            assert!((1..=5).contains(&l.max), "{id}");
+            assert_eq!(l.ap.len(), usize::try_from(l.max - 1).unwrap(), "{id}");
+            assert!(l.ap.windows(2).all(|w| w[0] < w[1]) && l.ap.iter().all(|&a| a > 0), "{id}");
+        }
+        assert!((10_001..=14_010).filter(|&i| is_addable(i)).all(|i| limits(i).is_some()));
+        assert!(limits(13_017).is_some() && limits(10_000).is_none());
+        // Spot checks of the analyst's table.
+        assert_eq!(limits(10_012).map(|l| (l.max, l.ap)), Some((2, vec![1200])));
+        assert_eq!(limits(12_004).map(|l| (l.max, l.ap)), Some((5, vec![50, 150, 450, 1350])));
+        assert_eq!(limits(14_003).map(|l| (l.max, l.ap)), Some((1, vec![])));
+        assert!(check_pair(14_003, 1, 0).is_ok() && check_pair(14_003, 1, 1).is_err());
+        assert!(check_pair(10_001, 4, 1200).is_ok() && check_pair(10_001, 4, 1201).is_err());
+        assert!(check_pair(10_001, 2, 750).is_ok() && check_pair(10_001, 2, 751).is_err());
+        assert!(check_pair(10_000, 1, 0).is_err());
     }
 
     #[test]
@@ -536,9 +662,10 @@ mod tests {
         let other = add_materia(&s, 14_006, NOW).unwrap();
         assert_eq!(add_materia(&other, 14_006, NOW).unwrap_err().code, "materia_exists");
         assert_eq!(s.to_bytes(), img.as_slice());
+        // Table without any free entry (6 was zeroed by the game; 7 is residual).
         let mut full = img.clone();
-        for m in 8..MATERIA_COUNT {
-            full[G + MATERIA + m * ENTRY_LEN..][..ENTRY_LEN].copy_from_slice(&[0; ENTRY_LEN]);
+        for m in (8..MATERIA_COUNT).chain([6]) {
+            set_entry(&mut full, G, m, 9, 1, 13_001, 1000 + i32::try_from(m).unwrap());
         }
         let f = SaveFile::from_bytes(full).unwrap();
         assert_eq!(add_materia(&f, 10_001, NOW).unwrap_err().code, "materia_table_full");
@@ -558,7 +685,7 @@ mod tests {
         let out = remove_materia(&remove_materia(&s, 1).unwrap(), 2).unwrap();
         assert_eq!(present(&out).iter().map(|p| p.0).collect::<Vec<_>>(), [0, 3, 4, 5]);
         let e = G + MATERIA + ENTRY_LEN;
-        assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &PRISTINE);
+        assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &ZEROED);
     }
 
     #[test]
@@ -582,11 +709,12 @@ mod tests {
         let r = remove_materia(&o, 1).unwrap();
         let e = starts[1] + MATERIA + ENTRY_LEN;
         assert_eq!(&r.to_bytes()[e..e + ENTRY_LEN], &other[e..e + ENTRY_LEN]);
-        assert_eq!(&r.to_bytes()[starts[0] + MATERIA + ENTRY_LEN..][..ENTRY_LEN], &PRISTINE);
+        assert_eq!(&r.to_bytes()[starts[0] + MATERIA + ENTRY_LEN..][..ENTRY_LEN], &ZEROED);
     }
 
-    /// On the real saves: add then remove gives back the same bytes, and the added materia is a
-    /// plain level 1 materia without owner.
+    /// On the real saves: add then remove changes only the entry (it ends as 32 zeros), and the
+    /// added materia is a plain level 1 materia without owner. Also checks that the limits table
+    /// contradicts no present materia of the samples.
     #[test]
     fn real_saves_round_trip_when_samples_are_present() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples");
@@ -603,7 +731,17 @@ mod tests {
             assert_eq!(after.check(), before.check());
             let slot = after.materia.iter().find(|m| !before.materia.iter().any(|b| b.slot == m.slot)).unwrap().slot;
             let b = remove_materia(&a, slot).unwrap();
-            assert_eq!(b.to_bytes(), s.to_bytes());
+            let allowed: Vec<usize> = starts_of(&s)
+                .iter()
+                .flat_map(|&st| st + MATERIA + slot * ENTRY_LEN..st + MATERIA + (slot + 1) * ENTRY_LEN)
+                .collect();
+            let changed = diff(s.to_bytes(), b.to_bytes());
+            assert!(changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
+            let e = starts_of(&s)[0] + MATERIA + slot * ENTRY_LEN;
+            assert_eq!(&b.to_bytes()[e..e + ENTRY_LEN], &ZEROED);
+            for m in &before.materia {
+                assert!(check_pair(m.item_id.0, i32::from(m.level), m.ap).is_ok(), "{} {m:?}", f.display());
+            }
         }
     }
 }

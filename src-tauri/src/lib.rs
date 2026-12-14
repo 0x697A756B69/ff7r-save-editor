@@ -24,6 +24,7 @@ mod inventory_edit;
 mod materia_edit;
 mod portraits;
 mod socket_edit;
+mod weapon_edit;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -343,6 +344,46 @@ fn edit_weapon_socket(
     )
 }
 
+/// Adds an owned weapon (new, unupgraded, empty sockets) to an opened save and writes it back
+/// with a backup. Not verified in game.
+#[tauri::command]
+fn add_weapon(
+    handle: u32,
+    item_id: i32,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::add_weapon(&path, item_id, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
+/// Removes the last owned weapon (table index `weapon`) of an opened save and writes it back with
+/// a backup. Not verified in game.
+#[tauri::command]
+fn remove_weapon(
+    handle: u32,
+    weapon: usize,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EditOutcome, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    let path = lock(&state)?.resolve(handle)?;
+    let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
+    editing::remove_weapon(&path, weapon, &backups, &SystemProbe).map(|mut o| {
+        o.save.handle = handle;
+        o
+    })
+}
+
 /// Opens the saves folder (of the file behind `handle`, else the detected game folder) or the
 /// backups folder in the system file manager. The UI sends a kind, never a path.
 #[tauri::command]
@@ -398,6 +439,8 @@ pub fn run() {
             remove_materia,
             edit_character,
             edit_weapon_socket,
+            add_weapon,
+            remove_weapon,
             open_folder
         ])
         .run(tauri::generate_context!());
