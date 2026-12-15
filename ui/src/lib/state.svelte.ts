@@ -1,4 +1,4 @@
-import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, addMateria, removeMateria, editCharacter, editWeaponSocket, openFolder } from './api';
+import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, addMateria, removeMateria, editCharacter, editWeaponSocket, addWeapon, removeWeapon, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
 import { indexPortraits, portraitSrc } from './portraits';
@@ -204,6 +204,16 @@ class AppState {
   /** Removes the unused materia at table index `slot`. */
   async removeMateria(slot: number): Promise<boolean> {
     return this.inventoryEdit(() => removeMateria(this.save!, slot), this.t.write.matRemoveDone);
+  }
+
+  /** Adds a weapon (new, unupgraded, empty sockets). Not verified in game. */
+  async addWeapon(itemId: number): Promise<boolean> {
+    return this.inventoryEdit(() => addWeapon(this.save!, itemId), this.t.write.weaponAddDone);
+  }
+
+  /** Removes the last owned weapon (table index `weapon`). Not verified in game. */
+  async removeWeapon(weapon: number): Promise<boolean> {
+    return this.inventoryEdit(() => removeWeapon(this.save!, weapon), this.t.write.weaponRemoveDone);
   }
 
   /** Writes a new level and AP for a materia (table index `slot`). */

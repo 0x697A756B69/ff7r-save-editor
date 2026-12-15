@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoSave } from './demo';
-import { addableMateriaIds, offerableMateria, simulateAddMateria, simulateRemoveMateria, isMateriaRemovable, addableIds, addQuantityRange, isRemovable, simulateAddItem, simulateRemoveItem, editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity } from './edit';
+import weaponsData from '@data/weapons.json';
+import { addableMateriaIds, offerableMateria, simulateAddMateria, simulateRemoveMateria, isMateriaRemovable, addableIds, addQuantityRange, isRemovable, simulateAddItem, simulateRemoveItem, editableSockets, freeMateria, simulateWeaponSocket, weaponUser, parseCharacter, validateCharacter, GIL_MAX, parseGil, parseMateriaAp, parseMateriaLevel, parseQuantity, materiaLimits, materiaApCap, validateMateria, addableWeaponIds, offerableWeapons, isWeaponRemovable, simulateAddWeapon, simulateRemoveWeapon } from './edit';
 
 describe('parseGil', () => {
   it('accepts whole numbers in range, with or without spaces', () => {
@@ -26,23 +27,90 @@ describe('parseQuantity', () => {
   });
 });
 
+describe('materia limits table', () => {
+  it('has max - 1 increasing thresholds per materia and knows the addable ids', () => {
+    for (const id of [...addableMateriaIds(), 13017]) {
+      const l = materiaLimits(id)!;
+      expect(l, String(id)).toBeDefined();
+      expect(l.max).toBeGreaterThanOrEqual(1);
+      expect(l.max).toBeLessThanOrEqual(5);
+      expect(l.ap).toHaveLength(l.max - 1);
+      expect(l.ap.every((v, i) => v > 0 && (i === 0 || v > l.ap[i - 1]))).toBe(true);
+    }
+    expect(materiaLimits(10000)).toBeUndefined();
+  });
+  it('gives the AP cap of a level: threshold of the level, last threshold at the maximum, 0 at maximum 1', () => {
+    expect(materiaApCap(10001, 1)).toBe(300);
+    expect(materiaApCap(10001, 3)).toBe(1200);
+    expect(materiaApCap(10001, 4)).toBe(1200);
+    expect(materiaApCap(12004, 5)).toBe(1350);
+    expect(materiaApCap(14003, 1)).toBe(0);
+    expect(materiaApCap(10012, 2)).toBe(1200);
+    expect(materiaApCap(10001, 5)).toBeNull();
+    expect(materiaApCap(10001, 0)).toBeNull();
+    expect(materiaApCap(1, 1)).toBeNull();
+  });
+  it('validates pairs', () => {
+    expect(validateMateria(10001, 2, 750)).toBe(true);
+    expect(validateMateria(10001, 2, 751)).toBe(false);
+    expect(validateMateria(14003, 1, 1)).toBe(false);
+    expect(validateMateria(14003, 1, 0)).toBe(true);
+  });
+});
+
 describe('parseMateriaLevel', () => {
-  it('accepts 1..5', () => {
-    expect(parseMateriaLevel('1')).toBe(1);
-    expect(parseMateriaLevel(' 5 ')).toBe(5);
+  it('accepts 1..max of the materia', () => {
+    expect(parseMateriaLevel('1', 10001)).toBe(1);
+    expect(parseMateriaLevel(' 4 ', 10001)).toBe(4);
+    expect(parseMateriaLevel('5', 12004)).toBe(5);
   });
   it('rejects the rest', () => {
-    for (const bad of ['', '0', '6', '-1', '1.5', '10', 'x']) expect(parseMateriaLevel(bad), bad).toBeNull();
+    for (const bad of ['', '0', '5', '-1', '1.5', '10', 'x']) expect(parseMateriaLevel(bad, 10001), bad).toBeNull();
+    expect(parseMateriaLevel('2', 14003)).toBeNull();
+    expect(parseMateriaLevel('1', 99)).toBeNull();
   });
 });
 
 describe('parseMateriaAp', () => {
-  it('accepts 0..10000', () => {
-    expect(parseMateriaAp('0')).toBe(0);
-    expect(parseMateriaAp('10 000')).toBe(10000);
+  it('accepts 0..threshold of the level', () => {
+    expect(parseMateriaAp('0', 10001, 1)).toBe(0);
+    expect(parseMateriaAp('3 00', 10001, 1)).toBe(300);
+    expect(parseMateriaAp('1 200', 10001, 4)).toBe(1200);
+    expect(parseMateriaAp('0', 14003, 1)).toBe(0);
   });
   it('rejects the rest', () => {
-    for (const bad of ['', '-1', '10001', '99999', '1.5', '1e3', 'abc']) expect(parseMateriaAp(bad), bad).toBeNull();
+    for (const bad of ['', '-1', '1.5', '1e3', 'abc']) expect(parseMateriaAp(bad, 10001, 1), bad).toBeNull();
+    expect(parseMateriaAp('301', 10001, 1)).toBeNull();
+    expect(parseMateriaAp('1201', 10001, 4)).toBeNull();
+    expect(parseMateriaAp('1', 14003, 1)).toBeNull();
+    expect(parseMateriaAp('0', 10001, 9)).toBeNull();
+  });
+});
+
+describe('weapons add / remove', () => {
+  const slot = demoSave.slot!;
+  it('offers exactly the weapons of data/weapons.json', () => {
+    const data = (weaponsData as { entries: Array<{ id: number; character_id?: number }> }).entries.filter((e) => e.character_id !== undefined).map((e) => e.id);
+    expect([...addableWeaponIds()].sort((a, b) => a - b)).toEqual([...data].sort((a, b) => a - b));
+    expect(offerableWeapons(slot)).not.toContain(1001);
+    expect(offerableWeapons(slot)).toContain(1002);
+  });
+  it('adds in the first free entry with uid 8 + index and empty sockets, then removes it', () => {
+    const added = simulateAddWeapon(slot, 1002);
+    const w = added.weapons.find((x) => x.itemId === 1002)!;
+    expect(w).toEqual({ slot: 1, itemId: 1002, equipmentUid: 9, materiaSlotRefs: Array(8).fill(-1) });
+    expect(isWeaponRemovable(added, w)).toBe(true);
+    expect(simulateRemoveWeapon(added, 1)).toEqual(slot);
+  });
+  it('rejects like the backend', () => {
+    const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return 'none'; };
+    expect(code(() => simulateAddWeapon(slot, 1001))).toBe('weapon_exists');
+    expect(code(() => simulateAddWeapon(slot, 6001))).toBe('weapon_not_addable');
+    expect(code(() => simulateAddWeapon({ ...slot, weapons: Array.from({ length: 120 }, (_, i) => ({ slot: i, itemId: 9000 + i, equipmentUid: 8 + i, materiaSlotRefs: [] })) }, 1002))).toBe('weapon_table_full');
+    expect(code(() => simulateRemoveWeapon(slot, 0))).toBe('weapon_in_use');
+    expect(code(() => simulateRemoveWeapon(slot, 5))).toBe('weapon_not_found');
+    const two = simulateAddWeapon(slot, 1002);
+    expect(code(() => simulateRemoveWeapon(two, 0))).toBe('weapon_not_removable');
   });
 });
 

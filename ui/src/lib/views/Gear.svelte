@@ -6,7 +6,9 @@
   import { gearInfo, socketCount } from '../gearinfo';
   import MenuList from '../components/MenuList.svelte';
   import SocketRow from '../components/SocketRow.svelte';
-  import { editableSockets, freeMateria } from '../edit';
+  import { editableSockets, freeMateria, offerableWeapons, isWeaponRemovable, weaponUser } from '../edit';
+  import { catalogs, allNames } from '../names';
+  import { matches } from '../search';
 
   const slot = $derived(app.slot);
   const current = $derived(app.current);
@@ -52,6 +54,28 @@
   }
   async function unequip() {
     if (weapon) await app.setWeaponSocket(weapon.slot, pos, null);
+  }
+  /** Weapon list, add panel and remove button: only while writing is on and the file is safe to write. NOT verified in game. */
+  const canManage = $derived(app.writeEnabled && !!app.save?.writable && !!slot);
+  const ownedWeapons = $derived((slot?.weapons ?? []).filter((w) => w.itemId > 0 && weaponUser(w.itemId, w.slot, slot?.equipment ?? []) === current?.id));
+  const isWorn = (w: number) => slot?.equipment.some((e) => e.weaponRef === w) ?? false;
+  let wquery = $state('');
+  let wpick = $state<number | null>(null);
+  /** Weapons that can be added, filtered by the search text, grouped by character (order of the characters). */
+  const wgroups = $derived.by(() => {
+    if (!canManage || !slot) return [];
+    const ids = offerableWeapons(slot).filter((id) => wquery.trim() === '' || matches([...allNames(catalogs.weapons, id), String(id)], wquery));
+    const by = new Map<number, number[]>();
+    for (const id of ids) {
+      const c = catalogs.weapons?.get(id)?.character_id ?? -1;
+      by.set(c, [...(by.get(c) ?? []), id]);
+    }
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([c, list]) => ({ c, list }));
+  });
+  async function addWeapon(e: Event) {
+    e.preventDefault();
+    if (wpick === null) return;
+    if (await app.addWeapon(wpick)) { wpick = null; wquery = ''; }
   }
   /** Protection materia by stored socket position, same rule for the count. */
   const protectionSockets = $derived.by(() => {
@@ -140,6 +164,50 @@
       </form>
     {/if}
 
+    {#if canManage && slot}
+      <div class="wsplit">
+        <div class="wlist">
+          <p class="cyan">{app.t.write.weaponsTitle}</p>
+          <ul class="wrows">
+            {#each ownedWeapons as w (w.slot)}
+              <li>
+                <GameIcon name={gearIcon('weapon', w.itemId)} size="1.8rem" />
+                <span class="truncate">{app.name('weapons', w.itemId)}{isWorn(w.slot) ? ` (${app.t.write.weaponWorn})` : ''}</span>
+                {#if isWeaponRemovable(slot, w)}
+                  <button type="button" class="btn" onclick={() => app.removeWeapon(w.slot)} disabled={app.busy} aria-label="{app.t.write.removeButton} {app.name('weapons', w.itemId)}">{app.t.write.removeButton}</button>
+                {/if}
+              </li>
+            {:else}
+              <li class="dim">{app.t.common.none}</li>
+            {/each}
+          </ul>
+        </div>
+        <aside class="add-panel">
+          <form class="add" onsubmit={addWeapon}>
+            <label class="pane-label" for="weapon-add-search">{app.t.write.weaponAddTitle}</label>
+            <input id="weapon-add-search" type="search" autocomplete="off" placeholder={app.t.write.weaponAddSearch} bind:value={wquery} disabled={app.busy} />
+            <ul class="picker" role="listbox" aria-label={app.t.write.weaponAddTitle}>
+              {#each wgroups as g (g.c)}
+                <li class="group" role="presentation">{g.c >= 0 ? app.name('characters', g.c) : '-'}</li>
+                {#each g.list as id (id)}
+                  <li role="option" aria-selected={wpick === id}>
+                    <button type="button" class={['pick', wpick === id && 'on']} onclick={() => (wpick = id)} disabled={app.busy}>
+                      <GameIcon name={gearIcon('weapon', id)} size="1.6rem" /><span class="truncate">{app.name('weapons', id)}</span>
+                    </button>
+                  </li>
+                {/each}
+              {:else}
+                <li class="none">{app.t.write.weaponAddNone}</li>
+              {/each}
+            </ul>
+            <button type="submit" class="btn" disabled={app.busy || wpick === null}>{app.t.write.addButton}</button>
+            <span class="pane-label">{app.t.write.weaponAddHint}</span>
+            {#if app.editError || app.notice}<span class={['pane-label', app.editError && 'warn']} aria-live="polite">{message}</span>{/if}
+          </form>
+        </aside>
+      </div>
+    {/if}
+
     <h3 class="attr-title">{app.t.menu.attributes}</h3>
     <div class="attrs">
       <ul class="stat-rows">
@@ -217,6 +285,23 @@
   .sock-edit select:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   .sock-note { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
   .sock-note .warn { color: var(--warm); }
+  .wsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem; align-items: start; margin: 0.4rem 0; }
+  .wlist .cyan { color: var(--accent); margin: 0 0 0.2rem 0.8rem; font-size: 1.4rem; }
+  .wrows { list-style: none; margin: 0; padding: 0; font-size: 1.4rem; }
+  .wrows li { display: flex; align-items: center; gap: 0.6rem; min-height: 2.2rem; padding: 0 0.8rem; }
+  .wrows li:nth-child(even) { background: rgb(30 80 160 / 0.5); }
+  .wrows .btn { margin-left: auto; }
+  .add-panel { padding: 0.6rem 0.8rem; border: 1px solid var(--accent); background: rgb(0 10 50 / 0.45); }
+  @media (max-width: 900px) { .wsplit { grid-template-columns: minmax(0, 1fr); } }
+  .add { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+  .add input[type='search'] { width: 100%; font: inherit; color: var(--warm); background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.5rem; }
+  .picker { list-style: none; padding: 0; margin: 0; width: 100%; max-height: min(18rem, 40vh); overflow-y: auto; }
+  .picker .none { color: var(--muted); padding: 0.2rem 0.5rem; }
+  .picker .group { color: var(--accent); padding: 0.2rem 0.5rem 0; font-size: 1.2rem; }
+  .pick { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; padding: 0.1rem 0.5rem; }
+  .pick:hover, .pick.on { background: rgb(30 120 255 / 0.45); }
+  .pick:focus-visible, .add input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .add .warn { color: var(--warm); }
 
   .charcard { position: absolute; z-index: 2; right: 0; top: 0; bottom: 0; width: 20rem; pointer-events: none; }
   .name-vert { position: absolute; right: 0.3rem; top: 2.2rem; writing-mode: vertical-rl; font-size: 4.4rem; line-height: 1; color: #fff; letter-spacing: 0.02em; }

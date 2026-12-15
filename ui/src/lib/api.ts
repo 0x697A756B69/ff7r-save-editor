@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { AppError, EditOutcome, SaveDto, SaveLocation } from './types';
-import { GIL_MAX, QUANTITY_MAX, simulateAddItem, simulateRemoveItem, MATERIA_LEVEL_MAX, MATERIA_AP_MAX, validateCharacter, simulateWeaponSocket, simulateAddMateria, simulateRemoveMateria, type CharacterValues } from './edit';
+import { GIL_MAX, QUANTITY_MAX, simulateAddItem, simulateRemoveItem, validateMateria, materiaApCap, materiaLimits, validateCharacter, simulateWeaponSocket, simulateAddMateria, simulateRemoveMateria, simulateAddWeapon, simulateRemoveWeapon, type CharacterValues } from './edit';
 import { gearInfo } from './gearinfo';
 import type { PortraitFile } from './portraits';
 import { demoLocations, demoSave } from './demo';
@@ -72,10 +72,12 @@ export async function removeItem(current: SaveDto, slot: number): Promise<EditOu
 /** Sets the level and AP of a materia (table index `slot`). In the browser preview it only simulates the result. */
 export async function editMateria(current: SaveDto, slot: number, level: number, ap: number): Promise<EditOutcome> {
   if (isDemo) {
-    if (!Number.isInteger(level) || level < 1 || level > MATERIA_LEVEL_MAX) throw { code: 'out_of_range', detail: `1..=${MATERIA_LEVEL_MAX}` };
-    if (!Number.isInteger(ap) || ap < 0 || ap > MATERIA_AP_MAX) throw { code: 'out_of_range', detail: `0..=${MATERIA_AP_MAX}` };
     const list = current.slot?.materia ?? [];
-    if (!current.slot || !list.some((m) => m.slot === slot)) throw { code: 'materia_not_found', detail: String(slot) };
+    const entry = list.find((m) => m.slot === slot);
+    if (!current.slot || !entry) throw { code: 'materia_not_found', detail: String(slot) };
+    const max = materiaLimits(entry.itemId)?.max ?? 0;
+    if (!Number.isInteger(level) || level < 1 || level > max) throw { code: 'out_of_range', detail: `1..=${max}` };
+    if (!validateMateria(entry.itemId, level, ap)) throw { code: 'out_of_range', detail: `0..=${materiaApCap(entry.itemId, level)}` };
     const materia = list.map((m) => (m.slot === slot ? { ...m, level, ap } : m));
     return { save: { ...current, slot: { ...current.slot, materia } }, backup: 'demo.bak' };
   }
@@ -122,6 +124,24 @@ export async function editWeaponSocket(current: SaveDto, weapon: number, positio
     return { save: { ...current, slot }, backup: 'demo.bak' };
   }
   return invoke<EditOutcome>('edit_weapon_socket', { handle: current.handle, weapon, position, materia });
+}
+
+/** Adds a weapon (new, unupgraded, empty sockets). In the browser preview it only simulates the result. Not verified in game. */
+export async function addWeapon(current: SaveDto, itemId: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateAddWeapon(current.slot, itemId) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('add_weapon', { handle: current.handle, itemId });
+}
+
+/** Removes the last owned weapon (table index `weapon`). In the browser preview it only simulates the result. Not verified in game. */
+export async function removeWeapon(current: SaveDto, weapon: number): Promise<EditOutcome> {
+  if (isDemo) {
+    if (!current.slot) throw { code: 'not_editable', detail: '' };
+    return { save: { ...current, slot: simulateRemoveWeapon(current.slot, weapon) }, backup: 'demo.bak' };
+  }
+  return invoke<EditOutcome>('remove_weapon', { handle: current.handle, weapon });
 }
 
 /** Opens the save or backup folder in the file explorer. No-op in the browser preview. */

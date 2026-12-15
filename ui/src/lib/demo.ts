@@ -44,7 +44,7 @@ export const demoSave: SaveDto = {
     protectionRefs: [],
     summonRefs: [],
     materia: [
-      { slot: 0, itemId: 10001, level: 2, ap: 1500, owner: 0 },
+      { slot: 0, itemId: 10001, level: 2, ap: 500, owner: 0 },
       { slot: 1, itemId: 10002, level: 1, ap: 200, owner: 0 },
       { slot: 2, itemId: 10003, level: 1, ap: 0, owner: 9 },
       { slot: 3, itemId: 11001, level: 1, ap: 40, owner: 9 },

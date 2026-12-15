@@ -85,7 +85,10 @@ describe('socket edit strings', () => {
       for (const k of ['socketRange', 'socketDone', 'socketTitle', 'socketLabel', 'socketMateria', 'socketPick', 'socketNoneFree', 'socketEquip', 'socketUnequip'] as const) {
         expect(d.write[k], k).not.toBe('');
       }
-      for (const k of ['materia_in_use', 'materia_not_equippable', 'socket_out_of_range', 'weapon_not_found'] as const) {
+      for (const k of ['weaponsTitle', 'weaponAddTitle', 'weaponAddSearch', 'weaponAddNone', 'weaponAddDone', 'weaponRemoveDone', 'weaponAddHint', 'weaponWorn'] as const) {
+        expect(d.write[k], k).not.toBe('');
+      }
+      for (const k of ['materia_in_use', 'materia_not_equippable', 'socket_out_of_range', 'weapon_not_found', 'weapon_exists', 'weapon_not_addable', 'weapon_table_full', 'weapon_in_use', 'weapon_not_removable'] as const) {
         expect(d.errors[k], k).not.toBe('');
       }
     }

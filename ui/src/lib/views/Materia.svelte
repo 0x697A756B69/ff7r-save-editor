@@ -6,7 +6,7 @@
   import Art from '../components/Art.svelte';
   import GameIcon from '../components/GameIcon.svelte';
   import { materiaIcon } from '../icons';
-  import { parseMateriaAp, parseMateriaLevel, offerableMateria, isMateriaRemovable } from '../edit';
+  import { parseMateriaAp, parseMateriaLevel, offerableMateria, isMateriaRemovable, materiaLimits, materiaApCap } from '../edit';
   import { matches } from '../search';
 
   let filter = $state<string | number | null>('all');
@@ -50,12 +50,22 @@
     if (await app.removeMateria(slot)) { levels = {}; aps = {}; }
   }
 
-  async function apply(e: Event, slot: number, curLevel: number, curAp: number) {
+  /** Highest level and highest AP at the level typed (or current) of a materia: shown in the hint and the input limits. */
+  const maxLevel = (id: number) => materiaLimits(id)?.max ?? 1;
+  const apCap = (id: number, slot: number, curLevel: number) => {
+    const typed = Number(levels[slot] ?? curLevel);
+    return materiaApCap(id, typed) ?? materiaApCap(id, curLevel) ?? 0;
+  };
+
+  async function apply(e: Event, slot: number, id: number, curLevel: number, curAp: number) {
     e.preventDefault();
     localMsg = null;
-    const level = parseMateriaLevel(levels[slot] ?? String(curLevel));
-    const ap = parseMateriaAp(aps[slot] ?? String(curAp));
-    if (level === null || ap === null) { localMsg = app.t.write.matInvalid; return; }
+    const level = parseMateriaLevel(levels[slot] ?? String(curLevel), id);
+    const ap = level === null ? null : parseMateriaAp(aps[slot] ?? String(curAp), id, level);
+    if (level === null || ap === null) {
+      localMsg = app.t.write.matInvalid.replace('{max}', String(maxLevel(id))).replace('{ap}', String(apCap(id, slot, curLevel)));
+      return;
+    }
     if (level === curLevel && ap === curAp) { localMsg = app.t.write.gilUnchanged; return; }
     if (await app.setMateria(slot, level, ap)) { levels = {}; aps = {}; }
   }
@@ -82,12 +92,12 @@
           <span class="truncate">{app.name('materia', m.itemId)}</span>
           <span class="num ml-2 text-[1.1rem] text-[var(--muted)]">{canEdit ? '' : `${app.t.common.level} ${m.level} · `}{m.owner <= 6 ? app.name('characters', m.owner) : app.t.common.unassigned}</span>
           {#if canEdit}
-            <form class="val mat-edit" onsubmit={(e) => apply(e, m.slot, m.level, m.ap)}>
+            <form class="val mat-edit" onsubmit={(e) => apply(e, m.slot, m.itemId, m.level, m.ap)}>
               <label>{app.t.write.level}
-                <input class="lv" type="number" min="1" max="5" step="1" autocomplete="off" value={levels[m.slot] ?? String(m.level)} oninput={(e) => (levels[m.slot] = e.currentTarget.value)} aria-describedby="mat-help" disabled={app.busy} />
+                <input class="lv" type="number" min="1" max={maxLevel(m.itemId)} step="1" autocomplete="off" value={levels[m.slot] ?? String(m.level)} oninput={(e) => (levels[m.slot] = e.currentTarget.value)} aria-describedby="mat-help" disabled={app.busy} />
               </label>
               <label>{app.t.write.ap}
-                <input class="ap" type="number" min="0" max="10000" step="1" autocomplete="off" value={aps[m.slot] ?? String(m.ap)} oninput={(e) => (aps[m.slot] = e.currentTarget.value)} aria-describedby="mat-help" disabled={app.busy} />
+                <input class="ap" type="number" min="0" max={apCap(m.itemId, m.slot, m.level)} step="1" autocomplete="off" value={aps[m.slot] ?? String(m.ap)} oninput={(e) => (aps[m.slot] = e.currentTarget.value)} aria-describedby="mat-help" disabled={app.busy} />
               </label>
               <button type="submit" class="btn" disabled={app.busy}>{app.t.write.apply}</button>
               {#if app.slot && isMateriaRemovable(app.slot, m)}

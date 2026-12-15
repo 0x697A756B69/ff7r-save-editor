@@ -12,10 +12,11 @@ License: Apache-2.0. The clean-room method reduces derivation risk but is not le
   - gil: range 0..9 999 999, the maximum is **verified in game**;
   - consumable quantity: range 1..99, **the 99 cap is NOT verified in game**;
   - saves and backups folders can be opened from the UI;
-  - materia level/AP (1..5 / 0..10 000) and character level/HP/MP/experience (level 1..50, max HP 1..9 999, max MP 0..152, XP 0..1 503 489, current <= max): ranges are the **maxima observed in the samples, NOT verified in game** (spec 05, Q30, Q31).
+  - materia level/AP (per-materia maximum level and AP thresholds from `ui/src/lib/materia-levels.json`; AP is the progress inside the current level): **table not verified in game** (spec 05, Q30); character level/HP/MP/experience (level 1..50, max HP 1..9 999, max MP 0..152, XP 0..1 503 489, current <= max): ranges are the **maxima observed in the samples, NOT verified in game** (spec 05, Q31).
   - weapon sockets (narrow scope: place or unequip a free materia in a weapon socket; no weapon swap, no armor, no socket count change): only sockets already in use or offered by the weapon's base count, only a materia referenced nowhere else; **NOT verified in game** (spec 05, Q32).
   - adding and removing inventory entries (consumables 1..99, key items and music tracks quantity 1; observed ids only; removal keeps the used entries contiguous): **NOT verified in game** (spec 05, Q33).
-  - adding and removing a materia (new materia: level 1, 0 AP, no owner, in a never-used table entry; observed ids only; a summon materia once per id; only an unused materia can be removed): **NOT verified in game** (spec 05, Q34).
+  - adding and removing a materia (new materia: level 1, 0 AP, no owner, in a never-used or zeroed table entry; observed ids only; a summon materia once per id; only an unused materia can be removed, which writes 32 zero bytes like the game): **NOT verified in game** (spec 05, Q34).
+  - adding and removing a weapon (gear screen: new unupgraded weapon with empty sockets in the first free table entry, its upgrade sheet marked owned; only the last, unworn, empty, unupgraded weapon can be removed): **UNVERIFIED in game** (spec 05, Q35).
 - Planned: the M6 audit and an installer.
 
 ## Usage

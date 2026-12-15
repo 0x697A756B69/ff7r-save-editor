@@ -1,4 +1,5 @@
 import type { EquipmentDto, MateriaDto, SlotDto } from './types';
+import levelTable from './materia-levels.json';
 
 /** Highest gil the editor writes: the value verified in game (spec Q3). */
 export const GIL_MAX = 9_999_999;
@@ -6,11 +7,31 @@ export const GIL_MAX = 9_999_999;
 /** Highest item quantity the editor writes (not verified in game). */
 export const QUANTITY_MAX = 99;
 
-/** Highest materia level the editor writes (highest observed; not verified in game). */
-export const MATERIA_LEVEL_MAX = 5;
+/** Maximum level and AP thresholds of a materia (`materia-levels.json`, shared with `materia_edit.rs`; not verified in game). */
+export interface MateriaLimits { max: number; ap: number[] }
 
-/** Highest materia AP the editor writes (highest observed; not verified in game). */
-export const MATERIA_AP_MAX = 10_000;
+const LEVEL_LIMITS = levelTable as Record<string, MateriaLimits>;
+
+/** Limits of a materia by its save id; undefined for an id the table does not know. */
+export function materiaLimits(id: number): MateriaLimits | undefined {
+  return LEVEL_LIMITS[String(id)];
+}
+
+/**
+ * Highest AP allowed at `level`: AP is the progress inside the current level, so the threshold of that level;
+ * at the maximum level the last threshold (0 when the maximum is 1). Null for an unknown id or a level out of range.
+ */
+export function materiaApCap(id: number, level: number): number | null {
+  const l = materiaLimits(id);
+  if (!l || !Number.isInteger(level) || level < 1 || level > l.max) return null;
+  return (level < l.max ? l.ap[level - 1] : l.ap[l.ap.length - 1]) ?? 0;
+}
+
+/** True when `(level, ap)` satisfies the table for materia `id` (same rule as the backend). */
+export function validateMateria(id: number, level: number, ap: number): boolean {
+  const cap = materiaApCap(id, level);
+  return cap !== null && Number.isInteger(ap) && ap >= 0 && ap <= cap;
+}
 
 /** Character edit limits (observed maxima, not verified in game; spec 05 Q31). Keep in sync with `character_edit.rs`. */
 export const CHAR_LEVEL_MAX = 50;
@@ -53,20 +74,21 @@ export function parseCharacter(t: Record<keyof CharacterValues, string>): Charac
   return validateCharacter({ level, hpCurrent, hpMax, mpCurrent, mpMax, experience } as CharacterValues);
 }
 
-/** Parses a materia level: a whole number 1..5, else null. */
-export function parseMateriaLevel(text: string): number | null {
+/** Parses a materia level: a whole number 1..(maximum of materia `id`), else null. */
+export function parseMateriaLevel(text: string, id: number): number | null {
   const clean = text.replace(/[\s\u00a0\u202f]/g, '');
   if (!/^\d$/.test(clean)) return null;
   const n = Number(clean);
-  return n >= 1 && n <= MATERIA_LEVEL_MAX ? n : null;
+  return n >= 1 && n <= (materiaLimits(id)?.max ?? 0) ? n : null;
 }
 
-/** Parses materia AP: a whole number 0..10000, else null. Spaces are ignored. */
-export function parseMateriaAp(text: string): number | null {
+/** Parses materia AP: a whole number 0..(threshold of `level` for materia `id`), else null. Spaces are ignored. */
+export function parseMateriaAp(text: string, id: number, level: number): number | null {
   const clean = text.replace(/[\s\u00a0\u202f]/g, '');
   if (!/^\d{1,5}$/.test(clean)) return null;
   const n = Number(clean);
-  return n <= MATERIA_AP_MAX ? n : null;
+  const cap = materiaApCap(id, level);
+  return cap !== null && n <= cap ? n : null;
 }
 
 /** Parses a quantity: a whole number 1..99, else null. Spaces are ignored. */
@@ -263,4 +285,55 @@ export function simulateRemoveMateria(slot: SlotDto, index: number): SlotDto {
   if (!m) throw err('materia_not_found', String(index));
   if (!isMateriaRemovable(slot, m)) throw err('materia_in_use', String(index));
   return { ...slot, materia: slot.materia.filter((x) => x.slot !== index) };
+}
+
+/**
+ * Weapon ids offered by the "add" panel: the weapons of `data/weapons.json` (names, character, game table entry).
+ * Keep in sync with `is_addable` in `weapon_edit.rs`. Adding a weapon is NOT verified in game (spec 05 Q35).
+ */
+const WEAPON_ADDABLE: Array<number | [number, number]> = [[1001, 1006], [2001, 2006], [3001, 3006], [4001, 4006], 5001, 3423, 8181];
+
+/** Every weapon id that can be added. */
+export function addableWeaponIds(): number[] {
+  return WEAPON_ADDABLE.flatMap((r) => (typeof r === 'number' ? [r] : Array.from({ length: r[1] - r[0] + 1 }, (_, i) => r[0] + i)));
+}
+
+/** Weapon table entries that have a socket sheet (the table has 128 entries, 120 sheets). */
+const WEAPON_SHEETS = 120;
+
+/** Ids the panel may offer now: every addable id the save does not own. */
+export function offerableWeapons(slot: SlotDto): number[] {
+  const owned = new Set(slot.weapons.map((w) => w.itemId));
+  return addableWeaponIds().filter((id) => !owned.has(id));
+}
+
+/** True for a weapon that can be removed: the last owned table entry, worn by nobody, no materia in its sockets (the backend also refuses an upgraded one). */
+export function isWeaponRemovable(slot: SlotDto, w: { slot: number; itemId: number; materiaSlotRefs: readonly number[] }): boolean {
+  return w.itemId > 0
+    && !slot.weapons.some((x) => x.itemId > 0 && x.slot > w.slot)
+    && !slot.equipment.some((e) => e.weaponRef === w.slot)
+    && w.materiaSlotRefs.every((r) => r === -1);
+}
+
+/** Same rules as the backend `add_weapon` (first free table entry, uid 8 + index, empty sockets), browser preview only. Throws `{ code, detail }`. */
+export function simulateAddWeapon(slot: SlotDto, itemId: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  if (!addableWeaponIds().includes(itemId)) throw err('weapon_not_addable', String(itemId));
+  if (slot.weapons.some((w) => w.itemId === itemId)) throw err('weapon_exists', String(itemId));
+  const used = new Set(slot.weapons.map((w) => w.slot));
+  let free = 0;
+  while (used.has(free)) free += 1;
+  if (free >= WEAPON_SHEETS) throw err('weapon_table_full', String(WEAPON_SHEETS));
+  const weapons = [...slot.weapons, { slot: free, itemId, equipmentUid: 8 + free, materiaSlotRefs: Array<number>(8).fill(-1) }].sort((a, b) => a.slot - b.slot);
+  return { ...slot, weapons };
+}
+
+/** Same rules as the backend `remove_weapon` (last entry only, worn by nobody, empty sockets), browser preview only. Throws `{ code, detail }`. */
+export function simulateRemoveWeapon(slot: SlotDto, index: number): SlotDto {
+  const err = (code: string, detail: string) => ({ code, detail });
+  const w = slot.weapons.find((x) => x.slot === index && x.itemId > 0);
+  if (!w) throw err('weapon_not_found', String(index));
+  if (slot.weapons.some((x) => x.itemId > 0 && x.slot > index)) throw err('weapon_not_removable', 'not the last weapon');
+  if (slot.equipment.some((e) => e.weaponRef === index) || w.materiaSlotRefs.some((r) => r !== -1)) throw err('weapon_in_use', String(index));
+  return { ...slot, weapons: slot.weapons.filter((x) => x.slot !== index) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMateria, removeMateria, addItem, removeItem, editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
+import { addMateria, removeMateria, editMateria, addItem, removeItem, editWeaponSocket, editCharacter, editGil, editItemQuantity, openFolder, setWriteMode, isDemo } from './api';
 import { demoSave } from './demo';
 import { GIL_MAX } from './edit';
 
@@ -54,6 +54,15 @@ describe('demo backend', () => {
     expect(removed.save.slot!.materia).toEqual(demoSave.slot!.materia);
     await expect(addMateria(demoSave, 14005)).rejects.toMatchObject({ code: 'materia_exists' });
     await expect(removeMateria(demoSave, 0)).rejects.toMatchObject({ code: 'materia_in_use' });
+  });
+  it('limits materia level and AP with the per-materia table', async () => {
+    // Slot 0 is 10001 (max level 4; 300 / 750 / 1200 AP per level).
+    const ok = await editMateria(demoSave, 0, 4, 1200);
+    expect(ok.save.slot!.materia[0]).toMatchObject({ level: 4, ap: 1200 });
+    for (const [l, a] of [[5, 0], [0, 0], [2, 751], [4, 1201], [1, 301]]) {
+      await expect(editMateria(demoSave, 0, l, a), `${l} ${a}`).rejects.toMatchObject({ code: 'out_of_range' });
+    }
+    await expect(editMateria(demoSave, 99, 1, 0)).rejects.toMatchObject({ code: 'materia_not_found' });
   });
   it('simulates a character edit', async () => {
     const v = { level: 40, hpCurrent: 100, hpMax: 2000, mpCurrent: 10, mpMax: 120, experience: 5000 };
