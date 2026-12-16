@@ -98,7 +98,7 @@ describe('weapons add / remove', () => {
   it('adds in the first free entry with uid 8 + index and empty sockets, then removes it', () => {
     const added = simulateAddWeapon(slot, 1002);
     const w = added.weapons.find((x) => x.itemId === 1002)!;
-    expect(w).toEqual({ slot: 1, itemId: 1002, equipmentUid: 9, materiaSlotRefs: Array(8).fill(-1) });
+    expect(w).toEqual({ slot: 1, itemId: 1002, equipmentUid: 9, materiaSlotRefs: Array(8).fill(-1), upgradeNodes: [] });
     expect(isWeaponRemovable(added, w)).toBe(true);
     expect(simulateRemoveWeapon(added, 1)).toEqual(slot);
   });
@@ -106,7 +106,7 @@ describe('weapons add / remove', () => {
     const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return 'none'; };
     expect(code(() => simulateAddWeapon(slot, 1001))).toBe('weapon_exists');
     expect(code(() => simulateAddWeapon(slot, 6001))).toBe('weapon_not_addable');
-    expect(code(() => simulateAddWeapon({ ...slot, weapons: Array.from({ length: 120 }, (_, i) => ({ slot: i, itemId: 9000 + i, equipmentUid: 8 + i, materiaSlotRefs: [] })) }, 1002))).toBe('weapon_table_full');
+    expect(code(() => simulateAddWeapon({ ...slot, weapons: Array.from({ length: 120 }, (_, i) => ({ slot: i, itemId: 9000 + i, equipmentUid: 8 + i, materiaSlotRefs: [], upgradeNodes: null })) }, 1002))).toBe('weapon_table_full');
     expect(code(() => simulateRemoveWeapon(slot, 0))).toBe('weapon_in_use');
     expect(code(() => simulateRemoveWeapon(slot, 5))).toBe('weapon_not_found');
     const two = simulateAddWeapon(slot, 1002);
@@ -136,11 +136,21 @@ describe('weapon socket editing (browser preview rules)', () => {
   const base = () => 2;
   const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { code: string }).code; } return 'ok'; };
 
-  it('limits editable sockets to the base count or the used range, never beyond 8', () => {
-    expect(editableSockets(2, [-1, -1, -1, -1, -1, -1, -1, -1])).toBe(2);
-    expect(editableSockets(2, [1, -1, -1, 4, -1, -1, -1, -1])).toBe(4);
-    expect(editableSockets(0, [-1, -1, -1, -1, -1, -1, -1, -1])).toBe(0);
-    expect(editableSockets(12, [])).toBe(8);
+  const none = [-1, -1, -1, -1, -1, -1, -1, -1];
+  it('computes the real capacity: base + bought MATERIA_UP nodes, capped at 8', () => {
+    // 1001: base 2; nodes 16:1 23:1 30:2 36:1 37:1 38:2 (same table as socket_edit.rs).
+    expect(editableSockets(1001, 2, [], none)).toBe(2);
+    expect(editableSockets(1001, 2, [16, 30], none)).toBe(5);
+    expect(editableSockets(1001, 2, [16, 23, 30, 36, 37, 38], none)).toBe(8);
+    expect(editableSockets(1001, 2, [99], [1, 1, 1, 1, 1, 1, -1, -1])).toBe(2);
+    expect(editableSockets(5001, 3, [], none)).toBe(3);
+  });
+  it('keeps the old rule (base or used range, max 8) for a weapon outside the table or without upgrade sheet', () => {
+    expect(editableSockets(6001, 2, [], none)).toBe(2);
+    expect(editableSockets(6001, 2, [], [1, -1, -1, 4, -1, -1, -1, -1])).toBe(4);
+    expect(editableSockets(6001, 0, null, none)).toBe(0);
+    expect(editableSockets(6001, 12, null, [])).toBe(8);
+    expect(editableSockets(1001, 2, null, [1, -1, -1, 4, -1, -1, -1, -1])).toBe(4);
   });
   it('finds the user of a weapon', () => {
     expect(weaponUser(1005, 3, [])).toBe(0);
@@ -181,7 +191,7 @@ describe('weapon socket editing (browser preview rules)', () => {
     expect(code(() => simulateWeaponSocket(t, 0, 1, 3, base))).toBe('materia_in_use');
   });
   it('keeps the owner when the removed materia is still referenced elsewhere', () => {
-    const s = { ...slot, weapons: [...slot.weapons, { slot: 1, itemId: 1002, equipmentUid: 2, materiaSlotRefs: [0, -1, -1, -1, -1, -1, -1, -1] }] };
+    const s = { ...slot, weapons: [...slot.weapons, { slot: 1, itemId: 1002, equipmentUid: 2, materiaSlotRefs: [0, -1, -1, -1, -1, -1, -1, -1], upgradeNodes: [] }] };
     const out = simulateWeaponSocket(s, 0, 0, null, base);
     expect(out.materia.find((m) => m.slot === 0)!.owner).toBe(0);
   });

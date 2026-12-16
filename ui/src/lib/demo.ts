@@ -39,7 +39,7 @@ export const demoSave: SaveDto = {
       { slot: 2, itemId: 2, quantity: 5, category: 0 },
       { slot: 3, itemId: 99999, quantity: 1, category: 2 },
     ],
-    weapons: [{ slot: 0, itemId: 1001, equipmentUid: 1, materiaSlotRefs: [0, 1, -1, -1, -1, -1, -1, -1] }],
+    weapons: [{ slot: 0, itemId: 1001, equipmentUid: 1, materiaSlotRefs: [0, 1, -1, -1, -1, -1, -1, -1], upgradeNodes: [] }],
     equipment: [{ character: 0, weaponRef: 0, armorRef: -1, accessoryRef: -1 }],
     protectionRefs: [],
     summonRefs: [],

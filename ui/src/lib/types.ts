@@ -29,7 +29,8 @@ export interface CharacterDto {
   protectionMateria: SocketedMateriaDto[];
 }
 export interface InventoryDto { slot: number; itemId: number; quantity: number; category: number }
-export interface WeaponDto { slot: number; itemId: number; equipmentUid: number; materiaSlotRefs: number[] }
+/** `upgradeNodes`: ArrayIndex of the bought nodes of the weapon's upgrade sheet; null when the save has no sheet for it. */
+export interface WeaponDto { slot: number; itemId: number; equipmentUid: number; materiaSlotRefs: number[]; upgradeNodes: number[] | null }
 export interface EquipmentDto { character: number; weaponRef: number; armorRef: number; accessoryRef: number }
 export interface MateriaDto { slot: number; itemId: number; level: number; ap: number; owner: number }
 export interface ChapterDto { isActive: boolean; chapterId: number; partyStatus: number[] }

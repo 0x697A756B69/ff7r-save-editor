@@ -1,5 +1,6 @@
 import type { EquipmentDto, MateriaDto, SlotDto } from './types';
 import levelTable from './materia-levels.json';
+import socketTable from './weapon-sockets.json';
 
 /** Highest gil the editor writes: the value verified in game (spec Q3). */
 export const GIL_MAX = 9_999_999;
@@ -110,13 +111,25 @@ export function parseGil(text: string): number | null {
 /** Summon materia (14xxx) live in the summon slot and are never offered for weapon sockets. */
 const isSummon = (itemId: number) => itemId >= 14_000 && itemId < 15_000;
 
+/** Base sockets and, per upgrade-sheet ArrayIndex, the sockets that MATERIA_UP node adds (`weapon-sockets.json`, shared with `socket_edit.rs`). */
+interface SocketRow { base: number; nodes: Record<string, number> }
+const SOCKET_ROWS = socketTable as Record<string, SocketRow>;
+
 /**
- * Sockets of a weapon that may be edited: the larger of its base count (game table) and the highest used position + 1,
- * never beyond 8. The real count is not stored in the save (spec 05 Q21, Q29). Keep in sync with `socket_edit.rs`.
+ * Real socket count of a weapon: min(8, base + coefficients of the bought MATERIA_UP nodes) when the weapon is in
+ * `weapon-sockets.json` and the save has its upgrade sheet (`nodes` not null). Otherwise (6001, 3934, 6608, 1871, 3431, 9579:
+ * node indexes unknown; or no sheet) the old prudent rule: the larger of `gameBase` (gear-stats.json) and the highest used
+ * position + 1, never beyond 8 (spec 05 Q21, Q29, Q35). Keep in sync with `socket_capacity` in `socket_edit.rs`.
  */
-export function editableSockets(base: number, refs: readonly number[]): number {
+export function editableSockets(
+  itemId: number, gameBase: number, nodes: readonly number[] | null | undefined, refs: readonly number[],
+): number {
+  const row = SOCKET_ROWS[String(itemId)];
+  if (row && nodes) {
+    return Math.min(8, nodes.reduce((n, a) => n + (row.nodes[String(a)] ?? 0), row.base));
+  }
   const used = refs.reduce((n, r, i) => (r !== -1 ? i + 1 : n), 0);
-  return Math.min(8, Math.max(base, used));
+  return Math.min(8, Math.max(gameBase, used));
 }
 
 /** Character who uses a weapon: the 1000 x (p + 1) + n id pattern of the four original characters, else its wearer. */
@@ -153,7 +166,7 @@ export function simulateWeaponSocket(
   const user = weaponUser(w.itemId, w.slot, slot.equipment);
   if (user === null) throw err('weapon_not_found', String(weaponSlot));
   if (!slot.characters.find((c) => c.id === user)?.available) throw err('character_unavailable', String(user));
-  if (!Number.isInteger(position) || position < 0 || position >= editableSockets(base(w.itemId), w.materiaSlotRefs)) {
+  if (!Number.isInteger(position) || position < 0 || position >= editableSockets(w.itemId, base(w.itemId), w.upgradeNodes, w.materiaSlotRefs)) {
     throw err('socket_out_of_range', String(position));
   }
   const old = w.materiaSlotRefs[position] ?? -1;
@@ -324,7 +337,7 @@ export function simulateAddWeapon(slot: SlotDto, itemId: number): SlotDto {
   let free = 0;
   while (used.has(free)) free += 1;
   if (free >= WEAPON_SHEETS) throw err('weapon_table_full', String(WEAPON_SHEETS));
-  const weapons = [...slot.weapons, { slot: free, itemId, equipmentUid: 8 + free, materiaSlotRefs: Array<number>(8).fill(-1) }].sort((a, b) => a.slot - b.slot);
+  const weapons = [...slot.weapons, { slot: free, itemId, equipmentUid: 8 + free, materiaSlotRefs: Array<number>(8).fill(-1), upgradeNodes: [] }].sort((a, b) => a.slot - b.slot);
   return { ...slot, weapons };
 }
 

@@ -23,19 +23,20 @@
   const accessoryInfo = $derived(gearInfo(accessory?.itemId, app.lang));
 
   /**
-   * Materia of the weapon, in socket order; null for an empty socket. The save does not store the socket count and
-   * the game table only gives the base count (upgrades add sockets), so draw the larger of that and the used positions.
+   * Materia of the weapon, in socket order; null for an empty socket. The count is the real capacity (base + bought
+   * MATERIA_UP nodes, spec 05 Q35), or the old estimate for a weapon outside the table; filled positions are always drawn.
    */
+  const capacity = $derived(weapon ? editableSockets(weapon.itemId, weaponInfo?.baseSockets ?? 0, weapon.upgradeNodes, weapon.materiaSlotRefs) : 0);
   const weaponSockets = $derived.by(() => {
     const refs = weapon?.materiaSlotRefs ?? [];
     const cells = refs.map((r) => (r >= 0 ? (slot?.materia.find((m) => m.slot === r && m.itemId > 0) ?? null) : null));
     const last = cells.reduce((acc, m, i) => (m ? i : acc), -1);
-    const count = socketCount(weaponInfo?.baseSockets ?? 0, last);
+    const count = socketCount(capacity, last);
     return cells.slice(0, count).concat(Array(Math.max(0, count - cells.length)).fill(null));
   });
   /** Socket editing (weapon only, narrow scope): shown only while writing is on and the file is safe to write. */
   const canEdit = $derived(app.writeEnabled && !!app.save?.writable && !!weapon);
-  const editable = $derived(weapon ? editableSockets(weaponInfo?.baseSockets ?? 0, weapon.materiaSlotRefs) : 0);
+  const editable = $derived(capacity);
   const socketOptions = $derived(Array.from({ length: editable }, (_, i) => {
     const ref = weapon?.materiaSlotRefs[i] ?? -1;
     const m = ref >= 0 ? slot?.materia.find((x) => x.slot === ref && x.itemId > 0) : undefined;
@@ -173,6 +174,7 @@
               <li>
                 <GameIcon name={gearIcon('weapon', w.itemId)} size="1.8rem" />
                 <span class="truncate">{app.name('weapons', w.itemId)}{isWorn(w.slot) ? ` (${app.t.write.weaponWorn})` : ''}</span>
+                <span class="dim num" title={app.t.write.weaponSocketsTip}>{app.t.write.weaponSockets.replace('{n}', String(editableSockets(w.itemId, gearInfo(w.itemId, app.lang)?.baseSockets ?? 0, w.upgradeNodes, w.materiaSlotRefs)))}</span>
                 {#if isWeaponRemovable(slot, w)}
                   <button type="button" class="btn" onclick={() => app.removeWeapon(w.slot)} disabled={app.busy} aria-label="{app.t.write.removeButton} {app.name('weapons', w.itemId)}">{app.t.write.removeButton}</button>
                 {/if}
