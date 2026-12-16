@@ -267,6 +267,7 @@ pub fn add_weapon(save: &SaveFile, id: i32) -> Result<SaveFile, AppError> {
         unknown_08: 0,
         unknown_0c: 0,
         materia_slot_refs: [-1; 8],
+        upgrade_nodes: Some(Vec::new()),
     });
     verify(save, out, expected)
 }

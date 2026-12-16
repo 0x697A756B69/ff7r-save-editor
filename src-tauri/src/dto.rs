@@ -153,6 +153,8 @@ pub struct WeaponDto {
     pub equipment_uid: i32,
     /// Materia slot references.
     pub materia_slot_refs: Vec<i32>,
+    /// `ArrayIndex` of the bought upgrade nodes; null when the save has no upgrade sheet for it.
+    pub upgrade_nodes: Option<Vec<usize>>,
 }
 
 /// Equipment of a character (references into the tables).
@@ -262,6 +264,7 @@ impl SlotDto {
                     item_id: w.item_id.0,
                     equipment_uid: w.equipment_uid,
                     materia_slot_refs: w.materia_slot_refs.to_vec(),
+                    upgrade_nodes: w.upgrade_nodes.clone(),
                 })
                 .collect(),
             equipment: slot

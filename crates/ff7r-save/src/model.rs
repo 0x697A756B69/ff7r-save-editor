@@ -284,6 +284,9 @@ pub struct WeaponEntry {
     /// Materia in the weapon sockets: indices in the materia table (see
     /// [`SlotData::materia_at`]), or -1 when empty. These are not `materia_uid - 1`.
     pub materia_slot_refs: [i32; 8],
+    /// `ArrayIndex` of the nodes bought in the weapon's upgrade sheet (`a > 0`, spec 02 A.17), in
+    /// ascending order; `None` when the save has no upgrade sheet for this weapon id.
+    pub upgrade_nodes: Option<Vec<usize>>,
 }
 
 /// What a character wears. References are indices, not item ids.
@@ -310,6 +313,33 @@ const WEAPON_SOCKETS_COUNT: usize = 0x78;
 const PROTECTION_SHEETS: usize = 0x4_0DA8;
 const EQUIPMENT: usize = 0x1718;
 const EQUIPMENT_LEN: usize = 0x20;
+const UPGRADES: usize = 0x1_41A8;
+const UPGRADE_LEN: usize = 0x810;
+const UPGRADE_COUNT: usize = 33;
+/// Node records of an upgrade sheet: 128 x 16 bytes from `+0x10`; `a` (spent SP) at `+0`.
+const UPGRADE_NODES: usize = 0x10;
+const UPGRADE_NODE_COUNT: usize = 128;
+const UPGRADE_NODE_LEN: usize = 0x10;
+
+/// Bought nodes (`a > 0`) of the upgrade sheet of weapon `id`, found by `weapon_id`, never by
+/// the weapon's table index.
+fn read_upgrade_nodes(b: Body<'_>, id: i32) -> Result<Option<Vec<usize>>, SaveError> {
+    for s in 0..UPGRADE_COUNT {
+        let sheet = at(UPGRADES, s, UPGRADE_LEN)?;
+        if b.i32(sheet)? != id {
+            continue;
+        }
+        let mut nodes = Vec::new();
+        for n in 0..UPGRADE_NODE_COUNT {
+            let rec = plus(sheet, plus(UPGRADE_NODES, n.saturating_mul(UPGRADE_NODE_LEN))?)?;
+            if b.i32(rec)? > 0 {
+                nodes.push(n);
+            }
+        }
+        return Ok(Some(nodes));
+    }
+    Ok(None)
+}
 
 fn read_weapons(b: Body<'_>) -> Result<Vec<WeaponEntry>, SaveError> {
     let mut out = Vec::new();
@@ -333,6 +363,7 @@ fn read_weapons(b: Body<'_>) -> Result<Vec<WeaponEntry>, SaveError> {
             unknown_08: b.i32(plus(s, 8)?)?,
             unknown_0c: b.i32(plus(s, 0xC)?)?,
             materia_slot_refs: refs,
+            upgrade_nodes: read_upgrade_nodes(b, item_id)?,
         });
     }
     Ok(out)

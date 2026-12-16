@@ -7,8 +7,10 @@
 //!
 //! Rules (spec 02 A.10-A.13, spec 05 Q21, Q22, Q29, Q32; NOT VERIFIED in game):
 //! - a socket references an entry of the materia table by index; empty is -1;
-//! - a position may be edited only if it is below `max(base sockets of the weapon, highest used
-//!   position + 1)`, never beyond (the real count is not in the save, Q21/Q29);
+//! - a position may be edited only if it is below the real socket capacity of the weapon
+//!   (`socket_capacity`: `min(8, base + sum of the coefficients of the bought MATERIA_UP nodes)`,
+//!   Q21/Q29/Q35); a weapon outside `weapon-sockets.json` keeps the old prudent rule
+//!   `max(base sockets, highest used position + 1)`;
 //! - the materia placed must be present, unreferenced by any weapon sheet, protection sheet or
 //!   summon slot, not a summon materia, and owned by nobody (9); it then belongs to the
 //!   character who uses the weapon, as in every equipped materia of the samples;
@@ -60,6 +62,36 @@ fn base_sockets(item_id: i32) -> usize {
             .saturating_mul(2)
             .saturating_add(g.ss.unwrap_or(0))
     })
+}
+
+/// Per-weapon table (one source of truth with the UI): base sockets and, per `ArrayIndex` of the
+/// upgrade sheet, the sockets that MATERIA_UP node adds (spec 02 A.17, spec 05 Q35).
+const WEAPON_SOCKETS_TABLE: &str = include_str!("../../ui/src/lib/weapon-sockets.json");
+
+#[derive(Deserialize)]
+struct SocketRow {
+    base: usize,
+    nodes: HashMap<String, usize>,
+}
+
+/// Real socket count of weapon `item_id`: `min(8, base + coefficients of the bought nodes)`.
+/// `nodes` are the bought `ArrayIndex` (`WeaponEntry::upgrade_nodes`); `used` is the highest used
+/// socket position + 1. Falls back to the old rule `min(8, max(base from gear-stats, used))` for a
+/// weapon that is not in the table (6001, 3934, 6608, 1871, 3431, 9579: node indexes unknown) or
+/// when the save has no upgrade sheet for it.
+pub(crate) fn socket_capacity(item_id: i32, nodes: Option<&[usize]>, used: usize) -> usize {
+    let table: HashMap<String, SocketRow> =
+        serde_json::from_str(WEAPON_SOCKETS_TABLE).unwrap_or_default();
+    match (table.get(&item_id.to_string()), nodes) {
+        (Some(row), Some(nodes)) => {
+            let added: usize = nodes
+                .iter()
+                .filter_map(|n| row.nodes.get(&n.to_string()))
+                .sum();
+            row.base.saturating_add(added).min(SOCKETS)
+        }
+        _ => base_sockets(item_id).max(used).min(SOCKETS),
+    }
 }
 
 fn i32_at(b: &[u8], off: usize) -> Option<i32> {
@@ -177,7 +209,7 @@ pub fn set_weapon_socket(
         return Err(AppError::new("character_unavailable", user.to_string()));
     }
     let user_byte = u8::try_from(user).map_err(|_| fail("user"))?;
-    // Socket range: base count of the weapon or the positions the save already uses.
+    // Socket range: real capacity (base + bought MATERIA_UP nodes), Q35.
     let sheet = sheet_pos(weapon).ok_or_else(|| fail("offset"))?;
     let refs: Vec<i32> = (0..SOCKETS)
         .map(|p| {
@@ -190,7 +222,12 @@ pub fn set_weapon_socket(
         .iter()
         .rposition(|&r| r != -1)
         .map_or(0, |p| p.saturating_add(1));
-    if position >= SOCKETS || position >= base_sockets(item_id).max(used) {
+    let nodes = save
+        .slot()
+        .ok()
+        .and_then(|d| d.weapons.into_iter().find(|w| w.slot == weapon))
+        .and_then(|w| w.upgrade_nodes);
+    if position >= SOCKETS || position >= socket_capacity(item_id, nodes.as_deref(), used) {
         return Err(AppError::new("socket_out_of_range", position.to_string()));
     }
     let old = *refs.get(position).ok_or_else(|| fail("position"))?;
@@ -581,7 +618,9 @@ mod tests {
             let user = u32::try_from(w.item_id.0 / 1000 - 1).unwrap();
             let Some(pos) = (0..8).find(|&p| {
                 w.materia_slot_refs[p] == -1
-                    && p < base_sockets(w.item_id.0).max(
+                    && p < socket_capacity(
+                        w.item_id.0,
+                        w.upgrade_nodes.as_deref(),
                         1 + w
                             .materia_slot_refs
                             .iter()
@@ -611,5 +650,84 @@ mod tests {
             let b = set_weapon_socket(&a, w.slot, pos, None).unwrap();
             assert_eq!(b.to_bytes(), s.to_bytes());
         }
+    }
+
+    #[test]
+    fn capacity_is_base_plus_bought_nodes_capped_at_8() {
+        // 1001: base 2, nodes 16:1 23:1 30:2 36:1 37:1 38:2.
+        assert_eq!(socket_capacity(1001, Some(&[]), 0), 2);
+        assert_eq!(socket_capacity(1001, Some(&[16, 30]), 0), 5);
+        assert_eq!(socket_capacity(1001, Some(&[16, 23, 30, 36, 37, 38]), 0), 8);
+        // Unknown node index counts for nothing; the used range is ignored for a known weapon.
+        assert_eq!(socket_capacity(1001, Some(&[99]), 6), 2);
+        // 5001 has no node: capacity 3.
+        assert_eq!(socket_capacity(5001, Some(&[]), 0), 3);
+        // Weapon outside the table or without an upgrade sheet: old rule.
+        assert_eq!(socket_capacity(6001, Some(&[]), 0), 0);
+        assert_eq!(socket_capacity(6001, Some(&[]), 3), 3);
+        assert_eq!(socket_capacity(1001, None, 5), 5);
+        assert_eq!(socket_capacity(1001, None, 0), 2);
+    }
+
+    #[test]
+    fn every_addable_weapon_is_in_the_socket_table_and_6001_is_not() {
+        let table: HashMap<String, SocketRow> = serde_json::from_str(WEAPON_SOCKETS_TABLE).unwrap();
+        for id in 0..10_000 {
+            assert_eq!(
+                crate::weapon_edit::is_addable(id),
+                table.contains_key(&id.to_string()),
+                "weapon {id}"
+            );
+        }
+        assert!(table.values().all(|r| r.base <= SOCKETS));
+    }
+
+    fn sample_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                sample_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "sav") {
+                out.push(p);
+            }
+        }
+    }
+
+    /// Spec 05 Q35: on every owned weapon of every sample save, no filled socket may sit at or
+    /// beyond the capacity given by the formula. Any mismatch is listed by file, weapon id and
+    /// position.
+    #[test]
+    fn capacity_formula_holds_on_every_sample_weapon() {
+        let mut files = Vec::new();
+        sample_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples"), &mut files);
+        if files.is_empty() {
+            eprintln!("samples/ absent: test skipped");
+            return;
+        }
+        let mut mismatches = Vec::new();
+        let (mut checked, mut formula) = (0_usize, 0_usize);
+        for f in files {
+            let Ok(s) = SaveFile::read(&f) else { continue };
+            let Ok(d) = s.slot() else { continue };
+            for w in &d.weapons {
+                let used = w.materia_slot_refs.iter().rposition(|&r| r != -1).map_or(0, |p| p + 1);
+                let cap = socket_capacity(w.item_id.0, w.upgrade_nodes.as_deref(), used);
+                checked += 1;
+                formula += usize::from(w.upgrade_nodes.is_some() && cap > 0 && cap != used);
+                for (p, r) in w.materia_slot_refs.iter().enumerate() {
+                    if *r != -1 && p >= cap {
+                        mismatches.push(format!(
+                            "{}: weapon {} (slot {}) has socket {} filled but capacity {} (nodes {:?})",
+                            f.display(), w.item_id.0, w.slot, p, cap, w.upgrade_nodes
+                        ));
+                    }
+                }
+            }
+        }
+        eprintln!("{checked} weapons checked, {formula} with a capacity different from the used range");
+        assert!(mismatches.is_empty(), "capacity formula contradicted:\n{}", mismatches.join("\n"));
     }
 }
