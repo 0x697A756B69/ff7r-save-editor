@@ -77,7 +77,7 @@
 </div>
 <div class="col-main">
   <h2 class="pane-title">{filter === 'all' ? app.t.materia.title : catLabel(String(filter))}</h2>
-  <p class="pane-label max-w-[32rem]">{app.t.materia.ap}</p>
+  {#if !canEdit}<p class="pane-label max-w-[32rem]">{app.t.materia.ap}</p>{/if}
   {#if rows.length === 0 && !canEdit}
     <p class="px-4 text-[var(--muted)]">{app.t.common.empty}</p>
   {:else}
@@ -90,7 +90,7 @@
         <li class="row">
           <GameIcon name={materiaIcon(m.itemId)} size="2rem" />
           <span class="truncate">{app.name('materia', m.itemId)}</span>
-          <span class="num ml-2 text-[1.1rem] text-[var(--muted)]">{canEdit ? '' : `${app.t.common.level} ${m.level} · `}{m.owner <= 6 ? app.name('characters', m.owner) : app.t.common.unassigned}</span>
+          <span class="num owner ml-2 text-[1.1rem] text-[var(--muted)]">{canEdit ? '' : `${app.t.common.level} ${m.level} · `}{m.owner <= 6 ? app.name('characters', m.owner) : app.t.common.unassigned}</span>
           {#if canEdit}
             <form class="val mat-edit" onsubmit={(e) => apply(e, m.slot, m.itemId, m.level, m.ap)}>
               <label>{app.t.write.level}
@@ -141,7 +141,7 @@
 </div>
 
 <style>
-  .mat-edit { display: flex; align-items: center; gap: 0.6rem; }
+  .mat-edit { display: flex; align-items: center; gap: 0.4rem; }
   .mat-edit label { display: flex; align-items: center; gap: 0.4rem; font-size: 1.1rem; color: var(--muted); }
   .mat-edit input { text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: var(--warm);
     background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.5rem; }
@@ -149,7 +149,11 @@
   .mat-edit .ap { width: 5.5rem; }
   .mat-edit input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   .split { display: block; }
-  .split.with-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem; align-items: start; }
+  .split.with-add .rows { max-width: none; }
+  .owner { white-space: nowrap; flex: none; width: 8.5rem; margin-left: 0 !important; }
+  .mat-edit { flex: none; }
+  .mat-edit .btn { white-space: nowrap; }
+  .split.with-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem); gap: 1.2rem; align-items: start; }
   .add-panel { position: sticky; top: 0.5rem; padding: 0.6rem 0.8rem; border: 1px solid var(--accent); background: rgb(0 10 50 / 0.45); }
   @media (max-width: 900px) { .split.with-add { grid-template-columns: minmax(0, 1fr); } .add-panel { position: static; } }
   .add { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }

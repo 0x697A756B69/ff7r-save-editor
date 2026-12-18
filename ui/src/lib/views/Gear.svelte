@@ -287,17 +287,18 @@
   .sock-edit select:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   .sock-note { flex-basis: 100%; margin: 0; font-size: 1.1rem; }
   .sock-note .warn { color: var(--warm); }
-  .wsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem; align-items: start; margin: 0.4rem 0; }
+  .wsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); gap: 1.2rem; align-items: start; margin: 0.4rem 0; }
   .wlist .cyan { color: var(--accent); margin: 0 0 0.2rem 0.8rem; font-size: 1.4rem; }
   .wrows { list-style: none; margin: 0; padding: 0; font-size: 1.4rem; }
   .wrows li { display: flex; align-items: center; gap: 0.6rem; min-height: 2.2rem; padding: 0 0.8rem; }
   .wrows li:nth-child(even) { background: rgb(30 80 160 / 0.5); }
-  .wrows .btn { margin-left: auto; }
+  .wrows .btn { margin-left: auto; flex: none; }
+  .wrows .num { white-space: nowrap; flex: none; }
   .add-panel { padding: 0.6rem 0.8rem; border: 1px solid var(--accent); background: rgb(0 10 50 / 0.45); }
   @media (max-width: 900px) { .wsplit { grid-template-columns: minmax(0, 1fr); } }
   .add { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
   .add input[type='search'] { width: 100%; font: inherit; color: var(--warm); background: rgb(0 10 50 / 0.7); border: 1px solid var(--accent); padding: 0.1rem 0.5rem; }
-  .picker { list-style: none; padding: 0; margin: 0; width: 100%; max-height: min(18rem, 40vh); overflow-y: auto; }
+  .picker { list-style: none; padding: 0; margin: 0; width: 100%; max-height: min(22rem, 30vh); overflow-y: auto; }
   .picker .none { color: var(--muted); padding: 0.2rem 0.5rem; }
   .picker .group { color: var(--accent); padding: 0.2rem 0.5rem 0; font-size: 1.2rem; }
   .pick { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; padding: 0.1rem 0.5rem; }
