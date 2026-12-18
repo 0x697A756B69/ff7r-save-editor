@@ -6,8 +6,8 @@
   "build": {
     "devUrl": "http://localhost:1420",
     "frontendDist": "../ui/dist",
-    "beforeDevCommand": "pnpm --dir ../ui dev",
-    "beforeBuildCommand": "pnpm --dir ../ui build"
+    "beforeDevCommand": "pnpm --dir ui dev",
+    "beforeBuildCommand": "pnpm --dir ui build"
   },
   "app": {
     "withGlobalTauri": false,
@@ -49,7 +49,18 @@
     "active": true,
     "targets": ["nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "publisher": "FF7R Save Editor contributors (unofficial)",
+    "shortDescription": "Unofficial save editor for Final Fantasy VII Remake. Not affiliated with or endorsed by Square Enix.",
+    "longDescription": "Unofficial, community-made save editor for Final Fantasy VII Remake. Not affiliated with, authorized or endorsed by Square Enix.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["French", "English"],
+        "displayLanguageSelector": true
+      }
+    }
   }
 }
 
