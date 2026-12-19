@@ -5,7 +5,6 @@
   import { app } from '../state.svelte';
   import { LANGS, type Lang } from '../i18n';
   import type { Section } from '../types';
-  import ConfirmWrite from './ConfirmWrite.svelte';
 
   const order: Section[] = ['overview', 'gear', 'characters', 'items', 'materia', 'progress', 'about'];
 </script>
@@ -26,11 +25,10 @@
     {#if app.writeEnabled}
       <button type="button" class="flex items-center gap-1 text-[var(--warm)]" title={app.t.write.onHint} onclick={() => app.setWrite(false)}><PenLine size={13} aria-hidden="true" />{app.t.write.on}</button>
     {:else}
-      <button type="button" class="flex items-center gap-1" title={app.t.readOnlyHint} disabled={!app.save?.writable} onclick={() => (app.confirmingWrite = true)}><Lock size={13} aria-hidden="true" />{app.t.readOnly}</button>
+      <button type="button" class="flex items-center gap-1" title={app.t.readOnlyHint} disabled={!app.save?.writable} onclick={() => app.setWrite(true)}><Lock size={13} aria-hidden="true" />{app.t.readOnly}</button>
     {/if}
     {#if app.save}
       <button type="button" onclick={() => app.close()} aria-label="Close" title={app.save.fileName}><X size={15} /></button>
     {/if}
   </span>
 </nav>
-<ConfirmWrite bind:open={app.confirmingWrite} />

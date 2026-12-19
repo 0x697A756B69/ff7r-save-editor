@@ -8,8 +8,8 @@ describe('demo backend', () => {
     expect(isDemo).toBe(true);
   });
   it('simulates write mode', async () => {
-    expect(await setWriteMode(true)).toBe(true);
-    expect(await setWriteMode(false)).toBe(false);
+    expect(await setWriteMode(true, 'en')).toBe(true);
+    expect(await setWriteMode(false, 'en')).toBe(false);
   });
   it('simulates a gil edit without touching the source object', async () => {
     const before = demoSave.slot?.gil;

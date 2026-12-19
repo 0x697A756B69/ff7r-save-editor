@@ -32,8 +32,6 @@ class AppState {
   busy = $state(false);
   /** Writing is off at every launch; the user must turn it on (the backend refuses edits until then). */
   writeEnabled = $state(false);
-  /** The write-mode confirmation dialog is open. */
-  confirmingWrite = $state(false);
   /** Message of the last successful edit, shown next to the edited value. */
   notice = $state<string | null>(null);
   /** Error of the last edit attempt (the open-file screen uses `error`). */
@@ -94,13 +92,12 @@ class AppState {
     void loadPortraits().then((p) => { this.portraits = indexPortraits(p); });
     try { this.locations = await detectSaves(); } catch (e) { this.error = toAppError(e); }
     // Browser preview only: `#characters` etc. opens the synthetic save on that section.
-    // `#overview+write` also turns write mode on, `#overview+confirm` shows the confirmation dialog.
+    // `#overview+write` also turns write mode on.
     const [wanted, ...flags] = location.hash.slice(1).split('+') as [Section, ...string[]];
     if (this.demo && wanted) {
       await this.open(1);
       this.section = wanted;
       if (flags.includes('write')) await this.setWrite(true);
-      if (flags.includes('confirm')) this.confirmingWrite = true;
     }
   }
 
@@ -122,7 +119,7 @@ class AppState {
     this.editError = null;
     this.notice = null;
     try {
-      this.writeEnabled = await setWriteMode(on);
+      this.writeEnabled = await setWriteMode(on, this.lang);
     } catch (e) {
       this.writeEnabled = false;
       this.editError = toAppError(e);

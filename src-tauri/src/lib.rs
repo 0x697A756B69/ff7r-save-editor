@@ -32,7 +32,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ff7r_save::{SaveFile, SystemProbe};
 use tauri::{Manager, State};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use access::{AllowList, AppError};
 use character_edit::CharacterEdit;
@@ -45,8 +45,21 @@ use portraits::PortraitDto;
 #[derive(Default)]
 struct AppState {
     allowed: Mutex<AllowList>,
-    /// Set by the UI after the user confirmed; edit commands refuse while it is false.
+    /// Set after the user confirmed the native dialog; edit commands refuse while it is false.
     write_enabled: AtomicBool,
+    /// Held for the whole of an edit: two writes never read the same original.
+    writing: Mutex<()>,
+}
+
+/// Refuses while write mode is off, else waits for any edit in progress.
+fn begin_write(state: &AppState) -> Result<std::sync::MutexGuard<'_, ()>, AppError> {
+    if !state.write_enabled.load(Ordering::SeqCst) {
+        return Err(AppError::new("write_locked", "write mode is off"));
+    }
+    state
+        .writing
+        .lock()
+        .map_err(|_| AppError::new("internal", "state poisoned"))
 }
 
 fn lock(state: &AppState) -> Result<std::sync::MutexGuard<'_, AllowList>, AppError> {
@@ -143,11 +156,45 @@ fn backups_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     }
 }
 
-/// Unlocks or locks write mode. The state is not persisted: the app starts read-only.
+/// Unlocks or locks write mode. Unlocking asks the user with a native dialog, so that code in the
+/// webview cannot do it alone. The state is not persisted: the app starts read-only.
 #[tauri::command]
-fn set_write_mode(enabled: bool, state: State<'_, AppState>) -> bool {
-    state.write_enabled.store(enabled, Ordering::SeqCst);
-    enabled
+async fn set_write_mode(
+    enabled: bool,
+    lang: String,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, AppError> {
+    let allowed = enabled && confirm_write(&app, &lang);
+    state.write_enabled.store(allowed, Ordering::SeqCst);
+    Ok(allowed)
+}
+
+fn confirm_write(app: &tauri::AppHandle, lang: &str) -> bool {
+    let (title, text, ok, cancel) = if lang == "fr" {
+        (
+            "Autoriser l’écriture ?",
+            "L’éditeur pourra modifier la sauvegarde ouverte. Avant chaque écriture, une copie de secours est enregistrée, et rien n’est écrit si le jeu est ouvert. Fermez le jeu avant de modifier.",
+            "Autoriser",
+            "Annuler",
+        )
+    } else {
+        (
+            "Allow writing?",
+            "The editor will be able to modify the open save. A backup is made before each write, and nothing is written while the game is running. Close the game before editing.",
+            "Allow",
+            "Cancel",
+        )
+    };
+    app.dialog()
+        .message(text)
+        .title(title)
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            ok.into(),
+            cancel.into(),
+        ))
+        .blocking_show()
 }
 
 /// Sets the gil of an opened save and writes it back with a backup.
@@ -158,9 +205,7 @@ fn edit_gil(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::edit_gil(&path, value, &backups, &SystemProbe).map(|mut o| {
@@ -178,9 +223,7 @@ fn edit_item_quantity(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::edit_item_quantity(&path, item_id, value, &backups, &SystemProbe).map(|mut o| {
@@ -198,9 +241,7 @@ fn add_item(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     let now = std::time::SystemTime::now()
@@ -222,9 +263,7 @@ fn remove_item(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::remove_item(&path, slot, &backups, &SystemProbe).map(|mut o| {
@@ -244,9 +283,7 @@ fn edit_materia(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::edit_materia(&path, slot, level, ap, &backups, &SystemProbe).map(|mut o| {
@@ -263,9 +300,7 @@ fn add_materia(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     let now = std::time::SystemTime::now()
@@ -288,9 +323,7 @@ fn remove_materia(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::remove_materia(&path, slot, &backups, &SystemProbe).map(|mut o| {
@@ -309,9 +342,7 @@ fn edit_character(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::edit_character(&path, character, changes, &backups, &SystemProbe).map(|mut o| {
@@ -331,9 +362,7 @@ fn edit_weapon_socket(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::edit_weapon_socket(&path, weapon, position, materia, &backups, &SystemProbe).map(
@@ -353,9 +382,7 @@ fn add_weapon(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::add_weapon(&path, item_id, &backups, &SystemProbe).map(|mut o| {
@@ -373,9 +400,7 @@ fn remove_weapon(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<EditOutcome, AppError> {
-    if !state.write_enabled.load(Ordering::SeqCst) {
-        return Err(AppError::new("write_locked", "write mode is off"));
-    }
+    let _writing = begin_write(&state)?;
     let path = lock(&state)?.resolve(handle)?;
     let backups = backups_dir(&app).ok_or_else(|| AppError::new("io", "no backup folder"))?;
     editing::remove_weapon(&path, weapon, &backups, &SystemProbe).map(|mut o| {
@@ -395,7 +420,10 @@ fn open_folder(
 ) -> Result<(), AppError> {
     let saves = if kind == "saves" {
         match handle {
-            Some(h) => lock(&state)?.resolve(h)?.parent().map(std::path::Path::to_path_buf),
+            Some(h) => lock(&state)?
+                .resolve(h)?
+                .parent()
+                .map(std::path::Path::to_path_buf),
             None => app
                 .path()
                 .document_dir()

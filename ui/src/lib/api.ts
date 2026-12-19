@@ -24,9 +24,10 @@ export async function openSave(handle: number): Promise<SaveDto> {
   return isDemo ? demoSave : invoke<SaveDto>('open_save', { handle });
 }
 
-/** Unlocks or locks writing in the backend (it refuses edits while locked). */
-export async function setWriteMode(enabled: boolean): Promise<boolean> {
-  return isDemo ? enabled : invoke<boolean>('set_write_mode', { enabled });
+/** Unlocks or locks writing in the backend (it refuses edits while locked).
+ * Unlocking shows a native confirmation in `lang`; resolves false if the user cancels. */
+export async function setWriteMode(enabled: boolean, lang: string): Promise<boolean> {
+  return isDemo ? enabled : invoke<boolean>('set_write_mode', { enabled, lang });
 }
 
 /** Sets the gil of an opened save. In the browser preview it only simulates the result. */

@@ -7,10 +7,6 @@ export const en: Dict = {
   write: {
     on: 'Writing enabled',
     onHint: 'Changes are written to the save. Click to go back to read-only.',
-    confirmTitle: 'Allow writing?',
-    confirmText: 'The editor will be able to modify the open save. A backup copy is made before every write, and nothing is written while the game is running. Close the game before editing.',
-    confirm: 'Allow',
-    cancel: 'Cancel',
     apply: 'Apply',
     gilRange: 'Between 0 and 9,999,999 (limit verified in game).',
     gilUnchanged: 'Same value: nothing to write.',

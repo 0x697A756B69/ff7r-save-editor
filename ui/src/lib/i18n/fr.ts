@@ -5,10 +5,6 @@ export const fr = {
   write: {
     on: 'Écriture activée',
     onHint: 'Les modifications sont écrites dans la sauvegarde. Cliquez pour repasser en lecture seule.',
-    confirmTitle: 'Autoriser l’écriture ?',
-    confirmText: 'L’éditeur pourra modifier la sauvegarde ouverte. Avant chaque écriture, une copie de secours est enregistrée, et rien n’est écrit si le jeu est ouvert. Fermez le jeu avant de modifier.',
-    confirm: 'Autoriser',
-    cancel: 'Annuler',
     apply: 'Appliquer',
     gilRange: 'Entre 0 et 9 999 999 (limite vérifiée en jeu).',
     gilUnchanged: 'Même valeur : rien à écrire.',
