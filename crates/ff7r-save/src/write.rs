@@ -19,8 +19,8 @@ use crate::date::DateTimeUtc;
 use crate::error::SaveError;
 use crate::save::SaveFile;
 
-/// Process name of the game (without extension). To be confirmed on a machine running the game.
-pub const GAME_PROCESS_NAME: &str = "ff7remake_";
+/// Process names of the game, as confirmed on a machine running it.
+pub const GAME_PROCESS_NAMES: [&str; 2] = ["ff7remake.exe", "ff7remake_.exe"];
 
 /// Why a write was refused or failed.
 #[derive(Debug, thiserror::Error)]
@@ -80,13 +80,14 @@ pub trait ProcessProbe {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemProbe;
 
-/// Finds a process whose name starts with [`GAME_PROCESS_NAME`] in `tasklist /FO CSV /NH` output.
+/// Finds one of [`GAME_PROCESS_NAMES`] in `tasklist /FO CSV /NH` output.
 fn find_game_in_tasklist(csv: &str) -> Option<String> {
     csv.lines()
         .filter_map(|l| l.strip_prefix('"')?.split('"').next())
         .find(|name| {
-            name.to_ascii_lowercase()
-                .starts_with(&GAME_PROCESS_NAME.to_ascii_lowercase())
+            GAME_PROCESS_NAMES
+                .iter()
+                .any(|g| name.eq_ignore_ascii_case(g))
         })
         .map(str::to_owned)
 }
@@ -96,10 +97,17 @@ impl ProcessProbe for SystemProbe {
         if !cfg!(windows) {
             return Ok(None);
         }
-        let out = std::process::Command::new("tasklist")
-            .args(["/FO", "CSV", "/NH"])
-            .output()
-            .map_err(|e| e.to_string())?;
+        // Absolute path: a `tasklist` planted next to the app or on the PATH is not run.
+        let root = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
+        let mut cmd = std::process::Command::new(Path::new(&root).join("System32\\tasklist.exe"));
+        cmd.args(["/FO", "CSV", "/NH"]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW: no console flash from the GUI app.
+            cmd.creation_flags(0x0800_0000);
+        }
+        let out = cmd.output().map_err(|e| e.to_string())?;
         if !out.status.success() {
             return Err(format!("tasklist exited with {}", out.status));
         }
@@ -342,6 +350,10 @@ mod tests {
         );
         assert_eq!(find_game_in_tasklist("\"notepad.exe\",\"1\"\r\n"), None);
         assert_eq!(find_game_in_tasklist(""), None);
+        assert_eq!(
+            find_game_in_tasklist("\"FF7Remake.exe\",\"1\"\r\n").as_deref(),
+            Some("FF7Remake.exe")
+        );
     }
 
     #[test]
