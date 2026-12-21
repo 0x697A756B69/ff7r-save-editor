@@ -3,7 +3,9 @@
 Unofficial save editor for Final Fantasy VII Remake Intergrade (PC, Windows).
 **Not official, not affiliated with Square Enix.** Single-player use only; no network features.
 
-License: Apache-2.0. The clean-room method reduces derivation risk but is not legal advice.
+License: Apache-2.0. The save format specification comes from facts observed on save files and from factual notes on a third-party GPL-3.0 tool; no code or names were reused. This is not a strict clean-room process and not legal advice.
+
+FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
 
 ## Status
 
@@ -17,14 +19,14 @@ License: Apache-2.0. The clean-room method reduces derivation risk but is not le
   - adding and removing inventory entries (consumables 1..99, key items and music tracks quantity 1; observed ids only; removal keeps the used entries contiguous): **NOT verified in game** (spec 05, Q33).
   - adding and removing a materia (new materia: level 1, 0 AP, no owner, in a never-used or zeroed table entry; observed ids only; a summon materia once per id; only an unused materia can be removed, which writes 32 zero bytes like the game): **NOT verified in game** (spec 05, Q34).
   - adding and removing a weapon (gear screen: new unupgraded weapon with empty sockets in the first free table entry, its upgrade sheet marked owned; only the last, unworn, empty, unupgraded weapon can be removed): **UNVERIFIED in game** (spec 05, Q35).
-- Planned: the M6 audit and an installer.
+- M6: audit done (`docs/audit/M6-audit.md`), NSIS installer configured (`docs/BUILD.md`). **The build still embeds game icons and texts: do not distribute it.**
 
 ## Usage
 
-1. Close the game (the editor refuses to write while `ff7remake_` runs).
+1. Close the game (the editor refuses to write while `ff7remake.exe` or `ff7remake_.exe` runs).
 2. Start the app. It detects `Documents\My Games\FINAL FANTASY VII REMAKE\{Steam,Epic*}\<account>`, or use "open a file" (native dialog).
 3. Browse items, materia, weapons, characters and progress; global search is available.
-4. To edit, enable write mode and confirm the dialog. **Write mode is off at every launch.**
+4. To edit, enable write mode and confirm the system dialog. **Write mode is off at every launch.**
 5. Each edit makes a backup in `backups\` (timestamped `<file>.<YYYYMMDD-HHMMSS>.bak`, never purged), writes a temporary file, reads it back and validates it, then renames it over the save. On any failure the original is left untouched.
 
 ## Warnings

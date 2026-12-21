@@ -10,12 +10,16 @@ Unofficial Tauri v2 shell around the `ff7r-save` library. Not affiliated with Sq
 | `open_save(handle)` | Opens a file previously returned by `detect_saves` or `pick_save`. |
 | `pick_save` | Native open dialog (driven from Rust), then opens the chosen file. |
 | `load_portraits` | Optional. Reads the user's own character images from one fixed folder and returns them as data URLs. Takes no argument. |
-| `set_write_mode(enabled)` | Unlocks or locks editing. Not persisted: the app starts locked. |
+| `set_write_mode(enabled, lang)` | Unlocks (after a native confirmation) or locks editing. Not persisted: the app starts locked. |
 | `edit_gil(handle, value)` | Sets the gil (0..9 999 999, verified in game). Needs write mode. |
 | `edit_item_quantity(handle, item_id, value)` | Sets a consumable quantity (1..99, cap not verified in game). Refuses the gil id. Needs write mode. |
+| `add_item`, `remove_item` | Adds or removes a consumable, key item or music track. Needs write mode. |
+| `edit_materia`, `add_materia`, `remove_materia` | Materia level/AP, new materia, removal of an unused one. Needs write mode. |
+| `edit_character` | Character level, HP, MP, experience. Needs write mode. |
+| `edit_weapon_socket`, `add_weapon`, `remove_weapon` | Weapon sockets and weapons. Needs write mode. |
 | `open_folder(kind, handle?)` | Opens the `saves` (parent of the opened file) or `backups` folder in the file manager. Kind only, never a path. |
 
-Only `edit_*` write a file, and only when write mode is on, through the library's safe write (game closed, backup in `backups\`, temporary file, read-back check, rename; see `docs/adr/ADR-002-safe-write.md`). Backups go to `backups\` at the repository root in development and to `backups\` in the application data folder in production. The UI never sends a path: it sends a handle.
+Only the edit, add and remove commands write a file, and only when write mode is on, one at a time, through the library's safe write (game closed, backup in `backups\`, temporary file, read-back check, rename; see `docs/adr/ADR-002-safe-write.md`). Backups go to `backups\` at the repository root in development and to `backups\` in the application data folder in production. The UI never sends a path: it sends a handle.
 
 ## Path rules (`src/access.rs`)
 
@@ -33,7 +37,7 @@ Only `edit_*` write a file, and only when write mode is on, through the library'
 
 ## Portraits (optional, user supplied)
 
-The application ships no image from the game. To show portraits instead of the built-in emblems, put your own images in the portraits folder:
+To show portraits instead of the built-in emblems, put your own images in the portraits folder:
 
 - development (`cargo tauri dev`): `portraits\` at the repository root (git-ignored, never committed);
 - production: `portraits\` inside the application data folder (`%APPDATA%\dev.ff7r-save-editor.app\portraits`).
