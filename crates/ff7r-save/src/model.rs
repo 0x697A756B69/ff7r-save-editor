@@ -331,7 +331,10 @@ fn read_upgrade_nodes(b: Body<'_>, id: i32) -> Result<Option<Vec<usize>>, SaveEr
         }
         let mut nodes = Vec::new();
         for n in 0..UPGRADE_NODE_COUNT {
-            let rec = plus(sheet, plus(UPGRADE_NODES, n.saturating_mul(UPGRADE_NODE_LEN))?)?;
+            let rec = plus(
+                sheet,
+                plus(UPGRADE_NODES, n.saturating_mul(UPGRADE_NODE_LEN))?,
+            )?;
             if b.i32(rec)? > 0 {
                 nodes.push(n);
             }

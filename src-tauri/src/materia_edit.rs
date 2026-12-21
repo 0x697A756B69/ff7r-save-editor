@@ -136,11 +136,15 @@ pub fn set_materia(
             f.copy_from_slice(&v.to_le_bytes());
         }
     }
-    let edited = SaveFile::from_bytes(out).map_err(|e| AppError::new("edit_failed", e.to_string()))?;
+    let edited =
+        SaveFile::from_bytes(out).map_err(|e| AppError::new("edit_failed", e.to_string()))?;
     let read = |s: &SaveFile| {
         s.slot().ok().map(|d| {
             (
-                d.materia.iter().find(|m| m.slot == slot).map(|m| (i32::from(m.level), m.ap)),
+                d.materia
+                    .iter()
+                    .find(|m| m.slot == slot)
+                    .map(|m| (i32::from(m.level), m.ap)),
                 d.check(),
             )
         })
@@ -283,10 +287,14 @@ pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFil
         .ok_or_else(|| AppError::new("not_editable", "no global block"))?;
     let bytes = save.to_bytes();
     let table: Vec<&[u8]> = (0..MATERIA_COUNT)
-        .map(|i| entry_at(bytes, first, i).ok_or_else(|| AppError::new("not_editable", "bad layout")))
+        .map(|i| {
+            entry_at(bytes, first, i).ok_or_else(|| AppError::new("not_editable", "bad layout"))
+        })
         .collect::<Result<_, _>>()?;
     if SUMMON_KIND.contains(&id)
-        && table.iter().any(|e| e.get(2) == Some(&1) && id_of(e) == Some(id))
+        && table
+            .iter()
+            .any(|e| e.get(2) == Some(&1) && id_of(e) == Some(id))
     {
         return Err(AppError::new("materia_exists", id.to_string()));
     }
@@ -433,11 +441,18 @@ mod tests {
             .filter(|b| matches!(b.content, Content::Filled { tag: Tag::Resd, .. }))
             .filter_map(|b| b.body_range().map(|r| r.start))
             .collect();
-        put(&mut img2, starts[1] + MATERIA + 5 * ENTRY_LEN + 8, &7_i32.to_le_bytes());
+        put(
+            &mut img2,
+            starts[1] + MATERIA + 5 * ENTRY_LEN + 8,
+            &7_i32.to_le_bytes(),
+        );
         let s2 = SaveFile::from_bytes(img2.clone()).unwrap();
         let out = set_materia(&s2, 5, Some(3), None).unwrap();
         let b19 = starts[1] + MATERIA + 5 * ENTRY_LEN;
-        assert_eq!(&out.to_bytes()[b19..b19 + ENTRY_LEN], &img2[b19..b19 + ENTRY_LEN]);
+        assert_eq!(
+            &out.to_bytes()[b19..b19 + ENTRY_LEN],
+            &img2[b19..b19 + ENTRY_LEN]
+        );
         assert_eq!(row(&out), (3, 500));
     }
 
@@ -455,13 +470,26 @@ mod tests {
             (Some(4), Some(1201)),
             (Some(1), Some(301)),
         ] {
-            assert_eq!(set_materia(&s, 5, l, a).unwrap_err().code, "out_of_range", "{l:?} {a:?}");
+            assert_eq!(
+                set_materia(&s, 5, l, a).unwrap_err().code,
+                "out_of_range",
+                "{l:?} {a:?}"
+            );
         }
         assert!(set_materia(&s, 5, Some(1), Some(300)).is_ok());
         assert!(set_materia(&s, 5, None, Some(750)).is_ok());
-        assert_eq!(set_materia(&s, 6, Some(2), None).unwrap_err().code, "materia_not_found");
-        assert_eq!(set_materia(&s, 1000, Some(2), None).unwrap_err().code, "materia_not_found");
-        assert_eq!(set_materia(&s, 5, None, None).unwrap_err().code, "edit_failed");
+        assert_eq!(
+            set_materia(&s, 6, Some(2), None).unwrap_err().code,
+            "materia_not_found"
+        );
+        assert_eq!(
+            set_materia(&s, 1000, Some(2), None).unwrap_err().code,
+            "materia_not_found"
+        );
+        assert_eq!(
+            set_materia(&s, 5, None, None).unwrap_err().code,
+            "edit_failed"
+        );
         assert_eq!(s.to_bytes(), img.as_slice());
     }
 
@@ -534,7 +562,12 @@ mod tests {
     }
 
     fn present(s: &SaveFile) -> Vec<(usize, i32)> {
-        s.slot().unwrap().materia.iter().map(|m| (m.slot, m.item_id.0)).collect()
+        s.slot()
+            .unwrap()
+            .materia
+            .iter()
+            .map(|m| (m.slot, m.item_id.0))
+            .collect()
     }
 
     #[test]
@@ -554,14 +587,28 @@ mod tests {
         for &st in &starts {
             let e = st + MATERIA + 8 * ENTRY_LEN;
             assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &want);
-            assert!(changed.iter().filter(|&&c| (e..e + ENTRY_LEN).contains(&c)).count() > 0);
+            assert!(
+                changed
+                    .iter()
+                    .filter(|&&c| (e..e + ENTRY_LEN).contains(&c))
+                    .count()
+                    > 0
+            );
         }
         // Only the entry of each copy changed.
-        let allowed: Vec<usize> =
-            starts.iter().flat_map(|&st| st + MATERIA + 8 * ENTRY_LEN..st + MATERIA + 9 * ENTRY_LEN).collect();
+        let allowed: Vec<usize> = starts
+            .iter()
+            .flat_map(|&st| st + MATERIA + 8 * ENTRY_LEN..st + MATERIA + 9 * ENTRY_LEN)
+            .collect();
         assert!(changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
         assert_eq!(out.to_bytes().len(), img.len());
-        let m = out.slot().unwrap().materia.into_iter().find(|m| m.slot == 8).unwrap();
+        let m = out
+            .slot()
+            .unwrap()
+            .materia
+            .into_iter()
+            .find(|m| m.slot == 8)
+            .unwrap();
         assert_eq!((m.level, m.ap, m.owner.raw()), (1, 0, 9));
     }
 
@@ -582,23 +629,34 @@ mod tests {
         for mirror in [false, true] {
             let img = add_image(mirror);
             let s = SaveFile::from_bytes(img.clone()).unwrap();
-            let starts: Vec<usize> = starts_of(&s).into_iter().take(if mirror { 99 } else { 1 }).collect();
+            let starts: Vec<usize> = starts_of(&s)
+                .into_iter()
+                .take(if mirror { 99 } else { 1 })
+                .collect();
             let a = add_materia(&s, 13_005, NOW).unwrap();
             let b = remove_materia(&a, 8).unwrap();
             // The entry was a never-used one; it is now what the game writes for a sold materia.
             assert_eq!(b.to_bytes(), zeroed(&img, &starts, &[8]).as_slice());
             let changed = diff(&img, b.to_bytes());
-            let allowed: Vec<usize> =
-                starts.iter().flat_map(|&st| st + MATERIA + 8 * ENTRY_LEN..st + MATERIA + 9 * ENTRY_LEN).collect();
+            let allowed: Vec<usize> = starts
+                .iter()
+                .flat_map(|&st| st + MATERIA + 8 * ENTRY_LEN..st + MATERIA + 9 * ENTRY_LEN)
+                .collect();
             assert!(changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
-            assert_eq!(&b.to_bytes()[G + MATERIA + 8 * ENTRY_LEN..][..ENTRY_LEN], &ZEROED);
+            assert_eq!(
+                &b.to_bytes()[G + MATERIA + 8 * ENTRY_LEN..][..ENTRY_LEN],
+                &ZEROED
+            );
             // The zeroed entry is free again: the next add takes the next never-used one (9),
             // duplicates of a non-summon id are fine, and each gets its own number.
             let c = add_materia(&b, 13_005, NOW).unwrap();
             let d = add_materia(&c, 13_005, NOW).unwrap();
             assert!(present(&d).contains(&(9, 13_005)) && present(&d).contains(&(10, 13_005)));
             let back = remove_materia(&remove_materia(&d, 10).unwrap(), 9).unwrap();
-            assert_eq!(back.to_bytes(), zeroed(&img, &starts, &[8, 9, 10]).as_slice());
+            assert_eq!(
+                back.to_bytes(),
+                zeroed(&img, &starts, &[8, 9, 10]).as_slice()
+            );
         }
     }
 
@@ -609,7 +667,15 @@ mod tests {
         // game) and 7 (residual, never reused).
         let mut full = img.clone();
         for m in 8..MATERIA_COUNT {
-            set_entry(&mut full, G, m, 9, 1, 13_001, 1000 + i32::try_from(m).unwrap());
+            set_entry(
+                &mut full,
+                G,
+                m,
+                9,
+                1,
+                13_001,
+                1000 + i32::try_from(m).unwrap(),
+            );
         }
         let s = SaveFile::from_bytes(full.clone()).unwrap();
         let out = add_materia(&s, 10_004, NOW).unwrap();
@@ -617,7 +683,13 @@ mod tests {
         let e = G + MATERIA + 7 * ENTRY_LEN;
         assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &full[e..e + ENTRY_LEN]);
         // The number is above every number of the table, residual entries and the new ones included.
-        let m = out.slot().unwrap().materia.into_iter().find(|m| m.slot == 6).unwrap();
+        let m = out
+            .slot()
+            .unwrap()
+            .materia
+            .into_iter()
+            .find(|m| m.slot == 6)
+            .unwrap();
         assert_eq!((m.level, m.ap, m.owner.raw()), (1, 0, 9));
         let uid = &out.to_bytes()[G + MATERIA + 6 * ENTRY_LEN + 0x18..][..4];
         assert_eq!(i32::from_le_bytes(uid.try_into().unwrap()), 1000 + 999 + 1);
@@ -625,7 +697,10 @@ mod tests {
         let mut none = full;
         set_entry(&mut none, G, 6, 9, 1, 13_001, 5000);
         let s = SaveFile::from_bytes(none).unwrap();
-        assert_eq!(add_materia(&s, 10_004, NOW).unwrap_err().code, "materia_table_full");
+        assert_eq!(
+            add_materia(&s, 10_004, NOW).unwrap_err().code,
+            "materia_table_full"
+        );
     }
 
     #[test]
@@ -637,13 +712,23 @@ mod tests {
             };
             assert!((1..=5).contains(&l.max), "{id}");
             assert_eq!(l.ap.len(), usize::try_from(l.max - 1).unwrap(), "{id}");
-            assert!(l.ap.windows(2).all(|w| w[0] < w[1]) && l.ap.iter().all(|&a| a > 0), "{id}");
+            assert!(
+                l.ap.windows(2).all(|w| w[0] < w[1]) && l.ap.iter().all(|&a| a > 0),
+                "{id}"
+            );
         }
-        assert!((10_001..=14_010).filter(|&i| is_addable(i)).all(|i| limits(i).is_some()));
+        assert!(
+            (10_001..=14_010)
+                .filter(|&i| is_addable(i))
+                .all(|i| limits(i).is_some())
+        );
         assert!(limits(13_017).is_some() && limits(10_000).is_none());
         // Spot checks of the analyst's table.
         assert_eq!(limits(10_012).map(|l| (l.max, l.ap)), Some((2, vec![1200])));
-        assert_eq!(limits(12_004).map(|l| (l.max, l.ap)), Some((5, vec![50, 150, 450, 1350])));
+        assert_eq!(
+            limits(12_004).map(|l| (l.max, l.ap)),
+            Some((5, vec![50, 150, 450, 1350]))
+        );
         assert_eq!(limits(14_003).map(|l| (l.max, l.ap)), Some((1, vec![])));
         assert!(check_pair(14_003, 1, 0).is_ok() && check_pair(14_003, 1, 1).is_err());
         assert!(check_pair(10_001, 4, 1200).is_ok() && check_pair(10_001, 4, 1201).is_err());
@@ -656,19 +741,40 @@ mod tests {
         let img = add_image(false);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         for id in [0, 5, 13_017, 10_000, 14_011, 15_001, -1] {
-            assert_eq!(add_materia(&s, id, NOW).unwrap_err().code, "materia_not_addable", "{id}");
+            assert_eq!(
+                add_materia(&s, id, NOW).unwrap_err().code,
+                "materia_not_addable",
+                "{id}"
+            );
         }
-        assert_eq!(add_materia(&s, 14_005, NOW).unwrap_err().code, "materia_exists");
+        assert_eq!(
+            add_materia(&s, 14_005, NOW).unwrap_err().code,
+            "materia_exists"
+        );
         let other = add_materia(&s, 14_006, NOW).unwrap();
-        assert_eq!(add_materia(&other, 14_006, NOW).unwrap_err().code, "materia_exists");
+        assert_eq!(
+            add_materia(&other, 14_006, NOW).unwrap_err().code,
+            "materia_exists"
+        );
         assert_eq!(s.to_bytes(), img.as_slice());
         // Table without any free entry (6 was zeroed by the game; 7 is residual).
         let mut full = img.clone();
         for m in (8..MATERIA_COUNT).chain([6]) {
-            set_entry(&mut full, G, m, 9, 1, 13_001, 1000 + i32::try_from(m).unwrap());
+            set_entry(
+                &mut full,
+                G,
+                m,
+                9,
+                1,
+                13_001,
+                1000 + i32::try_from(m).unwrap(),
+            );
         }
         let f = SaveFile::from_bytes(full).unwrap();
-        assert_eq!(add_materia(&f, 10_001, NOW).unwrap_err().code, "materia_table_full");
+        assert_eq!(
+            add_materia(&f, 10_001, NOW).unwrap_err().code,
+            "materia_table_full"
+        );
     }
 
     #[test]
@@ -676,14 +782,25 @@ mod tests {
         let img = add_image(false);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         for m in [0, 3, 4, 5] {
-            assert_eq!(remove_materia(&s, m).unwrap_err().code, "materia_in_use", "{m}");
+            assert_eq!(
+                remove_materia(&s, m).unwrap_err().code,
+                "materia_in_use",
+                "{m}"
+            );
         }
         for m in [6, 7, 8, 1000, 5000] {
-            assert_eq!(remove_materia(&s, m).unwrap_err().code, "materia_not_found", "{m}");
+            assert_eq!(
+                remove_materia(&s, m).unwrap_err().code,
+                "materia_not_found",
+                "{m}"
+            );
         }
         // A free materia, even a summon one, can go; the table is not compacted.
         let out = remove_materia(&remove_materia(&s, 1).unwrap(), 2).unwrap();
-        assert_eq!(present(&out).iter().map(|p| p.0).collect::<Vec<_>>(), [0, 3, 4, 5]);
+        assert_eq!(
+            present(&out).iter().map(|p| p.0).collect::<Vec<_>>(),
+            [0, 3, 4, 5]
+        );
         let e = G + MATERIA + ENTRY_LEN;
         assert_eq!(&out.to_bytes()[e..e + ENTRY_LEN], &ZEROED);
     }
@@ -695,7 +812,11 @@ mod tests {
         let starts = starts_of(&s);
         // Block 19 already holds something else at the first never-used slot (8): not touched.
         let mut other = img.clone();
-        put(&mut other, starts[1] + MATERIA + 8 * ENTRY_LEN + 0x1C, &1_i32.to_le_bytes());
+        put(
+            &mut other,
+            starts[1] + MATERIA + 8 * ENTRY_LEN + 0x1C,
+            &1_i32.to_le_bytes(),
+        );
         let o = SaveFile::from_bytes(other.clone()).unwrap();
         let a = add_materia(&o, 10_001, NOW).unwrap();
         let e = starts[1] + MATERIA + 8 * ENTRY_LEN;
@@ -704,12 +825,19 @@ mod tests {
         assert_eq!(a.to_bytes()[e0 + 1], 9);
         // Same for a remove whose entry differs in block 19.
         let mut other = img.clone();
-        put(&mut other, starts[1] + MATERIA + ENTRY_LEN + 8, &7_i32.to_le_bytes());
+        put(
+            &mut other,
+            starts[1] + MATERIA + ENTRY_LEN + 8,
+            &7_i32.to_le_bytes(),
+        );
         let o = SaveFile::from_bytes(other.clone()).unwrap();
         let r = remove_materia(&o, 1).unwrap();
         let e = starts[1] + MATERIA + ENTRY_LEN;
         assert_eq!(&r.to_bytes()[e..e + ENTRY_LEN], &other[e..e + ENTRY_LEN]);
-        assert_eq!(&r.to_bytes()[starts[0] + MATERIA + ENTRY_LEN..][..ENTRY_LEN], &ZEROED);
+        assert_eq!(
+            &r.to_bytes()[starts[0] + MATERIA + ENTRY_LEN..][..ENTRY_LEN],
+            &ZEROED
+        );
     }
 
     /// On the real saves: add then remove changes only the entry (it ends as 32 zeros), and the
@@ -722,25 +850,40 @@ mod tests {
             eprintln!("samples/ absent: test skipped");
             return;
         };
-        for f in rd.flatten().map(|f| f.path()).chain([dir.join("ff7remake000.sav")]) {
+        for f in rd
+            .flatten()
+            .map(|f| f.path())
+            .chain([dir.join("ff7remake000.sav")])
+        {
             let Ok(s) = SaveFile::read(&f) else { continue };
             let before = s.slot().unwrap();
             let a = add_materia(&s, 10_004, NOW).unwrap();
             let after = a.slot().unwrap();
             assert_eq!(after.materia.len(), before.materia.len() + 1);
             assert_eq!(after.check(), before.check());
-            let slot = after.materia.iter().find(|m| !before.materia.iter().any(|b| b.slot == m.slot)).unwrap().slot;
+            let slot = after
+                .materia
+                .iter()
+                .find(|m| !before.materia.iter().any(|b| b.slot == m.slot))
+                .unwrap()
+                .slot;
             let b = remove_materia(&a, slot).unwrap();
             let allowed: Vec<usize> = starts_of(&s)
                 .iter()
-                .flat_map(|&st| st + MATERIA + slot * ENTRY_LEN..st + MATERIA + (slot + 1) * ENTRY_LEN)
+                .flat_map(|&st| {
+                    st + MATERIA + slot * ENTRY_LEN..st + MATERIA + (slot + 1) * ENTRY_LEN
+                })
                 .collect();
             let changed = diff(s.to_bytes(), b.to_bytes());
             assert!(changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
             let e = starts_of(&s)[0] + MATERIA + slot * ENTRY_LEN;
             assert_eq!(&b.to_bytes()[e..e + ENTRY_LEN], &ZEROED);
             for m in &before.materia {
-                assert!(check_pair(m.item_id.0, i32::from(m.level), m.ap).is_ok(), "{} {m:?}", f.display());
+                assert!(
+                    check_pair(m.item_id.0, i32::from(m.level), m.ap).is_ok(),
+                    "{} {m:?}",
+                    f.display()
+                );
             }
         }
     }

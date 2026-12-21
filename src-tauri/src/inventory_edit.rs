@@ -38,9 +38,27 @@ const MUSIC: i32 = 10;
 fn category_of(id: i32) -> Option<i32> {
     match id {
         1..=19 | 21 | 22 | 32 | 33 => Some(CONSUMABLE),
-        100 | 102..=104 | 111 | 115..=117 | 119..=124 | 126 | 127 | 132 | 139..=144 | 148..=173
+        100
+        | 102..=104
+        | 111
+        | 115..=117
+        | 119..=124
+        | 126
+        | 127
+        | 132
+        | 139..=144
+        | 148..=173
         | 316..=383 => Some(KEY_ITEM),
-        257 | 258 | 260..=262 | 264..=268 | 270 | 272..=276 | 278 | 282..=289 | 292 | 295
+        257
+        | 258
+        | 260..=262
+        | 264..=268
+        | 270
+        | 272..=276
+        | 278
+        | 282..=289
+        | 292
+        | 295
         | 300..=303 => Some(MUSIC),
         _ => None,
     }
@@ -117,7 +135,9 @@ fn apply_ops(
         .ok_or_else(|| err("not_editable", "no global block"))?;
     let bytes = save.to_bytes();
     let at = |start: usize, slot: usize| {
-        entry_range(start, slot).and_then(|r| bytes.get(r)).ok_or_else(bad)
+        entry_range(start, slot)
+            .and_then(|r| bytes.get(r))
+            .ok_or_else(bad)
     };
     let mut targets = vec![first];
     for &s in others {
@@ -190,9 +210,16 @@ pub fn add_item(
         return Err(err("use_set_gil", "gil is edited from the overview"));
     }
     let category = category_of(item).ok_or_else(|| err("item_not_addable", item.to_string()))?;
-    let range = if category == CONSUMABLE { CONSUMABLE_QUANTITY } else { 1..=1 };
+    let range = if category == CONSUMABLE {
+        CONSUMABLE_QUANTITY
+    } else {
+        1..=1
+    };
     if !range.contains(&quantity) {
-        return Err(err("out_of_range", format!("{}..={}", range.start(), range.end())));
+        return Err(err(
+            "out_of_range",
+            format!("{}..={}", range.start(), range.end()),
+        ));
     }
     check_editable(save)?;
     let entries = block0_entries(save)?;
@@ -205,7 +232,11 @@ pub fn add_item(
         .ok_or_else(|| err("inventory_full", ENTRY_COUNT.to_string()))?;
     let (mut expected, _) = summary(save).ok_or_else(|| err("edit_failed", "read back"))?;
     expected.push((item, quantity, category, acquired_at));
-    apply_ops(save, &[(slot, used_entry(item, quantity, category, acquired_at))], expected)
+    apply_ops(
+        save,
+        &[(slot, used_entry(item, quantity, category, acquired_at))],
+        expected,
+    )
 }
 
 /// Returns a copy of `save` without the entry at inventory index `slot` (consumable, key item
@@ -243,14 +274,23 @@ pub fn remove_item(save: &SaveFile, slot: usize) -> Result<SaveFile, AppError> {
         .position(|k| *k == removed)
         .ok_or_else(|| err("edit_failed", "read back"))?;
     expected.remove(at);
-    let last = entries.iter().rposition(|e| id_of(e) != Some(-1)).unwrap_or(slot);
+    let last = entries
+        .iter()
+        .rposition(|e| id_of(e) != Some(-1))
+        .unwrap_or(slot);
     let movable = last > slot
-        && entries.get(last).and_then(|e| category_raw(e)).is_some_and(|c| {
-            !matches!(
-                ItemCategory::from_raw(c),
-                ItemCategory::Armor | ItemCategory::Accessory | ItemCategory::Currency | ItemCategory::Unknown(_)
-            )
-        });
+        && entries
+            .get(last)
+            .and_then(|e| category_raw(e))
+            .is_some_and(|c| {
+                !matches!(
+                    ItemCategory::from_raw(c),
+                    ItemCategory::Armor
+                        | ItemCategory::Accessory
+                        | ItemCategory::Currency
+                        | ItemCategory::Unknown(_)
+                )
+            });
     let moved = entries.get(last).filter(|_| movable);
     let ops = match moved {
         Some(e) => vec![(slot, *e), (last, free_entry())],
@@ -330,7 +370,13 @@ mod tests {
 
     #[test]
     fn remove_in_the_middle_moves_the_last_entry_into_the_hole() {
-        let s = add_item(&add_item(&add_item(&save(), 100, 1, NOW).unwrap(), 5, 3, NOW).unwrap(), 257, 1, NOW).unwrap();
+        let s = add_item(
+            &add_item(&add_item(&save(), 100, 1, NOW).unwrap(), 5, 3, NOW).unwrap(),
+            257,
+            1,
+            NOW,
+        )
+        .unwrap();
         let out = remove_item(&s, 1).unwrap(); // Potion, with 3 entries after it
         assert_eq!(row(&out, 1), None);
         assert_eq!(row(&out, 257), Some((1, 1, 10)));
@@ -419,7 +465,10 @@ mod tests {
             }
         }
         let s = SaveFile::from_bytes(img).unwrap();
-        assert_eq!(add_item(&s, 100, 1, NOW).unwrap_err().code, "inventory_full");
+        assert_eq!(
+            add_item(&s, 100, 1, NOW).unwrap_err().code,
+            "inventory_full"
+        );
     }
 
     #[test]
@@ -458,10 +507,21 @@ mod tests {
                 continue;
             };
             let a = add_item(&s, id, 1, NOW).unwrap();
-            let slot = a.slot().unwrap().inventory.iter().find(|e| e.item_id.0 == id).unwrap().slot;
+            let slot = a
+                .slot()
+                .unwrap()
+                .inventory
+                .iter()
+                .find(|e| e.item_id.0 == id)
+                .unwrap()
+                .slot;
             assert_eq!(slot, d.inventory.len());
             assert_eq!(remove_item(&a, slot).unwrap().to_bytes(), s.to_bytes());
-            let mid = d.inventory.iter().find(|e| e.category == ItemCategory::KeyItem && e.item_id.0 != 118).unwrap();
+            let mid = d
+                .inventory
+                .iter()
+                .find(|e| e.category == ItemCategory::KeyItem && e.item_id.0 != 118)
+                .unwrap();
             let r = remove_item(&s, mid.slot).unwrap();
             let rd = r.slot().unwrap();
             assert_eq!(rd.inventory.len(), d.inventory.len() - 1);

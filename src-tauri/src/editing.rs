@@ -413,7 +413,16 @@ mod tests {
         assert_eq!(qty(&out, 100), Some(1));
         let name = out.backup.unwrap();
         assert_eq!(std::fs::read(b.join(name)).unwrap(), before);
-        let slot = out.save.slot.as_ref().unwrap().inventory.iter().find(|i| i.item_id == 100).unwrap().slot;
+        let slot = out
+            .save
+            .slot
+            .as_ref()
+            .unwrap()
+            .inventory
+            .iter()
+            .find(|i| i.item_id == 100)
+            .unwrap()
+            .slot;
         let out = remove_item(&p, slot, &b, &Probe(None)).unwrap();
         assert_eq!(qty(&out, 100), None);
         assert_eq!(std::fs::read(&p).unwrap(), before);
@@ -450,7 +459,15 @@ mod tests {
     }
 
     fn materia_of(out: &EditOutcome) -> (u8, i32) {
-        let m = out.save.slot.as_ref().unwrap().materia.iter().find(|m| m.slot == 5).unwrap();
+        let m = out
+            .save
+            .slot
+            .as_ref()
+            .unwrap()
+            .materia
+            .iter()
+            .find(|m| m.slot == 5)
+            .unwrap();
         (m.level, m.ap)
     }
 
@@ -500,12 +517,28 @@ mod tests {
         let img = std::fs::read(&p).unwrap();
         let b = d.join("b");
         let out = add_materia(&p, 10_004, 1_797_637_169, &b, &Probe(None)).unwrap();
-        let m = out.save.slot.as_ref().unwrap().materia.iter().find(|m| m.item_id == 10_004).unwrap();
+        let m = out
+            .save
+            .slot
+            .as_ref()
+            .unwrap()
+            .materia
+            .iter()
+            .find(|m| m.item_id == 10_004)
+            .unwrap();
         assert_eq!((m.level, m.ap, m.owner), (1, 0, 9));
         let name = out.backup.unwrap();
         assert_eq!(std::fs::read(b.join(name)).unwrap(), img);
         let out = remove_materia(&p, m.slot, &b, &Probe(None)).unwrap();
-        assert!(out.save.slot.as_ref().unwrap().materia.iter().all(|x| x.item_id != 10_004));
+        assert!(
+            out.save
+                .slot
+                .as_ref()
+                .unwrap()
+                .materia
+                .iter()
+                .all(|x| x.item_id != 10_004)
+        );
         // The removed entry is 32 zero bytes (as after a sale in game); nothing else differs.
         let mut want = img;
         let e = 0x28 + 0x1818 + m.slot * 0x20;
@@ -519,8 +552,14 @@ mod tests {
         let p = pristine_materia_fixture(&d);
         let before = std::fs::read(&p).unwrap();
         let b = d.join("b");
-        assert_eq!(add_materia(&p, 5, 0, &b, &Probe(None)).unwrap_err().code, "materia_not_addable");
-        assert_eq!(remove_materia(&p, 6, &b, &Probe(None)).unwrap_err().code, "materia_not_found");
+        assert_eq!(
+            add_materia(&p, 5, 0, &b, &Probe(None)).unwrap_err().code,
+            "materia_not_addable"
+        );
+        assert_eq!(
+            remove_materia(&p, 6, &b, &Probe(None)).unwrap_err().code,
+            "materia_not_found"
+        );
         let e = add_materia(&p, 10_001, 0, &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
@@ -532,10 +571,19 @@ mod tests {
         let p = fixture(&d);
         let before = std::fs::read(&p).unwrap();
         let b = d.join("b");
-        assert_eq!(add_weapon(&p, 6608, &b, &Probe(None)).unwrap_err().code, "weapon_not_addable");
+        assert_eq!(
+            add_weapon(&p, 6608, &b, &Probe(None)).unwrap_err().code,
+            "weapon_not_addable"
+        );
         // The synthetic save has no free-pattern weapon entry (all zero): refused untouched.
-        assert_eq!(add_weapon(&p, 1001, &b, &Probe(None)).unwrap_err().code, "edit_failed");
-        assert_eq!(remove_weapon(&p, 0, &b, &Probe(None)).unwrap_err().code, "weapon_not_found");
+        assert_eq!(
+            add_weapon(&p, 1001, &b, &Probe(None)).unwrap_err().code,
+            "edit_failed"
+        );
+        assert_eq!(
+            remove_weapon(&p, 0, &b, &Probe(None)).unwrap_err().code,
+            "weapon_not_found"
+        );
         assert_eq!(std::fs::read(&p).unwrap(), before);
         assert!(!b.exists());
     }
@@ -546,7 +594,13 @@ mod tests {
         let mut img = std::fs::read(&p).unwrap();
         let e = 0x28 + 0x008 + 0x40;
         img[e..e + 2].copy_from_slice(&[10, 1]);
-        for (off, v) in [(0x10, 100_i32), (0x14, 200), (0x18, 5), (0x1C, 10), (0x20, 500)] {
+        for (off, v) in [
+            (0x10, 100_i32),
+            (0x14, 200),
+            (0x18, 5),
+            (0x1C, 10),
+            (0x20, 500),
+        ] {
             img[e + off..e + off + 4].copy_from_slice(&v.to_le_bytes());
         }
         std::fs::write(&p, img).unwrap();
@@ -555,7 +609,14 @@ mod tests {
 
     fn sheet_of(out: &EditOutcome) -> (u8, i32, i32, i32, i32, i32) {
         let c = &out.save.slot.as_ref().unwrap().characters[1];
-        (c.level, c.hp_current, c.hp_max, c.mp_current, c.mp_max, c.experience)
+        (
+            c.level,
+            c.hp_current,
+            c.hp_max,
+            c.mp_current,
+            c.mp_max,
+            c.experience,
+        )
     }
 
     #[test]
@@ -583,7 +644,10 @@ mod tests {
         let p = character_fixture(&d);
         let before = std::fs::read(&p).unwrap();
         let b = d.join("b");
-        let lvl = |v| CharacterEdit { level: Some(v), ..CharacterEdit::default() };
+        let lvl = |v| CharacterEdit {
+            level: Some(v),
+            ..CharacterEdit::default()
+        };
         let e = edit_character(&p, 1, lvl(99), &b, &Probe(None)).unwrap_err();
         assert_eq!(e.code, "out_of_range");
         let e = edit_character(&p, 2, lvl(5), &b, &Probe(None)).unwrap_err();
@@ -639,7 +703,8 @@ mod tests {
         assert_eq!(e.code, "materia_in_use");
         let e = edit_weapon_socket(&p, 0, 5, Some(6), &b, &Probe(None)).unwrap_err();
         assert_eq!(e.code, "socket_out_of_range");
-        let e = edit_weapon_socket(&p, 0, 1, Some(6), &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
+        let e =
+            edit_weapon_socket(&p, 0, 1, Some(6), &b, &Probe(Some("ff7remake_.exe"))).unwrap_err();
         assert_eq!(e.code, "game_running");
         assert_eq!(std::fs::read(&p).unwrap(), before);
     }

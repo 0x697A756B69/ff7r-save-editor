@@ -239,24 +239,44 @@ pub fn add_weapon(save: &SaveFile, id: i32) -> Result<SaveFile, AppError> {
         None => return Err(fail("offset")),
     }
     if has_no_node(body, up) != Some(true) {
-        return Err(AppError::new("weapon_not_addable", format!("{id}: upgraded sheet")));
+        return Err(AppError::new(
+            "weapon_not_addable",
+            format!("{id}: upgraded sheet"),
+        ));
     }
-    let uid = if entries.iter().any(|e| e.1 == FIRST_UID.saturating_add(i32::try_from(idx).unwrap_or(0))) {
-        entries.iter().map(|e| e.1).max().unwrap_or(0).saturating_add(1)
+    let uid = if entries
+        .iter()
+        .any(|e| e.1 == FIRST_UID.saturating_add(i32::try_from(idx).unwrap_or(0)))
+    {
+        entries
+            .iter()
+            .map(|e| e.1)
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1)
     } else {
         FIRST_UID.saturating_add(i32::try_from(idx).map_err(|_| fail("index"))?)
     };
     let mut patches = vec![
         (entry_at, entry_bytes(id, uid)),
         (sheet_at, sheet_bytes(id)),
-        (up.checked_add(4).ok_or_else(|| fail("offset"))?, words(&[1])),
+        (
+            up.checked_add(4).ok_or_else(|| fail("offset"))?,
+            words(&[1]),
+        ),
     ];
     // Journal: only when absent and a free slot follows the used ones.
     let jr = journal(body).ok_or_else(|| fail("journal"))?;
     let in_journal = jr.iter().any(|e| i32_at(e, 4) == Some(id));
-    let used = jr.iter().rposition(|e| e.iter().any(|&b| b != 0)).map_or(0, |p| p.saturating_add(1));
+    let used = jr
+        .iter()
+        .rposition(|e| e.iter().any(|&b| b != 0))
+        .map_or(0, |p| p.saturating_add(1));
     if !in_journal && used < JOURNAL_COUNT {
-        patches.push((at(JOURNAL, used, JOURNAL_LEN).ok_or_else(|| fail("offset"))?, journal_bytes(id)));
+        patches.push((
+            at(JOURNAL, used, JOURNAL_LEN).ok_or_else(|| fail("offset"))?,
+            journal_bytes(id),
+        ));
     }
     let out = write_patches(save, &patches)?;
     let mut expected = save.slot().map_err(|_| fail("read back"))?.weapons;
@@ -291,8 +311,16 @@ pub fn remove_weapon(save: &SaveFile, index: usize) -> Result<SaveFile, AppError
         .ok_or_else(|| AppError::new("not_editable", "bad layout"))?;
     let entries = table(body)?;
     let not_found = || AppError::new("weapon_not_found", index.to_string());
-    let id = entries.get(index).map(|e| e.0).filter(|&i| i != 0).ok_or_else(not_found)?;
-    if entries.iter().skip(index.saturating_add(1)).any(|e| e.0 != 0) {
+    let id = entries
+        .get(index)
+        .map(|e| e.0)
+        .filter(|&i| i != 0)
+        .ok_or_else(not_found)?;
+    if entries
+        .iter()
+        .skip(index.saturating_add(1))
+        .any(|e| e.0 != 0)
+    {
         return Err(AppError::new("weapon_not_removable", "not the last weapon"));
     }
     if index >= SHEET_COUNT {
@@ -306,7 +334,12 @@ pub fn remove_weapon(save: &SaveFile, index: usize) -> Result<SaveFile, AppError
     });
     let sheet_at = at(SHEETS, index, SHEET_LEN).ok_or_else(|| fail("offset"))?;
     let sheet = body
-        .get(sheet_at..sheet_at.checked_add(SHEET_LEN).ok_or_else(|| fail("offset"))?)
+        .get(
+            sheet_at
+                ..sheet_at
+                    .checked_add(SHEET_LEN)
+                    .ok_or_else(|| fail("offset"))?,
+        )
         .ok_or_else(|| fail("offset"))?;
     let empty = (0..8usize).all(|p| at(0x10, p, 4).and_then(|o| i32_at(sheet, o)) == Some(-1));
     if worn || !empty {
@@ -332,7 +365,10 @@ pub fn remove_weapon(save: &SaveFile, index: usize) -> Result<SaveFile, AppError
     let jr = journal(body).ok_or_else(|| fail("journal"))?;
     if let Some(last) = jr.iter().rposition(|e| e.iter().any(|&b| b != 0)) {
         if jr.get(last).copied() == Some(journal_bytes(id).as_slice()) {
-            patches.push((at(JOURNAL, last, JOURNAL_LEN).ok_or_else(|| fail("offset"))?, vec![0; JOURNAL_LEN]));
+            patches.push((
+                at(JOURNAL, last, JOURNAL_LEN).ok_or_else(|| fail("offset"))?,
+                vec![0; JOURNAL_LEN],
+            ));
         }
     }
     let out = write_patches(save, &patches)?;
@@ -374,19 +410,42 @@ mod tests {
                 put(&mut img, st + SHEETS + w * SHEET_LEN, &free_sheet());
             }
             for (w, id) in [(0usize, 1001), (1, 2001), (2, 3001)] {
-                put(&mut img, st + WEAPONS + w * WEAPON_LEN, &entry_bytes(id, 8 + i32::try_from(w).unwrap()));
+                put(
+                    &mut img,
+                    st + WEAPONS + w * WEAPON_LEN,
+                    &entry_bytes(id, 8 + i32::try_from(w).unwrap()),
+                );
                 put(&mut img, st + SHEETS + w * SHEET_LEN, &sheet_bytes(id));
             }
             put(&mut img, st + SHEETS + 2 * SHEET_LEN + 0x10, &words(&[4]));
             put(&mut img, st + EQUIPMENT, &words(&[0]));
-            for (n, (id, owned)) in [(1001, 1), (2001, 1), (3001, 1), (1002, 0), (1003, 0), (4001, 0), (1004, 1)].into_iter().enumerate() {
+            for (n, (id, owned)) in [
+                (1001, 1),
+                (2001, 1),
+                (3001, 1),
+                (1002, 0),
+                (1003, 0),
+                (4001, 0),
+                (1004, 1),
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 let o = st + UPGRADES + n * UPGRADE_LEN;
                 put(&mut img, o, &words(&[id, owned, 0x206]));
             }
             // 4001 has an upgrade node.
-            put(&mut img, st + UPGRADES + 5 * UPGRADE_LEN + 0x18, &words(&[3]));
+            put(
+                &mut img,
+                st + UPGRADES + 5 * UPGRADE_LEN + 0x18,
+                &words(&[3]),
+            );
             put(&mut img, st + JOURNAL, &journal_bytes(1001));
-            put(&mut img, st + JOURNAL + JOURNAL_LEN, &[1, 0, 0, 0, 0xB9, 0x0B, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            put(
+                &mut img,
+                st + JOURNAL + JOURNAL_LEN,
+                &[1, 0, 0, 0, 0xB9, 0x0B, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            );
         }
         img
     }
@@ -396,7 +455,12 @@ mod tests {
     }
 
     fn ids(s: &SaveFile) -> Vec<(usize, i32)> {
-        s.slot().unwrap().weapons.iter().map(|w| (w.slot, w.item_id.0)).collect()
+        s.slot()
+            .unwrap()
+            .weapons
+            .iter()
+            .map(|w| (w.slot, w.item_id.0))
+            .collect()
     }
 
     #[test]
@@ -407,23 +471,57 @@ mod tests {
             let out = add_weapon(&s, NOW_ID).unwrap();
             let o = out.to_bytes();
             assert!(ids(&out).contains(&(3, NOW_ID)));
-            let w = out.slot().unwrap().weapons.into_iter().find(|w| w.slot == 3).unwrap();
-            assert_eq!((w.equipment_uid, w.unknown_08, w.unknown_0c, w.materia_slot_refs), (11, 0, 0, [-1; 8]));
-            let blocks: Vec<usize> = starts(&s).into_iter().take(if mirror { 99 } else { 1 }).collect();
+            let w = out
+                .slot()
+                .unwrap()
+                .weapons
+                .into_iter()
+                .find(|w| w.slot == 3)
+                .unwrap();
+            assert_eq!(
+                (
+                    w.equipment_uid,
+                    w.unknown_08,
+                    w.unknown_0c,
+                    w.materia_slot_refs
+                ),
+                (11, 0, 0, [-1; 8])
+            );
+            let blocks: Vec<usize> = starts(&s)
+                .into_iter()
+                .take(if mirror { 99 } else { 1 })
+                .collect();
             let mut allowed = Vec::new();
             for &st in &blocks {
-                assert_eq!(&o[st + WEAPONS + 3 * WEAPON_LEN..][..16], entry_bytes(NOW_ID, 11).as_slice());
-                assert_eq!(&o[st + SHEETS + 3 * SHEET_LEN..][..SHEET_LEN], sheet_bytes(NOW_ID).as_slice());
+                assert_eq!(
+                    &o[st + WEAPONS + 3 * WEAPON_LEN..][..16],
+                    entry_bytes(NOW_ID, 11).as_slice()
+                );
+                assert_eq!(
+                    &o[st + SHEETS + 3 * SHEET_LEN..][..SHEET_LEN],
+                    sheet_bytes(NOW_ID).as_slice()
+                );
                 // Upgrade sheet n = 3 is 1002: owned 1, level word and nodes untouched.
-                assert_eq!(&o[st + UPGRADES + 3 * UPGRADE_LEN..][..12], words(&[NOW_ID, 1, 0x206]).as_slice());
-                assert_eq!(&o[st + JOURNAL + 2 * JOURNAL_LEN..][..16], journal_bytes(NOW_ID).as_slice());
+                assert_eq!(
+                    &o[st + UPGRADES + 3 * UPGRADE_LEN..][..12],
+                    words(&[NOW_ID, 1, 0x206]).as_slice()
+                );
+                assert_eq!(
+                    &o[st + JOURNAL + 2 * JOURNAL_LEN..][..16],
+                    journal_bytes(NOW_ID).as_slice()
+                );
                 allowed.extend(st + WEAPONS + 3 * WEAPON_LEN..st + WEAPONS + 4 * WEAPON_LEN);
                 allowed.extend(st + SHEETS + 3 * SHEET_LEN..st + SHEETS + 4 * SHEET_LEN);
-                allowed.extend(st + UPGRADES + 3 * UPGRADE_LEN + 4..st + UPGRADES + 3 * UPGRADE_LEN + 8);
+                allowed.extend(
+                    st + UPGRADES + 3 * UPGRADE_LEN + 4..st + UPGRADES + 3 * UPGRADE_LEN + 8,
+                );
                 allowed.extend(st + JOURNAL + 2 * JOURNAL_LEN..st + JOURNAL + 3 * JOURNAL_LEN);
             }
             let changed = diff(&img, o);
-            assert!(!changed.is_empty() && changed.iter().all(|c| allowed.contains(c)), "{changed:x?}");
+            assert!(
+                !changed.is_empty() && changed.iter().all(|c| allowed.contains(c)),
+                "{changed:x?}"
+            );
             assert_eq!(o.len(), img.len());
         }
     }
@@ -449,18 +547,32 @@ mod tests {
         let img = image(false);
         // The journal already has 1003.
         let mut known = img.clone();
-        put(&mut known, G + JOURNAL + 2 * JOURNAL_LEN, &journal_bytes(1003));
+        put(
+            &mut known,
+            G + JOURNAL + 2 * JOURNAL_LEN,
+            &journal_bytes(1003),
+        );
         let s = SaveFile::from_bytes(known.clone()).unwrap();
         let out = add_weapon(&s, 1003).unwrap();
-        assert_eq!(&out.to_bytes()[G + JOURNAL..G + JOURNAL + 0x100], &known[G + JOURNAL..G + JOURNAL + 0x100]);
+        assert_eq!(
+            &out.to_bytes()[G + JOURNAL..G + JOURNAL + 0x100],
+            &known[G + JOURNAL..G + JOURNAL + 0x100]
+        );
         // Full journal: the weapon is still added.
         let mut full = img;
         for j in 0..JOURNAL_COUNT {
-            put(&mut full, G + JOURNAL + j * JOURNAL_LEN, &journal_bytes(2000 + i32::try_from(j).unwrap()));
+            put(
+                &mut full,
+                G + JOURNAL + j * JOURNAL_LEN,
+                &journal_bytes(2000 + i32::try_from(j).unwrap()),
+            );
         }
         let s = SaveFile::from_bytes(full.clone()).unwrap();
         let out = add_weapon(&s, 1003).unwrap();
-        assert_eq!(&out.to_bytes()[G + JOURNAL..G + JOURNAL + 0x800], &full[G + JOURNAL..G + JOURNAL + 0x800]);
+        assert_eq!(
+            &out.to_bytes()[G + JOURNAL..G + JOURNAL + 0x800],
+            &full[G + JOURNAL..G + JOURNAL + 0x800]
+        );
         assert!(ids(&out).contains(&(3, 1003)));
     }
 
@@ -468,8 +580,14 @@ mod tests {
     fn add_rejects_what_it_must() {
         let img = image(false);
         let s = SaveFile::from_bytes(img.clone()).unwrap();
-        for id in [0, -1, 1007, 5002, 6001, 6608, 9579, 3934, 3431, 1871, 9001, 2000, 1_000_000] {
-            assert_eq!(add_weapon(&s, id).unwrap_err().code, "weapon_not_addable", "{id}");
+        for id in [
+            0, -1, 1007, 5002, 6001, 6608, 9579, 3934, 3431, 1871, 9001, 2000, 1_000_000,
+        ] {
+            assert_eq!(
+                add_weapon(&s, id).unwrap_err().code,
+                "weapon_not_addable",
+                "{id}"
+            );
         }
         // In the table, or sheet already owned.
         assert_eq!(add_weapon(&s, 1001).unwrap_err().code, "weapon_exists");
@@ -482,7 +600,14 @@ mod tests {
         // Full table: no entry left for a socket sheet (120 entries).
         let mut full = img.clone();
         for w in 3..SHEET_COUNT {
-            put(&mut full, G + WEAPONS + w * WEAPON_LEN, &entry_bytes(9000 + i32::try_from(w).unwrap(), 8 + i32::try_from(w).unwrap()));
+            put(
+                &mut full,
+                G + WEAPONS + w * WEAPON_LEN,
+                &entry_bytes(
+                    9000 + i32::try_from(w).unwrap(),
+                    8 + i32::try_from(w).unwrap(),
+                ),
+            );
         }
         let f = SaveFile::from_bytes(full).unwrap();
         assert_eq!(add_weapon(&f, 1003).unwrap_err().code, "weapon_table_full");
@@ -499,10 +624,20 @@ mod tests {
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         // 2 is the last, but holds a materia.
         assert_eq!(remove_weapon(&s, 2).unwrap_err().code, "weapon_in_use");
-        assert_eq!(remove_weapon(&s, 1).unwrap_err().code, "weapon_not_removable");
-        assert_eq!(remove_weapon(&s, 0).unwrap_err().code, "weapon_not_removable");
+        assert_eq!(
+            remove_weapon(&s, 1).unwrap_err().code,
+            "weapon_not_removable"
+        );
+        assert_eq!(
+            remove_weapon(&s, 0).unwrap_err().code,
+            "weapon_not_removable"
+        );
         for i in [3, 127, 128, 5000] {
-            assert_eq!(remove_weapon(&s, i).unwrap_err().code, "weapon_not_found", "{i}");
+            assert_eq!(
+                remove_weapon(&s, i).unwrap_err().code,
+                "weapon_not_found",
+                "{i}"
+            );
         }
         // Worn.
         let a = add_weapon(&s, 1003).unwrap();
@@ -519,7 +654,10 @@ mod tests {
         let mut up = a.to_bytes().to_vec();
         put(&mut up, G + UPGRADES + 4 * UPGRADE_LEN + 0x10, &words(&[1])); // sheet 4 = 1003
         let u = SaveFile::from_bytes(up).unwrap();
-        assert_eq!(remove_weapon(&u, 3).unwrap_err().code, "weapon_not_removable");
+        assert_eq!(
+            remove_weapon(&u, 3).unwrap_err().code,
+            "weapon_not_removable"
+        );
         assert_eq!(s.to_bytes(), img.as_slice());
     }
 
@@ -529,10 +667,17 @@ mod tests {
         let a = add_weapon(&s, 1003).unwrap();
         // Another entry came after: the journal is left alone.
         let mut later = a.to_bytes().to_vec();
-        put(&mut later, G + JOURNAL + 3 * JOURNAL_LEN, &journal_bytes(7777));
+        put(
+            &mut later,
+            G + JOURNAL + 3 * JOURNAL_LEN,
+            &journal_bytes(7777),
+        );
         let l = SaveFile::from_bytes(later.clone()).unwrap();
         let r = remove_weapon(&l, 3).unwrap();
-        assert_eq!(&r.to_bytes()[G + JOURNAL..G + JOURNAL + 0x80], &later[G + JOURNAL..G + JOURNAL + 0x80]);
+        assert_eq!(
+            &r.to_bytes()[G + JOURNAL..G + JOURNAL + 0x80],
+            &later[G + JOURNAL..G + JOURNAL + 0x80]
+        );
         assert!(!ids(&r).contains(&(3, 1003)));
     }
 
@@ -546,7 +691,11 @@ mod tests {
             return;
         };
         let mut done = 0;
-        for f in rd.flatten().map(|f| f.path()).chain([dir.join("ff7remake000.sav")]) {
+        for f in rd
+            .flatten()
+            .map(|f| f.path())
+            .chain([dir.join("ff7remake000.sav")])
+        {
             let Ok(s) = SaveFile::read(&f) else { continue };
             let before = s.slot().unwrap();
             for id in (1001..=5001).chain([3423, 8181]).filter(|&i| is_addable(i)) {
@@ -565,15 +714,27 @@ mod tests {
                 let st = starts(&s);
                 let mut allowed = Vec::new();
                 for &b in &st {
-                    allowed.extend(b + WEAPONS + new.slot * WEAPON_LEN..b + WEAPONS + (new.slot + 1) * WEAPON_LEN);
-                    allowed.extend(b + SHEETS + new.slot * SHEET_LEN..b + SHEETS + (new.slot + 1) * SHEET_LEN);
+                    allowed.extend(
+                        b + WEAPONS + new.slot * WEAPON_LEN
+                            ..b + WEAPONS + (new.slot + 1) * WEAPON_LEN,
+                    );
+                    allowed.extend(
+                        b + SHEETS + new.slot * SHEET_LEN..b + SHEETS + (new.slot + 1) * SHEET_LEN,
+                    );
                     for sh in 0..UPGRADE_COUNT {
-                        allowed.extend(b + UPGRADES + sh * UPGRADE_LEN + 4..b + UPGRADES + sh * UPGRADE_LEN + 8);
+                        allowed.extend(
+                            b + UPGRADES + sh * UPGRADE_LEN + 4
+                                ..b + UPGRADES + sh * UPGRADE_LEN + 8,
+                        );
                     }
                     allowed.extend(b + JOURNAL..b + JOURNAL + JOURNAL_COUNT * JOURNAL_LEN);
                 }
                 let changed = diff(s.to_bytes(), a.to_bytes());
-                assert!(changed.iter().all(|c| allowed.contains(c)), "{}: {id}", f.display());
+                assert!(
+                    changed.iter().all(|c| allowed.contains(c)),
+                    "{}: {id}",
+                    f.display()
+                );
                 // Exactly one upgrade sheet flipped.
                 let flips = (0..UPGRADE_COUNT)
                     .filter(|&sh| {

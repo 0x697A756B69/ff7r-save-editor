@@ -36,8 +36,11 @@ pub fn game_save_dir(documents: &Path) -> Option<PathBuf> {
     }
     let has_save = |d: &PathBuf| {
         std::fs::read_dir(d).is_ok_and(|r| {
-            r.flatten()
-                .any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("sav")))
+            r.flatten().any(|e| {
+                e.path()
+                    .extension()
+                    .is_some_and(|x| x.eq_ignore_ascii_case("sav"))
+            })
         })
     };
     accounts
@@ -50,7 +53,12 @@ pub fn game_save_dir(documents: &Path) -> Option<PathBuf> {
 
 fn sub_dirs(dir: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map(|r| r.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
+        .map(|r| {
+            r.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
         .unwrap_or_default();
     v.sort();
     v
@@ -95,7 +103,10 @@ mod tests {
     #[test]
     fn game_dir_prefers_the_account_with_saves() {
         let tmp = std::env::temp_dir().join(format!("ff7r-gsd-{}", std::process::id()));
-        let root = tmp.join("My Games").join("FINAL FANTASY VII REMAKE").join("Steam");
+        let root = tmp
+            .join("My Games")
+            .join("FINAL FANTASY VII REMAKE")
+            .join("Steam");
         std::fs::create_dir_all(root.join("1empty")).unwrap();
         std::fs::create_dir_all(root.join("2full")).unwrap();
         std::fs::write(root.join("2full").join("x.sav"), b"x").unwrap();

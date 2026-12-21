@@ -702,7 +702,10 @@ mod tests {
     #[test]
     fn capacity_formula_holds_on_every_sample_weapon() {
         let mut files = Vec::new();
-        sample_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples"), &mut files);
+        sample_files(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../samples"),
+            &mut files,
+        );
         if files.is_empty() {
             eprintln!("samples/ absent: test skipped");
             return;
@@ -713,7 +716,11 @@ mod tests {
             let Ok(s) = SaveFile::read(&f) else { continue };
             let Ok(d) = s.slot() else { continue };
             for w in &d.weapons {
-                let used = w.materia_slot_refs.iter().rposition(|&r| r != -1).map_or(0, |p| p + 1);
+                let used = w
+                    .materia_slot_refs
+                    .iter()
+                    .rposition(|&r| r != -1)
+                    .map_or(0, |p| p + 1);
                 let cap = socket_capacity(w.item_id.0, w.upgrade_nodes.as_deref(), used);
                 checked += 1;
                 formula += usize::from(w.upgrade_nodes.is_some() && cap > 0 && cap != used);
@@ -727,7 +734,13 @@ mod tests {
                 }
             }
         }
-        eprintln!("{checked} weapons checked, {formula} with a capacity different from the used range");
-        assert!(mismatches.is_empty(), "capacity formula contradicted:\n{}", mismatches.join("\n"));
+        eprintln!(
+            "{checked} weapons checked, {formula} with a capacity different from the used range"
+        );
+        assert!(
+            mismatches.is_empty(),
+            "capacity formula contradicted:\n{}",
+            mismatches.join("\n")
+        );
     }
 }
