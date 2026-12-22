@@ -188,7 +188,14 @@ fn backup(target: &Path, backup_dir: &Path, now_unix: u32) -> Result<PathBuf, Wr
         };
         let copy = (|| -> std::io::Result<()> {
             let mut src = File::open(target)?;
-            std::io::copy(&mut src, &mut out)?;
+            let expected = src.metadata()?.len();
+            let copied = std::io::copy(&mut src, &mut out)?;
+            if copied != expected {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::UnexpectedEof,
+                    "backup size differs from the source",
+                ));
+            }
             out.sync_all()
         })();
         if let Err(e) = copy {
@@ -257,15 +264,63 @@ pub(crate) fn write_impl(
     } else {
         None
     };
+    sweep_stale_temps(target);
     let tmp = tmp_path(target);
     let result = replace(save, target, &tmp, fail_at);
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
+        // The target was not replaced: the fresh backup is redundant with the current file.
+        if let Some(b) = &backup_path {
+            let _ = std::fs::remove_file(b);
+        }
     }
     result?;
     Ok(WriteReport {
         backup: backup_path,
     })
+}
+
+/// Removes obsolete temporary files `.<name>.<pid>.tmp` left by a crashed earlier write, once they
+/// are at least ten minutes old (a concurrent writer's temporary file is not touched).
+fn sweep_stale_temps(target: &Path) {
+    let Some(dir) = target.parent() else {
+        return;
+    };
+    let name = target
+        .file_name()
+        .map_or_else(|| "save".to_owned(), |n| n.to_string_lossy().into_owned());
+    let prefix = format!(".{name}.");
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let file_name = entry.file_name();
+        let Some(name) = file_name.to_str() else {
+            continue;
+        };
+        let Some(rest) = name.strip_prefix(&prefix) else {
+            continue;
+        };
+        let Some(pid) = rest.strip_suffix(".tmp") else {
+            continue;
+        };
+        if pid.is_empty() || !pid.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        if pid.parse::<u32>().ok() == Some(std::process::id()) {
+            continue;
+        }
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| now.duration_since(t).ok())
+            .is_some_and(|d| d.as_secs() > 600);
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 fn tmp_path(target: &Path) -> PathBuf {
@@ -475,6 +530,26 @@ mod tests {
                 files_in(&d)
             );
         }
+    }
+
+    #[test]
+    fn sweep_removes_only_old_foreign_temps() {
+        let d = dir("sweep");
+        let target = d.join("slot.sav");
+        let old = d.join(".slot.sav.12345.tmp");
+        let fresh = d.join(".slot.sav.12346.tmp");
+        let other = d.join(".other.sav.12347.tmp");
+        for f in [&old, &other] {
+            let fh = File::create(f).unwrap();
+            fh.set_modified(std::time::UNIX_EPOCH).unwrap();
+        }
+        File::create(&fresh).unwrap();
+        sweep_stale_temps(&target);
+        assert!(!old.exists());
+        assert!(other.exists());
+        // A temp touched now is kept.
+        assert!(fresh.exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
