@@ -19,9 +19,16 @@ enum Op {
     Gil(i32),
     Item(i32, i32),
     /// Corrupt one byte at `field start + delta` (delta wraps around a small window).
-    NearField { which: u8, delta: i8, value: u8 },
+    NearField {
+        which: u8,
+        delta: i8,
+        value: u8,
+    },
     /// Corrupt one byte in the first 64 KiB (headers and early blocks).
-    Head { offset: u16, value: u8 },
+    Head {
+        offset: u16,
+        value: u8,
+    },
 }
 
 #[derive(Debug, Arbitrary)]
@@ -65,7 +72,11 @@ fuzz_target!(|input: Input| {
                     assert_eq!(save.to_bytes(), before.as_slice());
                 }
             }
-            Op::NearField { which, delta, value } => {
+            Op::NearField {
+                which,
+                delta,
+                value,
+            } => {
                 let r = &base.fields[usize::from(which) % base.fields.len()];
                 let off = r.start.saturating_add_signed(isize::from(delta));
                 let mut img = save.to_bytes().to_vec();

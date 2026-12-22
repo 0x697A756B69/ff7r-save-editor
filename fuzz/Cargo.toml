@@ -30,6 +30,13 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "edit_ops"
+path = "fuzz_targets/edit_ops.rs"
+test = false
+doc = false
+bench = false
+
 # Usage (nightly + cargo-fuzz; on Windows/MSVC the "C++ AddressSanitizer" Visual Studio
 # component is required for linking):
 #   cargo +nightly fuzz run parse fuzz/corpus/parse fuzz/seeds/parse -- -max_total_time=60
