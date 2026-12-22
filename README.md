@@ -1,4 +1,4 @@
-﻿# FF7R Save Editor (working title)
+﻿# FF7R Save Editor
 
 An unofficial save editor for **Final Fantasy VII Remake Intergrade** on Windows PC, with a menu in the style of the game, in French or English.
 
