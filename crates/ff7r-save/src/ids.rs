@@ -1,7 +1,7 @@
 //! Typed identifiers and enumerations. Every enum keeps an `Unknown` variant so no
 //! raw value is ever lost or rejected.
 
-/// Character identifier (spec 03 section 1).
+/// Character identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CharacterId {
     /// Cloud (0).
@@ -83,7 +83,7 @@ impl CharacterId {
     }
 }
 
-/// Inventory category (spec 03 section 3).
+/// Inventory category.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ItemCategory {
     /// Consumable (0).
@@ -132,7 +132,7 @@ impl ItemCategory {
     }
 }
 
-/// Status of a character in the party (spec 03 section 2).
+/// Status of a character in the party.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PartyStatus {
     /// Hidden / absent (0).

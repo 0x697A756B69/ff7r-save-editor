@@ -5,11 +5,11 @@
 //! `owner_character` byte of the one or two materia entries involved are written. No weapon
 //! swap, no armor, no change of the number of sockets.
 //!
-//! Rules (spec 02 A.10-A.13, spec 05 Q21, Q22, Q29, Q32; NOT VERIFIED in game):
+//! Rules:
 //! - a socket references an entry of the materia table by index; empty is -1;
 //! - a position may be edited only if it is below the real socket capacity of the weapon
-//!   (`socket_capacity`: `min(8, base + sum of the coefficients of the bought MATERIA_UP nodes)`,
-//!   Q21/Q29/Q35); a weapon outside `weapon-sockets.json` keeps the old prudent rule
+//!   (`socket_capacity`: `min(8, base + sum of the coefficients of the bought MATERIA_UP nodes)`);
+//!   a weapon outside `weapon-sockets.json` keeps the old prudent rule
 //!   `max(base sockets, highest used position + 1)`;
 //! - the materia placed must be present, unreferenced by any weapon sheet, protection sheet or
 //!   summon slot, not a summon materia, and owned by nobody (9); it then belongs to the
@@ -67,7 +67,7 @@ fn base_sockets(item_id: i32) -> usize {
 }
 
 /// Per-weapon table (one source of truth with the UI): base sockets and, per `ArrayIndex` of the
-/// upgrade sheet, the sockets that MATERIA_UP node adds (spec 02 A.17, spec 05 Q35).
+/// upgrade sheet, the sockets that MATERIA_UP node adds.
 const WEAPON_SOCKETS_TABLE: &str = include_str!("../../../ui/src/lib/weapon-sockets.json");
 
 #[derive(Deserialize)]
@@ -212,7 +212,7 @@ pub fn set_weapon_socket(
         return Err(AppError::new("character_unavailable", user.to_string()));
     }
     let user_byte = u8::try_from(user).map_err(|_| fail("user"))?;
-    // Socket range: real capacity (base + bought MATERIA_UP nodes), Q35.
+    // Socket range: real capacity (base + bought MATERIA_UP nodes).
     let sheet = sheet_pos(weapon).ok_or_else(|| fail("offset"))?;
     let refs: Vec<i32> = (0..SOCKETS)
         .map(|p| {
@@ -699,7 +699,7 @@ mod tests {
         }
     }
 
-    /// Spec 05 Q35: on every owned weapon of every sample save, no filled socket may sit at or
+    /// On every owned weapon of every sample save, no filled socket may sit at or
     /// beyond the capacity given by the formula. Any mismatch is listed by file, weapon id and
     /// position.
     #[test]

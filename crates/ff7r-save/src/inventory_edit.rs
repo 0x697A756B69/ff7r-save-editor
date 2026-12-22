@@ -1,17 +1,17 @@
 //! Byte-level add / remove of one inventory entry (consumable, key item, music track).
 //!
-//! Layout and invariants seen in the 6 samples (spec 02 A.11, Q33): 2048 entries of 0x18 bytes;
+//! Layout and invariants seen in the 6 samples: 2048 entries of 0x18 bytes;
 //! a free entry is exactly `00*8 | ff ff ff ff | 00*12`; one entry per `item_id`; used entries
 //! are contiguous from slot 0, in acquisition order, and are not sorted by id or category.
 //! Hence: an add writes the first free slot (the end of the used run), and a remove frees the
 //! entry and, when it was not the last one, moves the last used entry into the hole so that the
-//! run stays contiguous. Equipment sheets point at inventory *indices* (spec 02 A.12), but only
+//! run stays contiguous. Equipment sheets point at inventory *indices*, but only
 //! at protections and accessories (categories 8 and 9), which are neither added, removed nor
 //! moved here, so no reference needs to change.
 //!
 //! Same block policy as the other edits: block 0 is always edited; the earlier-state block 19
 //! gets the same bytes only where every touched entry is byte-identical to block 0's before
-//! the edit. NOT VERIFIED in game (spec 05, Q33).
+//! the edit. NOT VERIFIED in game.
 
 use std::ops::RangeInclusive;
 
@@ -19,7 +19,7 @@ use crate::{Content, FileKind, ItemCategory, SaveFile, Tag};
 
 use crate::AppError;
 
-/// Accepted quantity when adding a consumable. Same guess as the quantity edit (spec Q5).
+/// Accepted quantity when adding a consumable. Same guess as the quantity edit.
 pub const CONSUMABLE_QUANTITY: RangeInclusive<i32> = 1..=99;
 
 const INVENTORY: usize = 0x3_4DA8;

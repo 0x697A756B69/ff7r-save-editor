@@ -67,7 +67,7 @@ impl SaveFile {
 
     /// `true` if the file matches the documented layout and versions exactly.
     ///
-    /// Files that do not are readable but must not be written (rules R10, R11).
+    /// Files that do not are readable but must not be written.
     #[must_use]
     pub fn is_writable(&self) -> bool {
         self.chain.warnings.is_empty()

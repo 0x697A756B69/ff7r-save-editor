@@ -4,8 +4,8 @@
 //! Only the level byte (`+0x00`) and the i32 fields `hp_current` (`+0x10`), `hp_max` (`+0x14`),
 //! `mp_current` (`+0x18`), `mp_max` (`+0x1C`) and `experience` (`+0x20`) of the sheet are
 //! rewritten. Same policy as the materia edit: block 0 is always edited; the earlier-state
-//! block 19 is edited only if it holds a byte-identical sheet (spec 04 section 3, Q1).
-//! The ranges below are conservative (observed maxima, spec 05 Q31) and NOT VERIFIED in game.
+//! block 19 is edited only if it holds a byte-identical sheet.
+//! The ranges below are conservative (observed maxima) and NOT VERIFIED in game.
 //! No consistency between level and experience is enforced.
 
 use std::ops::RangeInclusive;

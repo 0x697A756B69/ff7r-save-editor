@@ -24,7 +24,7 @@
 
   /**
    * Materia of the weapon, in socket order; null for an empty socket. The count is the real capacity (base + bought
-   * MATERIA_UP nodes, spec 05 Q35), or the old estimate for a weapon outside the table; filled positions are always drawn.
+   * MATERIA_UP nodes), or the old estimate for a weapon outside the table; filled positions are always drawn.
    */
   const capacity = $derived(weapon ? editableSockets(weapon.itemId, weaponInfo?.baseSockets ?? 0, weapon.upgradeNodes, weapon.materiaSlotRefs) : 0);
   const weaponSockets = $derived.by(() => {

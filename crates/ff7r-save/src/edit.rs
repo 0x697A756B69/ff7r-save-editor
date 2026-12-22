@@ -1,8 +1,8 @@
 //! Typed, in-place edits of a slot save: gil and item quantities.
 //!
 //! Only the 4 bytes of the quantity field are rewritten; every other byte of the file is kept.
-//! Spec 05 (Q1) does not say which copy of the global block the game reads. Block 19 is an
-//! earlier state of the game, not a mirror of block 0 (spec 00 section 5), so an edit always
+//! It is not known which copy of the global block the game reads. Block 19 is an
+//! earlier state of the game, not a mirror of block 0, so an edit always
 //! goes to block 0 and is applied to block 19 only if that block held the same value before
 //! the edit (the case of a save just written, which is what the in-game test used); otherwise
 //! block 19 is left untouched. The chapter blocks hold no inventory and are never touched.
@@ -15,10 +15,10 @@ use crate::ids::ItemId;
 use crate::model::GIL_ITEM_ID;
 use crate::save::SaveFile;
 
-/// Accepted gil values. The real maximum is unknown (spec Q3): 9,999,999 is a conservative
+/// Accepted gil values. The real maximum is unknown: 9,999,999 is a conservative
 /// guess, TO BE CONFIRMED in game.
 pub const GIL_RANGE: RangeInclusive<i32> = 0..=9_999_999;
-/// Accepted quantities for other items. The real maximum is unknown (spec Q5): 99 is a
+/// Accepted quantities for other items. The real maximum is unknown: 99 is a
 /// conservative guess, TO BE CONFIRMED in game. Zero is refused (the entry would stay in the
 /// table with no quantity); 1 is the minimum.
 pub const QUANTITY_RANGE: RangeInclusive<i32> = 1..=99;
@@ -132,7 +132,7 @@ impl SaveFile {
         let primary = quantity_field(self, first, first_start, item)?;
         let before = crate::bytes::i32_at(self.to_bytes(), primary.start);
         let mut fields = vec![primary];
-        // Block 19 is an earlier state, not a mirror (spec 00 section 5, 04 section 3): it is
+        // Block 19 is an earlier state, not a mirror: it is
         // only edited where it held the same value as block 0.
         for &(block, start) in others {
             let Ok(f) = quantity_field(self, block, start, item) else {

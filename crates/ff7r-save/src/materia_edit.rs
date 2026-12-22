@@ -1,13 +1,13 @@
 //! Byte-level edit of one materia (level and/or AP), and add / remove of a materia, in the global
-//! block of a slot save. Add and remove: see `add_materia` and `remove_materia` (spec 05 Q34).
+//! block of a slot save. Add and remove: see `add_materia` and `remove_materia`.
 //!
 //! Only the level byte (`+0x00`) and the AP field (`+0x08`, i32) of the entry are rewritten.
 //! Same policy as the library's gil/quantity edits: block 0 is always edited; the earlier-state
-//! block 19 is edited only if it holds a byte-identical entry (spec 04 section 3, Q1).
+//! block 19 is edited only if it holds a byte-identical entry.
 //! Level and AP are bounded per materia by the game table `materia-levels.json` (shared with the
 //! UI): level `1..=max`; the AP is the progress inside the current level, so `0..=threshold` of
 //! that level (at the maximum level: up to the last threshold, 0 when the maximum is 1). The
-//! table comes from the data analyst (spec 05 Q30) and contradicts none of the samples; NOT
+//! table is not derived from the samples, but contradicts none of them; NOT
 //! VERIFIED in game.
 
 use std::collections::HashMap;
@@ -162,7 +162,7 @@ pub fn set_materia(
     Ok(edited)
 }
 
-/// Ids that can be added: the 53 materia ids observed in the samples (spec 03 section 7;
+/// Ids that can be added: the 53 materia ids observed in the samples (
 /// 13017 was never seen and is refused). Keep in sync with `MATERIA_ADDABLE` in `ui/src/lib/edit.ts`.
 pub fn is_addable(id: i32) -> bool {
     matches!(id, 10_001..=10_012 | 11_001..=11_008 | 12_001..=12_006 | 13_001..=13_016 | 13_018 | 14_001..=14_010)
@@ -174,8 +174,8 @@ const PRISTINE: [u8; ENTRY_LEN] = {
     e[1] = NO_OWNER;
     e
 };
-/// The bytes the game leaves when a materia is sold or lost: 32 zeros (C18 index 120, 121, 124,
-/// 125; Intermission 53, 57, 62, 69). Written by `remove_materia`; also a free entry for an add.
+/// The bytes the game leaves when a materia is sold or lost: 32 zeros (seen at several indices in the
+/// samples, main game and Intermission). Written by `remove_materia`; also a free entry for an add.
 const ZEROED: [u8; ENTRY_LEN] = [0u8; ENTRY_LEN];
 const NO_OWNER: u8 = 9;
 
@@ -274,12 +274,12 @@ fn write_entry(
 /// highest of the table (numbers are never reused in the samples and grow with the time), all
 /// other bytes 0. Only entries that are exactly the never-used pattern (`00 09 00 00...`) or 32
 /// zeros (what the game writes for a sold or lost materia) are taken; those with leftover data
-/// (`is_present` 0 but id, AP, number kept: spec 05 Q26) are never reused.
+/// (`is_present` 0 but id, AP, number kept) are never reused.
 /// Several entries may share an id, except summon materia (14xxx): one per id.
 ///
 /// # Errors
 /// `materia_not_addable`, `materia_exists`, `materia_table_full`, `not_editable`, `edit_failed`;
-/// the input is unchanged. NOT verified in game (spec 05 Q34).
+/// the input is unchanged. NOT verified in game.
 pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFile, AppError> {
     if !is_addable(id) {
         return Err(AppError::new("materia_not_addable", id.to_string()));
@@ -333,7 +333,7 @@ pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFil
 ///
 /// # Errors
 /// `materia_not_found`, `materia_in_use`, `not_editable`, `edit_failed`; the input is unchanged.
-/// NOT verified in game (spec 05 Q34).
+/// NOT verified in game.
 pub fn remove_materia(save: &SaveFile, slot: usize) -> Result<SaveFile, AppError> {
     check_editable(save)?;
     let not_found = || AppError::new("materia_not_found", slot.to_string());
@@ -726,7 +726,7 @@ mod tests {
                 .all(|i| limits(i).is_some())
         );
         assert!(limits(13_017).is_some() && limits(10_000).is_none());
-        // Spot checks of the analyst's table.
+        // Spot checks of the level table.
         assert_eq!(
             limits(10_012).map(|l| (l.max, l.ap.clone())),
             Some((2, vec![1200]))

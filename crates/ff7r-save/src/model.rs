@@ -1,4 +1,4 @@
-//! Typed, read-only view of a slot save (spec 02). Field names are this project's own.
+//! Typed, read-only view of a slot save. Field names are this project's own.
 //!
 //! Offsets are relative to the body of the global block (block 0) unless noted.
 
@@ -284,7 +284,7 @@ pub struct WeaponEntry {
     /// Materia in the weapon sockets: indices in the materia table (see
     /// [`SlotData::materia_at`]), or -1 when empty. These are not `materia_uid - 1`.
     pub materia_slot_refs: [i32; 8],
-    /// `ArrayIndex` of the nodes bought in the weapon's upgrade sheet (`a > 0`, spec 02 A.17), in
+    /// `ArrayIndex` of the nodes bought in the weapon's upgrade sheet (`a > 0`), in
     /// ascending order; `None` when the save has no upgrade sheet for this weapon id.
     pub upgrade_nodes: Option<Vec<usize>>,
 }
@@ -485,7 +485,7 @@ fn read_materia(b: Body<'_>) -> Result<Vec<MateriaEntry>, SaveError> {
     Ok(out)
 }
 
-/// State of the active chapter block (spec 02 section B).
+/// State of the active chapter block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChapterState {
     /// Position of the block in the chain.
@@ -502,7 +502,7 @@ pub struct ChapterState {
     pub timer_seconds: i32,
 }
 
-/// A data inconsistency found by [`SlotData::check`] (spec 04 section 2).
+/// A data inconsistency found by [`SlotData::check`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Issue {
     /// No filled chapter block carries the active chapter slot as its `block_index`.
@@ -645,7 +645,7 @@ pub struct SlotData {
 }
 
 impl SlotData {
-    /// Checks the data-level consistency rules of spec 04 section 2.
+    /// Checks the data-level consistency rules.
     ///
     /// An empty list means no inconsistency was detected. Issues never prevent reading.
     #[must_use]
@@ -794,7 +794,7 @@ impl SlotData {
         self.weapons.iter().find(|w| w.slot == r)
     }
 
-    /// Spec 04 section 2 rules on materia references (indices into the materia table).
+    /// Consistency rules on materia references (indices into the materia table).
     fn check_materia_references(&self, out: &mut Vec<Issue>) {
         use std::collections::{BTreeMap, BTreeSet};
         let mut users: BTreeMap<i32, BTreeSet<u32>> = BTreeMap::new();

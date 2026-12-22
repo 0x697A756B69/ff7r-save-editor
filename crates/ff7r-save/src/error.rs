@@ -9,37 +9,37 @@ use serde::Serialize;
 /// The `R*` names refer to the validation rules of the format specification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Rule {
-    /// R1: the file size is not one of the known sizes.
+    /// The file size is not one of the known sizes.
     #[error("unexpected file size")]
     Size,
-    /// R2: the first block tag does not match the file kind.
+    /// The first block tag does not match the file kind.
     #[error("first block tag is not valid for this file size")]
     FirstTag,
-    /// R3: the next-block offset is not strictly forward or exceeds the file.
+    /// The next-block offset is not strictly forward or exceeds the file.
     #[error("block chain offset is invalid")]
     Chain,
-    /// R3: more blocks than any known layout contains.
+    /// More blocks than any known layout contains.
     #[error("too many blocks")]
     TooManyBlocks,
-    /// R4: not enough bytes left for a block header.
+    /// Not enough bytes left for a block header.
     #[error("truncated block header")]
     Truncated,
-    /// R5: the block tag is neither a known tag repeated four times nor all zeros.
+    /// The block tag is neither a known tag repeated four times nor all zeros.
     #[error("unknown block tag")]
     Tag,
-    /// R6: content length or block size does not match the tag.
+    /// Content length or block size does not match the tag.
     #[error("content length mismatch")]
     Length,
-    /// R7: an empty block contains non-zero bytes.
+    /// An empty block contains non-zero bytes.
     #[error("empty block is not zero-filled")]
     EmptyNotZero,
-    /// R8: the footer tag is missing or wrong.
+    /// The footer tag is missing or wrong.
     #[error("block footer tag mismatch")]
     Footer,
-    /// R9: the terminal block is malformed or not at the very end of the file.
+    /// The terminal block is malformed or not at the very end of the file.
     #[error("terminal block malformed")]
     Terminal,
-    /// R12: a reserved header field is not zero.
+    /// A reserved header field is not zero.
     #[error("reserved header field is not zero")]
     Reserved,
 }

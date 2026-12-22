@@ -63,7 +63,7 @@
                         "name":  {
                                      "en":  "Chapter 8"
                                  },
-                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "notes":  "slot mapping contradictory, to verify",
                         "slot":  8
                     },
                     {
@@ -71,7 +71,7 @@
                         "name":  {
                                      "en":  "Chapter 9"
                                  },
-                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "notes":  "slot mapping contradictory, to verify",
                         "slot":  8
                     },
                     {
@@ -111,7 +111,7 @@
                         "name":  {
                                      "en":  "Chapter 14"
                                  },
-                        "notes":  "slot contradicts spec 02 A.1, to verify",
+                        "notes":  "slot mapping contradictory, to verify",
                         "slot":  8
                     },
                     {

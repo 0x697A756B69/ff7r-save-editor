@@ -11,6 +11,6 @@ Files: items, materia, weapons, armor, accessories, characters, chapters (`slot`
 - armor: 9005, 9006, 9010, 9011, 9015, 9016, 9041..9049, 9055..9057.
 - accessories: 9040, 9050..9054, 9058..9060.
 - materia: Intergrade/Intermission additions (Ramuh, Pride and Joy, Yuffie materia); max levels and AP per level (game data, not in the save).
-- chapters: names unknown (entries are numbered only); slot mapping is partly contradictory with spec 02 A.1 (chapters 8, 9, 14). Slot ranks 7, 11, 12, 14, 17 unused, 13 unknown.
+- chapters: names unknown (entries are numbered only); slot mapping is partly contradictory (chapters 8, 9, 14). Slot ranks 7, 11, 12, 14, 17 unused, 13 unknown.
 - party_status 3 and 4: meaning unknown. bgm_id and locations: unknown.
 - French names: none provided (not certain of official translations).

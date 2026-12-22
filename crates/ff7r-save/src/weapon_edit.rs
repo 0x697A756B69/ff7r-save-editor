@@ -1,7 +1,7 @@
 //! Byte-level add / remove of an owned weapon in the global block of a slot save.
 //!
-//! NOT VERIFIED in game (spec 05 Q35): the layout comes from the data analyst's findings
-//! (analyst notes on adding a weapon) and from the samples, never from a
+//! NOT VERIFIED in game: the layout is deduced
+//! from the samples, never from a
 //! before / after capture of a real pick-up.
 //!
 //! Adding weapon `id` writes, in block 0 (and in the earlier-state blocks only when every region

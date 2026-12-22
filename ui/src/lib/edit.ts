@@ -2,7 +2,7 @@ import type { EquipmentDto, MateriaDto, SlotDto } from './types';
 import levelTable from './materia-levels.json';
 import socketTable from './weapon-sockets.json';
 
-/** Highest gil the editor writes: the value verified in game (spec Q3). */
+/** Highest gil the editor writes: the value verified in game. */
 export const GIL_MAX = 9_999_999;
 
 /** Highest item quantity the editor writes (not verified in game). */
@@ -34,7 +34,7 @@ export function validateMateria(id: number, level: number, ap: number): boolean 
   return cap !== null && Number.isInteger(ap) && ap >= 0 && ap <= cap;
 }
 
-/** Character edit limits (observed maxima, not verified in game; spec 05 Q31). Keep in sync with `character_edit.rs`. */
+/** Character edit limits (observed maxima, not verified in game). Keep in sync with `character_edit.rs`. */
 export const CHAR_LEVEL_MAX = 50;
 export const CHAR_HP_MAX = 9_999;
 export const CHAR_MP_MAX = 152;
@@ -119,7 +119,7 @@ const SOCKET_ROWS = socketTable as Record<string, SocketRow>;
  * Real socket count of a weapon: min(8, base + coefficients of the bought MATERIA_UP nodes) when the weapon is in
  * `weapon-sockets.json` and the save has its upgrade sheet (`nodes` not null). Otherwise (6001, 3934, 6608, 1871, 3431, 9579:
  * node indexes unknown; or no sheet) the old prudent rule: the larger of `gameBase` (gear-stats.json) and the highest used
- * position + 1, never beyond 8 (spec 05 Q21, Q29, Q35). Keep in sync with `socket_capacity` in `socket_edit.rs`.
+ * position + 1, never beyond 8. Keep in sync with `socket_capacity` in `socket_edit.rs`.
  */
 export function editableSockets(
   itemId: number, gameBase: number, nodes: readonly number[] | null | undefined, refs: readonly number[],
@@ -195,7 +195,7 @@ export function simulateWeaponSocket(
 export type AddCategory = 'consumable' | 'keyItem' | 'music';
 
 /**
- * Ids offered by the "add" control, per category: the ids observed in the samples (spec 03 sections 5 and 6, spec 02 A.11).
+ * Ids offered by the "add" control, per category: the ids observed in the samples.
  * Gil (20), the Moogle Medal (118) and Intermission-only ids are left out. Keep in sync with `category_of` in `inventory_edit.rs`.
  */
 const ADDABLE: Record<AddCategory, Array<number | [number, number]>> = {
@@ -254,7 +254,7 @@ export function simulateRemoveItem(slot: SlotDto, index: number): SlotDto {
 }
 
 /**
- * Materia ids offered by the "add" panel: the ids observed in the samples (spec 03 section 7; 13017 was never seen).
+ * Materia ids offered by the "add" panel: the ids observed in the samples.
  * Keep in sync with `is_addable` in `materia_edit.rs`.
  */
 const MATERIA_ADDABLE: Array<number | [number, number]> = [[10001, 10012], [11001, 11008], [12001, 12006], [13001, 13016], 13018, [14001, 14010]];
@@ -302,7 +302,7 @@ export function simulateRemoveMateria(slot: SlotDto, index: number): SlotDto {
 
 /**
  * Weapon ids offered by the "add" panel: the weapons of `data/weapons.json` (names, character, game table entry).
- * Keep in sync with `is_addable` in `weapon_edit.rs`. Adding a weapon is NOT verified in game (spec 05 Q35).
+ * Keep in sync with `is_addable` in `weapon_edit.rs`. Adding a weapon is NOT verified in game.
  */
 const WEAPON_ADDABLE: Array<number | [number, number]> = [[1001, 1006], [2001, 2006], [3001, 3006], [4001, 4006], 5001, 3423, 8181];
 

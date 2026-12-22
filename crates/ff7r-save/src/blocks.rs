@@ -1,4 +1,4 @@
-//! Block chain parser and validator (rules R1..R12 of the format specification).
+//! Block chain parser and validator.
 
 use std::ops::Range;
 
@@ -188,7 +188,7 @@ fn is_chapter_like(c: Content) -> bool {
 }
 
 /// Highest `block_index` (exclusive) a chapter block may carry: 0..=17 main game, 18..=19
-/// Intermission (spec 00 section 4.1).
+/// Intermission.
 const CHAPTER_RANKS: u8 = 20;
 
 /// Rule R10c: the first body byte of a LOSD block repeats the `block_index` of its header.
@@ -199,7 +199,7 @@ fn body_index_matches(bytes: &[u8], b: &Block) -> bool {
         .is_some_and(|v| v == b.rank)
 }
 
-/// Rules R10 / R10a..R10e for a slot file; pushes one warning per offending block.
+/// Expected layout of a slot file; pushes one warning per offending block.
 fn check_slot_layout(bytes: &[u8], blocks: &[Block], warnings: &mut Vec<Warning>) {
     let mut seen = std::collections::BTreeSet::new();
     let mut main_game = true;
@@ -252,7 +252,7 @@ fn check_slot_layout(bytes: &[u8], blocks: &[Block], warnings: &mut Vec<Warning>
     }
 }
 
-/// Parses and validates the block chain of `bytes` (rules R1..R12).
+/// Parses and validates the block chain of `bytes`.
 ///
 /// # Errors
 /// Returns [`SaveError::Structure`] on the first violated rule.

@@ -21,7 +21,7 @@ pub(crate) fn filled(group: u8, rank: u8, tag: &[u8; 4], version: i32, body: usi
     b.extend_from_slice(&((body + 0x18) as u32).to_le_bytes());
     b.resize(total, 0);
     if tag == b"LOSD" {
-        // Spec 02 section B: body byte 0x001 repeats the block_index of the header.
+        // Body byte 0x001 repeats the block_index of the header.
         b[0x29] = rank;
     }
     let foot = if tag == b"RESD" {
@@ -168,7 +168,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fixture_sizes_match_spec() {
+    fn fixture_sizes_match_the_format() {
         assert_eq!(slot(2).len(), 0x8F_F680);
         assert_eq!(settings().len(), 0x420);
     }
