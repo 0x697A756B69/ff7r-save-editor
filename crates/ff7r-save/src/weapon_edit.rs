@@ -1,6 +1,6 @@
 //! Byte-level add / remove of an owned weapon in the global block of a slot save.
 //!
-//! NOT VERIFIED in game: the layout is deduced
+//! The layout is deduced
 //! from the samples, never from a
 //! before / after capture of a real pick-up.
 //!
@@ -201,7 +201,7 @@ fn verify(
 /// # Errors
 /// `weapon_not_addable` (unknown id, or no upgrade sheet for it in this save, or a sheet that is
 /// not a pristine unowned one), `weapon_exists` (already in the table or its sheet is owned),
-/// `weapon_table_full`, `not_editable`, `edit_failed`; the input is unchanged. NOT verified in game.
+/// `weapon_table_full`, `not_editable`, `edit_failed`; the input is unchanged.
 pub fn add_weapon(save: &SaveFile, id: i32) -> Result<SaveFile, AppError> {
     if !is_addable(id) {
         return Err(AppError::new("weapon_not_addable", id.to_string()));
@@ -298,8 +298,7 @@ pub fn add_weapon(save: &SaveFile, id: i32) -> Result<SaveFile, AppError> {
 ///
 /// # Errors
 /// `weapon_not_found`, `weapon_not_removable` (not the last entry, upgraded), `weapon_in_use`
-/// (worn or materia in a socket), `not_editable`, `edit_failed`; the input is unchanged. NOT
-/// verified in game.
+/// (worn or materia in a socket), `not_editable`, `edit_failed`; the input is unchanged.
 pub fn remove_weapon(save: &SaveFile, index: usize) -> Result<SaveFile, AppError> {
     check_editable(save)?;
     let first = *globals_of(save)

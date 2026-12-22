@@ -203,12 +203,12 @@ class AppState {
     return this.inventoryEdit(() => removeMateria(this.save!, slot), this.t.write.matRemoveDone);
   }
 
-  /** Adds a weapon (new, unupgraded, empty sockets). Not verified in game. */
+  /** Adds a weapon (new, unupgraded, empty sockets). */
   async addWeapon(itemId: number): Promise<boolean> {
     return this.inventoryEdit(() => addWeapon(this.save!, itemId), this.t.write.weaponAddDone);
   }
 
-  /** Removes the last owned weapon (table index `weapon`). Not verified in game. */
+  /** Removes the last owned weapon (table index `weapon`). */
   async removeWeapon(weapon: number): Promise<boolean> {
     return this.inventoryEdit(() => removeWeapon(this.save!, weapon), this.t.write.weaponRemoveDone);
   }

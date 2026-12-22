@@ -127,7 +127,7 @@ export async function editWeaponSocket(current: SaveDto, weapon: number, positio
   return invoke<EditOutcome>('edit_weapon_socket', { handle: current.handle, weapon, position, materia });
 }
 
-/** Adds a weapon (new, unupgraded, empty sockets). In the browser preview it only simulates the result. Not verified in game. */
+/** Adds a weapon (new, unupgraded, empty sockets). In the browser preview it only simulates the result. */
 export async function addWeapon(current: SaveDto, itemId: number): Promise<EditOutcome> {
   if (isDemo) {
     if (!current.slot) throw { code: 'not_editable', detail: '' };
@@ -136,7 +136,7 @@ export async function addWeapon(current: SaveDto, itemId: number): Promise<EditO
   return invoke<EditOutcome>('add_weapon', { handle: current.handle, itemId });
 }
 
-/** Removes the last owned weapon (table index `weapon`). In the browser preview it only simulates the result. Not verified in game. */
+/** Removes the last owned weapon (table index `weapon`). In the browser preview it only simulates the result. */
 export async function removeWeapon(current: SaveDto, weapon: number): Promise<EditOutcome> {
   if (isDemo) {
     if (!current.slot) throw { code: 'not_editable', detail: '' };

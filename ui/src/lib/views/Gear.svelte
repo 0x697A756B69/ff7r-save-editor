@@ -56,7 +56,7 @@
   async function unequip() {
     if (weapon) await app.setWeaponSocket(weapon.slot, pos, null);
   }
-  /** Weapon list, add panel and remove button: only while writing is on and the file is safe to write. NOT verified in game. */
+  /** Weapon list, add panel and remove button: only while writing is on and the file is safe to write. */
   const canManage = $derived(app.writeEnabled && !!app.save?.writable && !!slot);
   const ownedWeapons = $derived((slot?.weapons ?? []).filter((w) => w.itemId > 0 && weaponUser(w.itemId, w.slot, slot?.equipment ?? []) === current?.id));
   const isWorn = (w: number) => slot?.equipment.some((e) => e.weaponRef === w) ?? false;

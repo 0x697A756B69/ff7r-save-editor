@@ -11,7 +11,7 @@
 //!
 //! Same block policy as the other edits: block 0 is always edited; the earlier-state block 19
 //! gets the same bytes only where every touched entry is byte-identical to block 0's before
-//! the edit. NOT VERIFIED in game.
+//! the edit.
 
 use std::ops::RangeInclusive;
 

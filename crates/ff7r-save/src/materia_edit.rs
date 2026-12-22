@@ -7,8 +7,7 @@
 //! Level and AP are bounded per materia by the game table `materia-levels.json` (shared with the
 //! UI): level `1..=max`; the AP is the progress inside the current level, so `0..=threshold` of
 //! that level (at the maximum level: up to the last threshold, 0 when the maximum is 1). The
-//! table is not derived from the samples, but contradicts none of them; NOT
-//! VERIFIED in game.
+//! table is not derived from the samples, but contradicts none of them.
 
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
@@ -279,7 +278,7 @@ fn write_entry(
 ///
 /// # Errors
 /// `materia_not_addable`, `materia_exists`, `materia_table_full`, `not_editable`, `edit_failed`;
-/// the input is unchanged. NOT verified in game.
+/// the input is unchanged.
 pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFile, AppError> {
     if !is_addable(id) {
         return Err(AppError::new("materia_not_addable", id.to_string()));
@@ -333,7 +332,7 @@ pub fn add_materia(save: &SaveFile, id: i32, acquired_at: u32) -> Result<SaveFil
 ///
 /// # Errors
 /// `materia_not_found`, `materia_in_use`, `not_editable`, `edit_failed`; the input is unchanged.
-/// NOT verified in game.
+///
 pub fn remove_materia(save: &SaveFile, slot: usize) -> Result<SaveFile, AppError> {
     check_editable(save)?;
     let not_found = || AppError::new("materia_not_found", slot.to_string());

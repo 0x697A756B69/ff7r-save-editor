@@ -5,10 +5,10 @@ import socketTable from './weapon-sockets.json';
 /** Highest gil the editor writes: the value verified in game. */
 export const GIL_MAX = 9_999_999;
 
-/** Highest item quantity the editor writes (not verified in game). */
+/** Highest item quantity the editor writes. */
 export const QUANTITY_MAX = 99;
 
-/** Maximum level and AP thresholds of a materia (`materia-levels.json`, shared with `materia_edit.rs`; not verified in game). */
+/** Maximum level and AP thresholds of a materia (`materia-levels.json`, shared with `materia_edit.rs`). */
 export interface MateriaLimits { max: number; ap: number[] }
 
 const LEVEL_LIMITS = levelTable as Record<string, MateriaLimits>;
@@ -34,7 +34,7 @@ export function validateMateria(id: number, level: number, ap: number): boolean 
   return cap !== null && Number.isInteger(ap) && ap >= 0 && ap <= cap;
 }
 
-/** Character edit limits (observed maxima, not verified in game). Keep in sync with `character_edit.rs`. */
+/** Character edit limits (observed maxima). Keep in sync with `character_edit.rs`. */
 export const CHAR_LEVEL_MAX = 50;
 export const CHAR_HP_MAX = 9_999;
 export const CHAR_MP_MAX = 152;
@@ -302,7 +302,7 @@ export function simulateRemoveMateria(slot: SlotDto, index: number): SlotDto {
 
 /**
  * Weapon ids offered by the "add" panel: the weapons of `data/weapons.json` (names, character, game table entry).
- * Keep in sync with `is_addable` in `weapon_edit.rs`. Adding a weapon is NOT verified in game.
+ * Keep in sync with `is_addable` in `weapon_edit.rs`.
  */
 const WEAPON_ADDABLE: Array<number | [number, number]> = [[1001, 1006], [2001, 2006], [3001, 3006], [4001, 4006], 5001, 3423, 8181];
 

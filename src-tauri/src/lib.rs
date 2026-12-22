@@ -365,7 +365,7 @@ fn edit_weapon_socket(
 }
 
 /// Adds an owned weapon (new, unupgraded, empty sockets) to an opened save and writes it back
-/// with a backup. Not verified in game.
+/// with a backup.
 #[tauri::command]
 fn add_weapon(
     handle: u32,
@@ -383,7 +383,7 @@ fn add_weapon(
 }
 
 /// Removes the last owned weapon (table index `weapon`) of an opened save and writes it back with
-/// a backup. Not verified in game.
+/// a backup.
 #[tauri::command]
 fn remove_weapon(
     handle: u32,

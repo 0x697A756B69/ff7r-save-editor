@@ -5,7 +5,7 @@
 //! `mp_current` (`+0x18`), `mp_max` (`+0x1C`) and `experience` (`+0x20`) of the sheet are
 //! rewritten. Same policy as the materia edit: block 0 is always edited; the earlier-state
 //! block 19 is edited only if it holds a byte-identical sheet.
-//! The ranges below are conservative (observed maxima) and NOT VERIFIED in game.
+//! The ranges below are conservative (observed maxima).
 //! No consistency between level and experience is enforced.
 
 use std::ops::RangeInclusive;
