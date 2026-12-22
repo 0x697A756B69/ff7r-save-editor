@@ -7,6 +7,8 @@ License: Apache-2.0. The save format specification comes from facts observed on 
 
 FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
 
+Some of the tooling (the small conversion and release scripts) was written with Claude, and the security audit (`docs/audit/M6-audit.md`) was carried out by Claude. An AI audit does not replace an independent review.
+
 ## Status
 
 - M0-M4 done: reading, decryption check (the files are neither encrypted nor compressed), integrity, data model, read-only desktop app (Tauri v2 + Svelte 5) in an FF7R-style menu look, French and English UI.
@@ -19,7 +21,15 @@ FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
   - adding and removing inventory entries (consumables 1..99, key items and music tracks quantity 1; observed ids only; removal keeps the used entries contiguous): **NOT verified in game** (spec 05, Q33).
   - adding and removing a materia (new materia: level 1, 0 AP, no owner, in a never-used or zeroed table entry; observed ids only; a summon materia once per id; only an unused materia can be removed, which writes 32 zero bytes like the game): **NOT verified in game** (spec 05, Q34).
   - adding and removing a weapon (gear screen: new unupgraded weapon with empty sockets in the first free table entry, its upgrade sheet marked owned; only the last, unworn, empty, unupgraded weapon can be removed): **UNVERIFIED in game** (spec 05, Q35).
-- M6: audit done (`docs/audit/M6-audit.md`), NSIS installer configured (`docs/BUILD.md`). **The build still embeds game icons and texts: do not distribute it.**
+- M6: audit done (`docs/audit/M6-audit.md`), NSIS installer configured (`docs/BUILD.md`). The build embeds game icons and descriptions.
+
+## What you install
+
+- One Windows application, installed for the current user (no administrator rights), with its uninstaller and `THIRD-PARTY-NOTICES.txt`. It needs WebView2, part of Windows 11.
+- Item icons and equipment descriptions taken from the game. They belong to Square Enix and are not covered by the Apache-2.0 license.
+- No network access, no telemetry, no updater.
+- It reads your save folder, and writes only: the save you edit (after you allow it), a temporary file next to it, and backups in `%APPDATA%\dev.ff7r-save-editor.app\backups`.
+- The installer is not code-signed. Compare its SHA-256 with `SHA256SUMS.txt` (`Get-FileHash <file>`), or build it yourself: `docs/BUILD.md`.
 
 ## Usage
 
@@ -36,7 +46,31 @@ FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
 - **Use at your own risk.** The format is reverse-engineered; unverified values (see `docs/spec/05-open-questions.md`) may corrupt a save or be rejected by the game.
 - Offline, single-player only. Do not use edited saves online.
 
-## Layout
+<details>
+<summary><b>For developers</b></summary>
+
+```mermaid
+flowchart TD
+    ui["<b>ui/</b> Svelte 5<br/>screens, search, FR/EN"]
+    tauri["<b>src-tauri/</b> Tauri commands<br/>write mode, path allow list, edits"]
+    cli["<b>ff7r-save-cli</b><br/>inspection tool"]
+    lib["<b>crates/ff7r-save</b><br/>parse, model, safe write"]
+    sav[("game save<br/>.sav")]
+    bak[("backups/")]
+    data[/"data/*.json<br/>names"/]
+    game[/"extracted game files"/]
+    scripts["<b>scripts/</b><br/>build_icons.py, build_gamedata.py"]
+
+    ui -- "invoke: file handle, never a path" --> tauri
+    tauri --> lib
+    cli --> lib
+    lib -- read --> sav
+    lib -- "1. copy" --> bak
+    lib -- "2. temp file, check, rename" --> sav
+    data --> ui
+    game --> scripts
+    scripts -- "icons, gear stats" --> ui
+```
 
 | Path | Content |
 | --- | --- |
@@ -50,3 +84,5 @@ FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
 | `fuzz` | Fuzz targets |
 
 Local checks: `powershell -File scripts/ci.ps1` (fmt, clippy, tests, audit/deny if installed).
+
+</details>
