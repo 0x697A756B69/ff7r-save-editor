@@ -1,7 +1,7 @@
 //! Byte-level add / remove of an owned weapon in the global block of a slot save.
 //!
 //! NOT VERIFIED in game (spec 05 Q35): the layout comes from the data analyst's findings
-//! (`docs/notes/data-analyst-findings.md`, "Ajouter une arme") and from the samples, never from a
+//! (analyst notes on adding a weapon) and from the samples, never from a
 //! before / after capture of a real pick-up.
 //!
 //! Adding weapon `id` writes, in block 0 (and in the earlier-state blocks only when every region
@@ -23,9 +23,9 @@
 //! patterns back (entry `0, -1, 0, 0`; sheet `9, -1, 0, 0, -1 x 8`), `is_owned` 0, and clears the
 //! last journal entry if it is exactly `02 01 00 00 id`.
 
-use ff7r_save::{Content, FileKind, SaveFile, Tag};
+use crate::{Content, FileKind, SaveFile, Tag};
 
-use crate::access::AppError;
+use crate::AppError;
 
 const WEAPONS: usize = 0xF18;
 const WEAPON_LEN: usize = 0x10;
@@ -184,7 +184,7 @@ fn write_patches(save: &SaveFile, patches: &[(usize, Vec<u8>)]) -> Result<Vec<u8
 fn verify(
     save: &SaveFile,
     out: Vec<u8>,
-    expected: Vec<ff7r_save::WeaponEntry>,
+    expected: Vec<crate::WeaponEntry>,
 ) -> Result<SaveFile, AppError> {
     let edited = SaveFile::from_bytes(out).map_err(|e| fail(&e.to_string()))?;
     let (Ok(before), Ok(after)) = (save.slot(), edited.slot()) else {
@@ -280,9 +280,9 @@ pub fn add_weapon(save: &SaveFile, id: i32) -> Result<SaveFile, AppError> {
     }
     let out = write_patches(save, &patches)?;
     let mut expected = save.slot().map_err(|_| fail("read back"))?.weapons;
-    expected.push(ff7r_save::WeaponEntry {
+    expected.push(crate::WeaponEntry {
         slot: idx,
-        item_id: ff7r_save::ItemId(id),
+        item_id: crate::ItemId(id),
         equipment_uid: uid,
         unknown_08: 0,
         unknown_0c: 0,
@@ -397,7 +397,7 @@ mod tests {
     /// 2001, 3001 (owned), 1002 and 1003 (unowned), 4001 (unowned, with a node), 1004 (owned
     /// flag set but absent from the table); journal with two entries.
     fn image(mirror: bool) -> Vec<u8> {
-        let mut img = ff7r_save::fixtures::consistent_slot();
+        let mut img = crate::fixtures::consistent_slot();
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         for (i, &st) in starts(&s).iter().enumerate() {
             if i > 0 && !mirror {
@@ -754,9 +754,9 @@ mod tests {
     #[test]
     fn addable_ids_are_the_weapons_of_the_data_files() {
         let weapons: serde_json::Value =
-            serde_json::from_str(include_str!("../../data/weapons.json")).unwrap();
+            serde_json::from_str(include_str!("../../../data/weapons.json")).unwrap();
         let gear: serde_json::Value =
-            serde_json::from_str(include_str!("../../ui/src/lib/gear-stats.json")).unwrap();
+            serde_json::from_str(include_str!("../../../ui/src/lib/gear-stats.json")).unwrap();
         let mut from_data: Vec<i32> = weapons["entries"]
             .as_array()
             .unwrap()

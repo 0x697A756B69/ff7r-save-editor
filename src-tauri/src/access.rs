@@ -2,38 +2,12 @@
 //! dialog or detected save folder), referenced by opaque handles.
 
 use std::collections::HashMap;
-use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
-use serde::Serialize;
+pub use ff7r_save::AppError;
 
 /// Largest file the backend will open (16 MiB).
 pub const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
-
-/// Error sent to the UI: a stable `code` the UI translates, plus a technical `detail`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct AppError {
-    /// Stable machine-readable code.
-    pub code: &'static str,
-    /// Technical detail (never contains the user's profile path).
-    pub detail: String,
-}
-
-impl AppError {
-    /// Builds an error.
-    pub fn new(code: &'static str, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-        }
-    }
-}
-
-impl fmt::Display for AppError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.code, self.detail)
-    }
-}
 
 /// Validates a candidate file and returns its canonical path.
 ///

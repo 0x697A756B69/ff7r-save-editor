@@ -12,16 +12,17 @@
 
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
+use std::sync::OnceLock;
 
-use ff7r_save::{Content, FileKind, SaveFile, Tag};
+use crate::{Content, FileKind, SaveFile, Tag};
 use serde::Deserialize;
 
-use crate::access::AppError;
+use crate::AppError;
 use crate::socket_edit::{SUMMON_KIND, all_refs};
 
 /// Per-materia maximum level and AP thresholds (`ui/src/lib/materia-levels.json`): one source of
 /// truth for the backend and the UI.
-const LEVELS: &str = include_str!("../../ui/src/lib/materia-levels.json");
+const LEVELS: &str = include_str!("../../../ui/src/lib/materia-levels.json");
 
 #[derive(Deserialize)]
 struct Limits {
@@ -31,9 +32,11 @@ struct Limits {
     ap: Vec<i32>,
 }
 
-fn limits(id: i32) -> Option<Limits> {
-    let mut table: HashMap<String, Limits> = serde_json::from_str(LEVELS).ok()?;
-    table.remove(&id.to_string())
+fn limits(id: i32) -> Option<&'static Limits> {
+    static TABLE: OnceLock<HashMap<String, Limits>> = OnceLock::new();
+    TABLE
+        .get_or_init(|| serde_json::from_str(LEVELS).unwrap_or_default())
+        .get(&id.to_string())
 }
 
 const MATERIA: usize = 0x1818;
@@ -367,7 +370,7 @@ mod tests {
 
     /// Synthetic slot with a materia at table index 5 in block 0 (and in block 19 if `mirror`).
     fn image(mirror: bool) -> Vec<u8> {
-        let mut img = ff7r_save::fixtures::consistent_slot();
+        let mut img = crate::fixtures::consistent_slot();
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         let starts: Vec<usize> = s
             .blocks()
@@ -526,7 +529,7 @@ mod tests {
     /// socket 0), 1 free, 2 free summon, 3 in a protection sheet, 4 in a summon slot, 5 owned by
     /// Barret, 6 zeroed by the game, 7 residual (not present, uid 50).
     fn add_image(mirror: bool) -> Vec<u8> {
-        let mut img = ff7r_save::fixtures::consistent_slot();
+        let mut img = crate::fixtures::consistent_slot();
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         for (i, &st) in starts_of(&s).iter().enumerate() {
             if i > 0 && !mirror {
@@ -724,12 +727,18 @@ mod tests {
         );
         assert!(limits(13_017).is_some() && limits(10_000).is_none());
         // Spot checks of the analyst's table.
-        assert_eq!(limits(10_012).map(|l| (l.max, l.ap)), Some((2, vec![1200])));
         assert_eq!(
-            limits(12_004).map(|l| (l.max, l.ap)),
+            limits(10_012).map(|l| (l.max, l.ap.clone())),
+            Some((2, vec![1200]))
+        );
+        assert_eq!(
+            limits(12_004).map(|l| (l.max, l.ap.clone())),
             Some((5, vec![50, 150, 450, 1350]))
         );
-        assert_eq!(limits(14_003).map(|l| (l.max, l.ap)), Some((1, vec![])));
+        assert_eq!(
+            limits(14_003).map(|l| (l.max, l.ap.clone())),
+            Some((1, vec![]))
+        );
         assert!(check_pair(14_003, 1, 0).is_ok() && check_pair(14_003, 1, 1).is_err());
         assert!(check_pair(10_001, 4, 1200).is_ok() && check_pair(10_001, 4, 1201).is_err());
         assert!(check_pair(10_001, 2, 750).is_ok() && check_pair(10_001, 2, 751).is_err());

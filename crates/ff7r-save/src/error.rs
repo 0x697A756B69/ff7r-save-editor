@@ -1,5 +1,9 @@
 //! Error types.
 
+use std::fmt;
+
+use serde::Serialize;
+
 /// A structural rule of the save format that a file violated.
 ///
 /// The `R*` names refer to the validation rules of the format specification.
@@ -75,6 +79,31 @@ pub enum SaveError {
         /// Offset relative to the block body.
         offset: usize,
     },
+}
+
+/// Error sent to the UI: a stable `code` the UI translates, plus a technical `detail`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AppError {
+    /// Stable machine-readable code.
+    pub code: &'static str,
+    /// Technical detail (never contains the user's profile path).
+    pub detail: String,
+}
+
+impl AppError {
+    /// Builds an error.
+    pub fn new(code: &'static str, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            detail: detail.into(),
+        }
+    }
+}
+
+impl fmt::Display for AppError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code, self.detail)
+    }
 }
 
 #[cfg(test)]

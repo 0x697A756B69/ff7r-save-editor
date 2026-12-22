@@ -14,14 +14,19 @@
 
 mod blocks;
 mod bytes;
+pub mod character_edit;
 mod date;
 mod edit;
 mod error;
 mod ids;
+pub mod inventory_edit;
+pub mod materia_edit;
 mod model;
 mod save;
+pub mod socket_edit;
 #[cfg(any(test, feature = "test-fixtures"))]
 mod testutil;
+pub mod weapon_edit;
 /// Synthetic save images for tests of this workspace (feature `test-fixtures`).
 #[cfg(feature = "test-fixtures")]
 pub mod fixtures {
@@ -36,9 +41,10 @@ mod write;
 pub use blocks::{
     Block, Chain, Content, FileKind, SETTINGS_SIZE, SLOT_SIZE, Tag, Warning, parse_chain,
 };
+pub use character_edit::{CharacterEdit, set_character};
 pub use date::DateTimeUtc;
 pub use edit::{EditError, GIL_RANGE, QUANTITY_RANGE};
-pub use error::{Rule, SaveError};
+pub use error::{AppError, Rule, SaveError};
 pub use ids::{CharacterId, ItemCategory, ItemId, PartyStatus};
 pub use model::{
     ChapterState, Character, Equipment, GIL_ITEM_ID, InventoryEntry, Issue, MateriaEntry, Progress,

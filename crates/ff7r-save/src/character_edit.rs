@@ -10,10 +10,10 @@
 
 use std::ops::RangeInclusive;
 
-use ff7r_save::{Content, FileKind, SaveFile, Tag};
+use crate::{Content, FileKind, SaveFile, Tag};
 use serde::Deserialize;
 
-use crate::access::AppError;
+use crate::AppError;
 
 /// Accepted levels: 1..=50 (the library's own validity range for an available character).
 pub const LEVEL_RANGE: RangeInclusive<i32> = 1..=50;
@@ -227,7 +227,7 @@ mod tests {
     /// Slot where character 1 is available (level 10, HP 100/200, MP 5/10, XP 500) in block 0
     /// and in block 19 if `mirror`; character 2 stays unavailable.
     fn image(mirror: bool) -> Vec<u8> {
-        let mut img = ff7r_save::fixtures::consistent_slot();
+        let mut img = crate::fixtures::consistent_slot();
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         let st = starts(&s);
         assert_eq!(st[0], G);

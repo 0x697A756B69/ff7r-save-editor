@@ -19,11 +19,12 @@
 //! - block 19 (earlier state) is edited only if every region touched is byte-identical to block 0.
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
-use ff7r_save::{Content, FileKind, SaveFile, Tag};
+use crate::{Content, FileKind, SaveFile, Tag};
 use serde::Deserialize;
 
-use crate::access::AppError;
+use crate::AppError;
 
 const NO_OWNER: u8 = 9;
 const SHEETS: usize = 0x008;
@@ -46,7 +47,7 @@ const MATERIA_COUNT: usize = 1000;
 pub(crate) const SUMMON_KIND: std::ops::Range<i32> = 14_000..15_000;
 
 /// Game table of the editor (also used by the UI): base sockets of every weapon.
-const GEAR: &str = include_str!("../../ui/src/lib/gear-stats.json");
+const GEAR: &str = include_str!("../../../ui/src/lib/gear-stats.json");
 
 #[derive(Deserialize)]
 struct Gear {
@@ -56,7 +57,8 @@ struct Gear {
 
 /// Sockets a weapon has before any upgrade (linked pairs count for two), 0 if unknown.
 fn base_sockets(item_id: i32) -> usize {
-    let table: HashMap<String, Gear> = serde_json::from_str(GEAR).unwrap_or_default();
+    static TABLE: OnceLock<HashMap<String, Gear>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| serde_json::from_str(GEAR).unwrap_or_default());
     table.get(&item_id.to_string()).map_or(0, |g| {
         g.sd.unwrap_or(0)
             .saturating_mul(2)
@@ -66,7 +68,7 @@ fn base_sockets(item_id: i32) -> usize {
 
 /// Per-weapon table (one source of truth with the UI): base sockets and, per `ArrayIndex` of the
 /// upgrade sheet, the sockets that MATERIA_UP node adds (spec 02 A.17, spec 05 Q35).
-const WEAPON_SOCKETS_TABLE: &str = include_str!("../../ui/src/lib/weapon-sockets.json");
+const WEAPON_SOCKETS_TABLE: &str = include_str!("../../../ui/src/lib/weapon-sockets.json");
 
 #[derive(Deserialize)]
 struct SocketRow {
@@ -80,8 +82,9 @@ struct SocketRow {
 /// weapon that is not in the table (6001, 3934, 6608, 1871, 3431, 9579: node indexes unknown) or
 /// when the save has no upgrade sheet for it.
 pub(crate) fn socket_capacity(item_id: i32, nodes: Option<&[usize]>, used: usize) -> usize {
-    let table: HashMap<String, SocketRow> =
-        serde_json::from_str(WEAPON_SOCKETS_TABLE).unwrap_or_default();
+    static TABLE: OnceLock<HashMap<String, SocketRow>> = OnceLock::new();
+    let table =
+        TABLE.get_or_init(|| serde_json::from_str(WEAPON_SOCKETS_TABLE).unwrap_or_default());
     match (table.get(&item_id.to_string()), nodes) {
         (Some(row), Some(nodes)) => {
             let added: usize = nodes
@@ -352,7 +355,7 @@ mod tests {
     /// position 4 -> materia 11). Materia: 5 equipped (owner 0), 6/7 free, 8 in a
     /// protection sheet, 9 summon, 10 owned by Barret, 12 in a summon slot, 13 absent.
     fn image(mirror: bool) -> Vec<u8> {
-        let mut img = ff7r_save::fixtures::consistent_slot();
+        let mut img = crate::fixtures::consistent_slot();
         let s = SaveFile::from_bytes(img.clone()).unwrap();
         for (i, &st) in starts(&s).iter().enumerate() {
             if i > 0 && !mirror {

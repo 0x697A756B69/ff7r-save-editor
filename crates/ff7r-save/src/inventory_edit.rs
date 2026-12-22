@@ -15,9 +15,9 @@
 
 use std::ops::RangeInclusive;
 
-use ff7r_save::{Content, FileKind, ItemCategory, SaveFile, Tag};
+use crate::{Content, FileKind, ItemCategory, SaveFile, Tag};
 
-use crate::access::AppError;
+use crate::AppError;
 
 /// Accepted quantity when adding a consumable. Same guess as the quantity edit (spec Q5).
 pub const CONSUMABLE_QUANTITY: RangeInclusive<i32> = 1..=99;
@@ -307,7 +307,7 @@ mod tests {
     const NOW: u32 = 1_797_637_169;
 
     fn fixture() -> Vec<u8> {
-        ff7r_save::fixtures::consistent_slot()
+        crate::fixtures::consistent_slot()
     }
 
     fn save() -> SaveFile {

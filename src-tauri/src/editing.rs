@@ -4,11 +4,12 @@
 
 use std::path::Path;
 
-use ff7r_save::{EditError, ItemId, ProcessProbe, SaveFile, WriteError, write_with_probe};
+use ff7r_save::{
+    CharacterEdit, EditError, ItemId, ProcessProbe, SaveFile, WriteError, write_with_probe,
+};
 use serde::Serialize;
 
 use crate::access::AppError;
-use crate::character_edit::CharacterEdit;
 use crate::dto::SaveDto;
 
 /// Result of a successful edit: the save as re-read from disk and the backup it made.
@@ -96,7 +97,7 @@ pub fn add_item(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::inventory_edit::add_item(s, item, quantity, acquired_at)?;
+        *s = ff7r_save::inventory_edit::add_item(s, item, quantity, acquired_at)?;
         Ok(())
     })
 }
@@ -114,7 +115,7 @@ pub fn remove_item(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::inventory_edit::remove_item(s, slot)?;
+        *s = ff7r_save::inventory_edit::remove_item(s, slot)?;
         Ok(())
     })
 }
@@ -134,7 +135,7 @@ pub fn edit_materia(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::materia_edit::set_materia(s, slot, level, ap)?;
+        *s = ff7r_save::materia_edit::set_materia(s, slot, level, ap)?;
         Ok(())
     })
 }
@@ -153,7 +154,7 @@ pub fn add_materia(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::materia_edit::add_materia(s, id, acquired_at)?;
+        *s = ff7r_save::materia_edit::add_materia(s, id, acquired_at)?;
         Ok(())
     })
 }
@@ -171,7 +172,7 @@ pub fn remove_materia(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::materia_edit::remove_materia(s, slot)?;
+        *s = ff7r_save::materia_edit::remove_materia(s, slot)?;
         Ok(())
     })
 }
@@ -190,7 +191,7 @@ pub fn edit_character(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::character_edit::set_character(s, id, changes)?;
+        *s = ff7r_save::character_edit::set_character(s, id, changes)?;
         Ok(())
     })
 }
@@ -211,7 +212,7 @@ pub fn edit_weapon_socket(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::socket_edit::set_weapon_socket(s, weapon, position, materia)?;
+        *s = ff7r_save::socket_edit::set_weapon_socket(s, weapon, position, materia)?;
         Ok(())
     })
 }
@@ -229,7 +230,7 @@ pub fn add_weapon(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::weapon_edit::add_weapon(s, id)?;
+        *s = ff7r_save::weapon_edit::add_weapon(s, id)?;
         Ok(())
     })
 }
@@ -247,7 +248,7 @@ pub fn remove_weapon(
     probe: &dyn ProcessProbe,
 ) -> Result<EditOutcome, AppError> {
     apply(path, backups, probe, |s| {
-        *s = crate::weapon_edit::remove_weapon(s, index)?;
+        *s = ff7r_save::weapon_edit::remove_weapon(s, index)?;
         Ok(())
     })
 }

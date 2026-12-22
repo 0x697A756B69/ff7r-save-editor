@@ -15,27 +15,21 @@
 )]
 
 mod access;
-mod character_edit;
 mod detect;
 mod dto;
 mod editing;
 mod folders;
-mod inventory_edit;
-mod materia_edit;
 mod portraits;
-mod socket_edit;
-mod weapon_edit;
 
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ff7r_save::{SaveFile, SystemProbe};
+use ff7r_save::{CharacterEdit, SaveFile, SystemProbe};
 use tauri::{Manager, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use access::{AllowList, AppError};
-use character_edit::CharacterEdit;
 use detect::SaveLocation;
 use dto::SaveDto;
 use editing::EditOutcome;
@@ -121,18 +115,23 @@ async fn pick_save(
     load(&canonical).map(|d| Some(d.with_handle(handle)))
 }
 
+/// A sub-folder of the application data folder. In a debug build, the matching folder at the
+/// repository root is used when it exists (its path comes from the build machine, so a debug
+/// binary moved elsewhere falls back to the application data folder).
+fn data_sub_dir(app: &tauri::AppHandle, name: &str) -> Option<std::path::PathBuf> {
+    if cfg!(debug_assertions) {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(name);
+        if repo.is_dir() {
+            return Some(repo);
+        }
+    }
+    app.path().app_data_dir().ok().map(|d| d.join(name))
+}
+
 /// Folder holding the user's own portrait images: `portraits/` at the repository
 /// root in development, the application data folder in production.
 fn portraits_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    if cfg!(debug_assertions) {
-        Some(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("portraits"),
-        )
-    } else {
-        app.path().app_data_dir().ok().map(|d| d.join("portraits"))
-    }
+    data_sub_dir(app, "portraits")
 }
 
 /// Reads the optional user-supplied portraits from the fixed portraits folder.
@@ -145,15 +144,7 @@ fn load_portraits(app: tauri::AppHandle) -> Vec<PortraitDto> {
 /// Folder receiving the backups made before each write: `backups/` at the repository root in
 /// development, the application data folder in production.
 fn backups_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    if cfg!(debug_assertions) {
-        Some(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("backups"),
-        )
-    } else {
-        app.path().app_data_dir().ok().map(|d| d.join("backups"))
-    }
+    data_sub_dir(app, "backups")
 }
 
 /// Unlocks or locks write mode. Unlocking asks the user with a native dialog, so that code in the
