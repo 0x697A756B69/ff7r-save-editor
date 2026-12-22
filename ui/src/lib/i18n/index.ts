@@ -2,7 +2,7 @@ import { fr, type Dict } from './fr';
 import { en } from './en';
 
 export type Lang = 'fr' | 'en';
-export const LANGS: Lang[] = ['fr', 'en'];
+export const LANGS: Lang[] = ['en', 'fr'];
 export const dictionaries: Record<Lang, Dict> = { fr, en };
 
 /** Replaces `{key}` placeholders. */
