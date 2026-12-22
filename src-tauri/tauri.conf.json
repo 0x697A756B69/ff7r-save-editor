@@ -51,6 +51,7 @@
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "license": "Apache-2.0",
     "licenseFile": "../LICENSE",
+    "resources": { "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt" },
     "publisher": "FF7R Save Editor contributors (unofficial)",
     "shortDescription": "Unofficial save editor for Final Fantasy VII Remake. Not affiliated with or endorsed by Square Enix.",
     "longDescription": "Unofficial, community-made save editor for Final Fantasy VII Remake. Not affiliated with, authorized or endorsed by Square Enix.",
