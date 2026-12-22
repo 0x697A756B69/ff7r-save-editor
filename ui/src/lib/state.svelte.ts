@@ -1,7 +1,7 @@
 import { loadPortraits, detectSaves, openSave, pickSave, toAppError, isDemo, setWriteMode, editGil, editItemQuantity, addItem, removeItem, editMateria, addMateria, removeMateria, editCharacter, editWeaponSocket, addWeapon, removeWeapon, openFolder } from './api';
 import { catalogs, nameOf, type CatalogKind } from './names';
 import { buildIndex, search, type SearchHit } from './search';
-import { indexPortraits, portraitSrc } from './portraits';
+import { indexPortraits, portraitSrc, bundledPortrait } from './portraits';
 import { dictionaries, fill, type Lang } from './i18n';
 import type { CharacterValues } from './edit';
 import type { AppError, SaveDto, SaveLocation, Section } from './types';
@@ -61,8 +61,8 @@ class AppState {
   );
   hits = $derived<SearchHit[]>(this.searching ? search(this.index, this.query) : []);
 
-  /** Image supplied by the user for a character, if any. */
-  portraitOf(id: number): string | undefined { return portraitSrc(id, this.portraits); }
+  /** Image of a character: the user's own if there is one, else the bundled one. */
+  portraitOf(id: number): string | undefined { return portraitSrc(id, this.portraits) ?? bundledPortrait(id); }
 
   /** Localized name of a catalog entry, or `#id` when unknown. */
   name(kind: CatalogKind, id: number): string {

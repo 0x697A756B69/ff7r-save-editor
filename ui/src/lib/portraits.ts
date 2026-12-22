@@ -38,7 +38,13 @@ export function portraitSrc(id: number, loaded: Record<string, string>): string 
   return name ? loaded[name] : undefined;
 }
 
-/** Original emblem and color of a character (no game artwork). */
+/** Portrait shipped with the application (ui/public/portraits), undefined for unknown ids. */
+export function bundledPortrait(id: number): string | undefined {
+  const name = portraitName(id);
+  return name ? `/portraits/${name}.webp` : undefined;
+}
+
+/** Original emblem and color of a character, drawn when there is no image. */
 export function portrait(id: number): { color: string; emblem: Emblem } {
   return TABLE[id] ?? { color: '#6b7399', emblem: 'plain' };
 }

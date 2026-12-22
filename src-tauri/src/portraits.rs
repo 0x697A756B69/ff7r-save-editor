@@ -1,6 +1,6 @@
 //! Optional portraits supplied by the user.
 //!
-//! The application ships no portrait. The user drops their own images in one
+//! These replace the bundled portraits. The user drops their own images in one
 //! fixed folder; this module reads only that folder, only files whose name is on a
 //! whitelist, and returns them as data URLs. The UI never provides a path.
 

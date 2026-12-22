@@ -4,7 +4,7 @@ An unofficial save editor for **Final Fantasy VII Remake Intergrade** on Windows
 
 **Not affiliated with Square Enix.** For single-player saves. It works offline: no network access, no telemetry, no updater.
 
-![Characters screen, with an optional personal portrait](screenshots/characters.png)
+![Characters screen](screenshots/characters.png)
 
 ## What you can do
 
@@ -37,7 +37,7 @@ The installer is for the current user only (no administrator rights) and needs W
 3. To change something, click the read-only button at the top and confirm. **Write mode is off at every launch.**
 4. Make your change. It is written immediately: there is no save button.
 
-To use your own character portraits, put images named `cloud`, `barret`, `tifa`, `aerith`, `redxiii`, `yuffie` or `sonon` (`.png`, `.jpg` or `.webp`, 5 MiB at most) in `%APPDATA%\dev.ff7r-save-editor.app\portraits`.
+To replace the included character portraits with your own, put images named `cloud`, `barret`, `tifa`, `aerith`, `redxiii`, `yuffie` or `sonon` (`.png`, `.jpg` or `.webp`, 5 MiB at most) in `%APPDATA%\dev.ff7r-save-editor.app\portraits`.
 
 ## Your saves
 
@@ -52,7 +52,7 @@ To go back, close the game and copy a backup over your save, giving it the origi
 
 ## Credits and license
 
-The code is under [Apache-2.0](LICENSE). The item icons and equipment descriptions come from the game: they belong to Square Enix and are not covered by that license. FINAL FANTASY and FF7 are trademarks of Square Enix. Third-party licenses are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+The code is under [Apache-2.0](LICENSE). The character portraits, item icons and equipment descriptions come from the game: they belong to Square Enix and are not covered by that license. FINAL FANTASY and FF7 are trademarks of Square Enix. Third-party licenses are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 The save format description comes from observing save files and from factual notes on a third-party GPL-3.0 tool; no code or names were reused. This is not a strict clean-room process.
 

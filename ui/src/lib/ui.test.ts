@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dictionaries, fill, missingKeys } from './i18n';
 import { formatPlayTime, percent, formatSize } from './format';
 import { demoSave } from './demo';
-import { portrait, star, portraitName, indexPortraits, portraitSrc } from './portraits';
+import { portrait, star, portraitName, indexPortraits, portraitSrc, bundledPortrait } from './portraits';
 
 describe('i18n', () => {
   it('has every French key in English and vice versa', () => {
@@ -63,6 +63,8 @@ describe('user portraits', () => {
     expect(portraitSrc(0, idx)).toBe(png);
     expect(portraitSrc(2, idx)).toBeUndefined();
     expect(portraitSrc(42, idx)).toBeUndefined();
+    expect(bundledPortrait(2)).toBe('/portraits/tifa.webp');
+    expect(bundledPortrait(42)).toBeUndefined();
     expect(portraitSrc(0, {})).toBeUndefined();
   });
 });

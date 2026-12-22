@@ -28,7 +28,7 @@
     {/each}
     {#if tab === 'app'}
       <li class="row"><span>{app.t.about.license}</span><span class="val">Apache-2.0</span></li>
-      <li class="row"><span>{app.t.about.version}</span><span class="val num">0.0.1</span></li>
+      <li class="row"><span>{app.t.about.version}</span><span class="val num">0.0.2</span></li>
     {/if}
   </ul>
 </div>
