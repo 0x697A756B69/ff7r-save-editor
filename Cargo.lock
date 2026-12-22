@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "ff7r-save"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "proptest",
  "serde",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "ff7r-save-cli"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "ff7r-save",
  "serde_json",
@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "ff7r-save-editor"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "ff7r-save",
  "serde",
