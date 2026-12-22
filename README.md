@@ -26,9 +26,9 @@ The Steam version. The Epic Games version should work but has not been tested.
 
 ## Install
 
-There is no published release yet: build the installer from source (see **For developers** below).
+**[Download the latest release](https://github.com/0x697A756B69/ff7r-save-editor/releases/latest)**: run the `setup.exe` file. You can also build the installer from source (see **For developers** below).
 
-The installer is for the current user only (no administrator rights) and needs WebView2, which is part of Windows 11. It is not code-signed, so Windows SmartScreen will warn you. Each build comes with a `SHA256SUMS.txt` file that you can compare with `Get-FileHash <file>`.
+The installer is for the current user only (no administrator rights) and needs WebView2, which is part of Windows 11. It is not code-signed, so Windows SmartScreen will warn you. Each release comes with a `SHA256SUMS.txt` file that you can compare with `Get-FileHash <file>`.
 
 ## How to use it
 
