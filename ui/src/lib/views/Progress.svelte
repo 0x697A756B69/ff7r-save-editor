@@ -31,7 +31,7 @@
       {#if tab === 'chapters'}
         {#each chapterIds as id (id)}
           <li class="row" style:opacity={id > n ? 0.5 : 1}>
-            <span class="gem" style="--s: 1rem; --c: {id <= n ? 'var(--accent)' : 'var(--line)'}"></span>
+            <span class="gem" style:--s={'1rem'} style:--c={id <= n ? 'var(--accent)' : 'var(--line)'}></span>
             <span class="truncate" style:font-weight={id === n ? 500 : 300}>{app.name('chapters', id)}</span>
             {#if id === n}<span class="val !text-[1.2rem] text-[var(--accent)]">{app.t.progress.current}</span>{/if}
           </li>

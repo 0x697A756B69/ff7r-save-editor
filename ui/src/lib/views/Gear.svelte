@@ -243,9 +243,9 @@
     </div>
     <div class="vit">
       <div><b>{app.t.characters.hp}</b><span class="num big">{fmt(current.hpCurrent)}</span><small class="num">/ {fmt(current.hpMax)}</small></div>
-      <i class="vbar" style="--p: {percent(current.hpCurrent, current.hpMax)}%"></i>
+      <i class="vbar" style:--p={`${percent(current.hpCurrent, current.hpMax)}%`}></i>
       <div><b>{app.t.characters.mp}</b><span class="num big">{fmt(current.mpCurrent)}</span><small class="num">/ {fmt(current.mpMax)}</small></div>
-      <i class="vbar" style="--p: {percent(current.mpCurrent, current.mpMax)}%"></i>
+      <i class="vbar" style:--p={`${percent(current.mpCurrent, current.mpMax)}%`}></i>
     </div>
   </aside>
 {/if}

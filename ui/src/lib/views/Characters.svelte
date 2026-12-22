@@ -92,12 +92,12 @@
           <div class="gauge hp">
             <span class="g-lbl">{app.t.characters.hp}</span>
             <span class="g-val num"><b>{fmt(current.hpCurrent)}</b><small>/ {fmt(current.hpMax)}</small></span>
-            <i class="g-bar" style="--p: {percent(current.hpCurrent, current.hpMax)}%"></i>
+            <i class="g-bar" style:--p={`${percent(current.hpCurrent, current.hpMax)}%`}></i>
           </div>
           <div class="gauge mp">
             <span class="g-lbl">{app.t.characters.mp}</span>
             <span class="g-val num"><b>{fmt(current.mpCurrent)}</b><small>/ {fmt(current.mpMax)}</small></span>
-            <i class="g-bar" style="--p: {percent(current.mpCurrent, current.mpMax)}%"></i>
+            <i class="g-bar" style:--p={`${percent(current.mpCurrent, current.mpMax)}%`}></i>
           </div>
           <div class="xpline">
             <span class="g-lbl">{app.t.characters.xp}</span>
