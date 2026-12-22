@@ -4,6 +4,8 @@ An unofficial save editor for **Final Fantasy VII Remake Intergrade** on Windows
 
 **Not affiliated with Square Enix.** For single-player saves. It works offline: no network access, no telemetry, no updater.
 
+![Equipment screen, shown with sample data](screenshots/gear.png)
+
 ## What you can do
 
 | | Edit | Checked in game |
