@@ -22,7 +22,7 @@ function persist(key: string, value: string): void {
 }
 
 class AppState {
-  lang = $state<Lang>(stored('lang', ['fr', 'en'], navigator.language.startsWith('fr') ? 'fr' : 'en'));
+  lang = $state<Lang>(stored('lang', ['en', 'fr'], 'en'));
   theme = $state<Theme>(stored('theme', ['dark', 'light'], 'dark'));
   section = $state<Section>('overview');
   query = $state('');
