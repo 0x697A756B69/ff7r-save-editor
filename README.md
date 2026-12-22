@@ -11,14 +11,14 @@ An unofficial save editor for **Final Fantasy VII Remake Intergrade** on Windows
 | | Edit | Checked in game |
 | --- | --- | --- |
 | **Gil** | 0 to 9,999,999 | yes |
-| **Items** | change quantities (1 to 99), add or remove consumables, key items and music tracks | not yet |
-| **Materia** | change level and AP, add or remove | not yet |
-| **Weapons** | add or remove, place materia in sockets | not yet |
-| **Characters** | level, HP, MP, experience | not yet |
+| **Items** | change quantities (1 to 99), add or remove consumables, key items and music tracks | yes |
+| **Materia** | change level and AP, add or remove | yes |
+| **Weapons** | add or remove, place materia in sockets | yes |
+| **Characters** | level, HP, MP, experience | yes |
 
 You can also browse your equipment, party and progress, and search across everything.
 
-"Not yet" means the editor writes a file that passes its own checks, but nobody has confirmed how the game reacts. Keep a copy of your save.
+Checked with the Steam version. Keep a copy of your save all the same.
 
 ## Tested with
 
