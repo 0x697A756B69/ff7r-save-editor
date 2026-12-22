@@ -19,7 +19,7 @@ Unofficial Tauri v2 shell around the `ff7r-save` library. Not affiliated with Sq
 | `edit_weapon_socket`, `add_weapon`, `remove_weapon` | Weapon sockets and weapons. Needs write mode. |
 | `open_folder(kind, handle?)` | Opens the `saves` (parent of the opened file) or `backups` folder in the file manager. Kind only, never a path. |
 
-Only the edit, add and remove commands write a file, and only when write mode is on, one at a time, through the library's safe write (game closed, backup in `backups\`, temporary file, read-back check, rename; see `docs/adr/ADR-002-safe-write.md`). Backups go to `backups\` at the repository root in development and to `backups\` in the application data folder in production. The UI never sends a path: it sends a handle.
+Only the edit, add and remove commands write a file, and only when write mode is on, one at a time, through the library's safe write (game closed, backup in `backups\`, temporary file, read-back check, rename). Backups go to `backups\` at the repository root in development and to `backups\` in the application data folder in production. The UI never sends a path: it sends a handle.
 
 ## Path rules (`src/access.rs`)
 

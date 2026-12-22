@@ -1,6 +1,6 @@
 # Data files
 
-Versioned plain-text JSON, derived from the facts in `docs/spec/03-enums-and-ids.md`. No game assets in this folder. Same envelope everywhere (see `schema/entry.schema.json`); names are English only, other languages can be added under `name` later (the UI falls back to `en`). Everything is unconfirmed unless an entry notes "seen in samples".
+Versioned plain-text JSON, derived from facts observed in save files. No game assets in this folder. Same envelope everywhere (see `schema/entry.schema.json`); names are English only, other languages can be added under `name` later (the UI falls back to `en`). Everything is unconfirmed unless an entry notes "seen in samples".
 
 Files: items, materia, weapons, armor, accessories, characters, chapters (`slot` = LOSD block rank), party_status, item_categories.
 

@@ -1,50 +1,60 @@
 ﻿# FF7R Save Editor (working title)
 
-Unofficial save editor for Final Fantasy VII Remake Intergrade (PC, Windows).
-**Not official, not affiliated with Square Enix.** Single-player use only; no network features.
+An unofficial save editor for **Final Fantasy VII Remake Intergrade** on Windows PC, with a menu in the style of the game, in French or English.
 
-License: Apache-2.0. The save format specification comes from facts observed on save files and from factual notes on a third-party GPL-3.0 tool; no code or names were reused. This is not a strict clean-room process and not legal advice.
+**Not affiliated with Square Enix.** For single-player saves. It works offline: no network access, no telemetry, no updater.
 
-FINAL FANTASY and FF7 are trademarks of Square Enix; no claim is made on them.
+## What you can do
 
-Some of the tooling (the small conversion and release scripts) was written with Claude, and the security audit (`docs/audit/M6-audit.md`) was carried out by Claude. An AI audit does not replace an independent review.
+| | Edit | Checked in game |
+| --- | --- | --- |
+| **Gil** | 0 to 9,999,999 | yes |
+| **Items** | change quantities (1 to 99), add or remove consumables, key items and music tracks | not yet |
+| **Materia** | change level and AP, add or remove | not yet |
+| **Weapons** | add or remove, place materia in sockets | not yet |
+| **Characters** | level, HP, MP, experience | not yet |
 
-## Status
+You can also browse your equipment, party and progress, and search across everything.
 
-- M0-M4 done: reading, decryption check (the files are neither encrypted nor compressed), integrity, data model, read-only desktop app (Tauri v2 + Svelte 5) in an FF7R-style menu look, French and English UI.
-- M5 in progress (editing):
-  - gil: range 0..9 999 999, the maximum is **verified in game**;
-  - consumable quantity: range 1..99, **the 99 cap is NOT verified in game**;
-  - saves and backups folders can be opened from the UI;
-  - materia level/AP (per-materia maximum level and AP thresholds from `ui/src/lib/materia-levels.json`; AP is the progress inside the current level): **table not verified in game** (spec 05, Q30); character level/HP/MP/experience (level 1..50, max HP 1..9 999, max MP 0..152, XP 0..1 503 489, current <= max): ranges are the **maxima observed in the samples, NOT verified in game** (spec 05, Q31).
-  - weapon sockets (narrow scope: place or unequip a free materia in a weapon socket; no weapon swap, no armor, no socket count change): only sockets the weapon really has (base plus bought MATERIA_UP upgrade nodes, capped at 8; weapons outside the table keep the old base-or-used rule) or already uses, only a materia referenced nowhere else; **NOT verified in game** (spec 05, Q32).
-  - adding and removing inventory entries (consumables 1..99, key items and music tracks quantity 1; observed ids only; removal keeps the used entries contiguous): **NOT verified in game** (spec 05, Q33).
-  - adding and removing a materia (new materia: level 1, 0 AP, no owner, in a never-used or zeroed table entry; observed ids only; a summon materia once per id; only an unused materia can be removed, which writes 32 zero bytes like the game): **NOT verified in game** (spec 05, Q34).
-  - adding and removing a weapon (gear screen: new unupgraded weapon with empty sockets in the first free table entry, its upgrade sheet marked owned; only the last, unworn, empty, unupgraded weapon can be removed): **UNVERIFIED in game** (spec 05, Q35).
-- M6: audit done (`docs/audit/M6-audit.md`), NSIS installer configured (`docs/BUILD.md`). The build embeds game icons and descriptions.
+"Not yet" means the editor writes a file that passes its own checks, but nobody has confirmed how the game reacts. Keep a copy of your save.
 
-## What you install
+## Tested with
 
-- One Windows application, installed for the current user (no administrator rights), with its uninstaller and `THIRD-PARTY-NOTICES.txt`. It needs WebView2, part of Windows 11.
-- Item icons and equipment descriptions taken from the game. They belong to Square Enix and are not covered by the Apache-2.0 license.
-- No network access, no telemetry, no updater.
-- It reads your save folder, and writes only: the save you edit (after you allow it), a temporary file next to it, and backups in `%APPDATA%\dev.ff7r-save-editor.app\backups`.
-- The installer is not code-signed. Compare its SHA-256 with `SHA256SUMS.txt` (`Get-FileHash <file>`), or build it yourself: `docs/BUILD.md`.
+The Steam version. The Epic Games version should work but has not been tested.
 
-## Usage
+## Install
 
-1. Close the game (the editor refuses to write while `ff7remake.exe` or `ff7remake_.exe` runs).
-2. Start the app. It detects `Documents\My Games\FINAL FANTASY VII REMAKE\{Steam,Epic*}\<account>`, or use "open a file" (native dialog).
-3. Browse items, materia, weapons, characters and progress; global search is available.
-4. To edit, enable write mode and confirm the system dialog. **Write mode is off at every launch.**
-5. Each edit makes a backup in `backups\` (timestamped `<file>.<YYYYMMDD-HHMMSS>.bak`, never purged), writes a temporary file, reads it back and validates it, then renames it over the save. On any failure the original is left untouched.
+There is no published release yet: build the installer from source (see **For developers** below).
 
-## Warnings
+The installer is for the current user only (no administrator rights) and needs WebView2, which is part of Windows 11. It is not code-signed, so Windows SmartScreen will warn you. Each build comes with a `SHA256SUMS.txt` file that you can compare with `Get-FileHash <file>`.
 
-- **Back up your saves yourself** before using the editor, in addition to its automatic backups.
-- **Keep the game closed** while editing. Steam Cloud may overwrite a modified file (behavior not verified).
-- **Use at your own risk.** The format is reverse-engineered; unverified values (see `docs/spec/05-open-questions.md`) may corrupt a save or be rejected by the game.
-- Offline, single-player only. Do not use edited saves online.
+## How to use it
+
+1. **Close the game.** The editor refuses to write while it is running.
+2. Start the editor. It finds the saves of the Steam and Epic versions, or you can open a `.sav` file yourself.
+3. To change something, click the read-only button at the top and confirm. **Write mode is off at every launch.**
+4. Make your change. It is written immediately: there is no save button.
+
+To use your own character portraits, put images named `cloud`, `barret`, `tifa`, `aerith`, `redxiii`, `yuffie` or `sonon` (`.png`, `.jpg` or `.webp`, 5 MiB at most) in `%APPDATA%\dev.ff7r-save-editor.app\portraits`.
+
+## Your saves
+
+Before each change, the editor copies the save to `%APPDATA%\dev.ff7r-save-editor.app\backups`. It then writes a temporary file, checks it, and only then replaces your save. Backups are never deleted automatically.
+
+To go back, close the game and copy a backup over your save, giving it the original name (`ff7remakeNNN.sav`).
+
+- **Keep your own copy too** before the first edit.
+- Steam Cloud may overwrite an edited file. This has not been tested.
+- Do not use edited saves online.
+- Use at your own risk: the save format was reverse-engineered.
+
+## Credits and license
+
+The code is under [Apache-2.0](LICENSE). The item icons and equipment descriptions come from the game: they belong to Square Enix and are not covered by that license. FINAL FANTASY and FF7 are trademarks of Square Enix. Third-party licenses are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+The save format description comes from observing save files and from factual notes on a third-party GPL-3.0 tool; no code or names were reused. This is not a strict clean-room process.
+
+Some of the tooling (the small conversion and release scripts) was written with Claude, and the security audit was carried out by Claude. An AI audit does not replace an independent review.
 
 <details>
 <summary><b>For developers</b></summary>
@@ -52,9 +62,9 @@ Some of the tooling (the small conversion and release scripts) was written with 
 ```mermaid
 flowchart TD
     ui["<b>ui/</b> Svelte 5<br/>screens, search, FR/EN"]
-    tauri["<b>src-tauri/</b> Tauri commands<br/>write mode, path allow list, edits"]
+    tauri["<b>src-tauri/</b> Tauri commands<br/>write mode, path allow list"]
     cli["<b>ff7r-save-cli</b><br/>inspection tool"]
-    lib["<b>crates/ff7r-save</b><br/>parse, model, safe write"]
+    lib["<b>crates/ff7r-save</b><br/>parse, edit, safe write"]
     sav[("game save<br/>.sav")]
     bak[("backups/")]
     data[/"data/*.json<br/>names"/]
@@ -76,13 +86,13 @@ flowchart TD
 | --- | --- |
 | `crates/ff7r-save` | Library: parse, model, typed edits, safe write |
 | `crates/ff7r-save-cli` | Command-line inspection tool |
-| `src-tauri` | Tauri backend (see its README) |
+| `src-tauri` | Tauri backend ([README](src-tauri/README.md)) |
 | `ui` | Svelte 5 front end |
-| `data` | JSON name tables (see its README) |
-| `docs/spec` | Format specification and open questions |
-| `docs/adr` | Architecture decisions |
+| `data` | Name tables ([README](data/README.md)) |
 | `fuzz` | Fuzz targets |
 
-Local checks: `powershell -File scripts/ci.ps1` (fmt, clippy, tests, audit/deny if installed).
+To build the installer you need Windows with WebView2, Rust (MSVC) with the Visual Studio C++ build tools, Node.js, pnpm, Python and the Tauri CLI (`cargo install tauri-cli --version "^2"`). Run `pnpm --dir ui install` once, then `powershell -File scripts/release.ps1`. The result is in `target/release/bundle/nsis/`.
+
+Local checks: `powershell -File scripts/ci.ps1` (format, lints, tests, and audit/deny if installed).
 
 </details>
