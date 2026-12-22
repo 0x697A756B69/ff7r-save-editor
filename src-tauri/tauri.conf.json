@@ -13,7 +13,7 @@
     "withGlobalTauri": false,
     "windows": [
       {
-        "title": "FF7R Save Editor (unofficial)",
+        "title": "FF7R Save Editor",
         "width": 1180,
         "height": 780,
         "minWidth": 900,
@@ -58,7 +58,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["French", "English"],
+        "languages": ["English", "French"],
         "displayLanguageSelector": true
       }
     }
