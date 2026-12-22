@@ -69,16 +69,25 @@ fn sub_dirs(dir: &Path) -> Vec<PathBuf> {
 /// # Errors
 /// `open_failed` if the file manager cannot be started.
 pub fn open_dir(dir: &Path) -> Result<(), AppError> {
-    let program = if cfg!(windows) {
-        "explorer.exe"
+    let mut cmd;
+    if cfg!(windows) {
+        // Absolute path: an `explorer.exe` planted next to the app or on the PATH is not run.
+        let root = std::env::var_os("SystemRoot")
+            .ok_or_else(|| AppError::new("open_failed", "SystemRoot is not set"))?;
+        cmd = Command::new(Path::new(&root).join("System32\\explorer.exe"));
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW: no console flash from the GUI app.
+            cmd.creation_flags(0x0800_0000);
+        }
     } else if cfg!(target_os = "macos") {
-        "open"
+        cmd = Command::new("open");
     } else {
-        "xdg-open"
-    };
+        cmd = Command::new("xdg-open");
+    }
     // Explorer exits with 1 even on success, so only a spawn failure is an error.
-    Command::new(program)
-        .arg(dir)
+    cmd.arg(dir)
         .spawn()
         .map(drop)
         .map_err(|e| AppError::new("open_failed", e.kind().to_string()))
